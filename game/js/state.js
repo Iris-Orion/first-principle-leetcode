@@ -7,7 +7,7 @@ export function defaultState() {
     y: 380,
     seenIntro: false,
     solved: {},
-    gates: { lamps: false, visor: false, bridge: false, slips: false },
+    gates: { lamps: false, visor: false, bridge: false, slips: false, tape: false, xor: false },
     belt: { cap: 2, pins: [] },
     archive: [],
     mute: false,

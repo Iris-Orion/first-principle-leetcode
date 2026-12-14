@@ -25,7 +25,7 @@ test("stations honor the parallel contract", () => {
     assert.ok(station.x > zone.x + 36 && station.x < zone.x + zone.w - 36, station.id);
     assert.ok(station.y > zone.y + 36 && station.y < zone.y + zone.h - 36, station.id);
   }
-  assert.equal(stations.length, 10);
+  assert.equal(stations.length, 14);
 });
 
 test("hotspots do not pile onto each other", () => {
@@ -78,4 +78,10 @@ test("doors open only after the instrument that earns them", () => {
   assert.equal(reachableIds(state).has("day7"), false);
   state.gates.slips = true;
   assert.equal(reachableIds(state).has("day7"), true);
+  assert.equal(reachableIds(state).has("annex"), false);
+  state.gates.tape = true;
+  assert.equal(reachableIds(state).has("annex"), false);
+  state.gates.xor = true;
+  assert.equal(reachableIds(state).has("annex"), true);
+  assert.equal(reachableIds(state).has("day3"), true);
 });

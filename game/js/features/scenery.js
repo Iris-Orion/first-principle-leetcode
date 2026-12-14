@@ -59,7 +59,7 @@ export default {
       ctx.fillText("lowbit 罩住的段", 1320, 1080);
       ctx.fillText("改一页，只送 O(log n) 只活页", 1320, 1102);
     }
-    if (Object.keys(solved).length >= 10) {
+    if (game.stations.length > 0 && Object.keys(solved).length >= game.stations.length) {
       ctx.fillStyle = "#b4502a";
       ctx.font = `600 18px ${font}`;
       ctx.textAlign = "left";

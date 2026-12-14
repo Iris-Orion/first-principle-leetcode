@@ -78,8 +78,8 @@ export function openCourt(game) {
   const done = Object.keys(game.state.solved).length;
   const all = done >= game.stations.length;
   const body = all
-    ? `<p class="lead">十架都穿上了。米价、抽屉、矩形印、粉笔、对撞轨、窗棱、并桌、活页、离线、旧物架。</p><p>题单里还有三十式没有台面。账册里写着它们的识别信号。屋子留着空位，不是留着空话。</p><p class="master">先掌握模板，再用下一张单子看自己会不会迁移。今夜你迁移过的那些，才算数。</p>`
-    : `<p>做成 ${done} / ${game.stations.length} 架。茶要等十架都盖过印。</p><p class="fine">${esc(game.goal())}</p>`;
+    ? `<p class="lead">${done} 架都穿上了。米价、抽屉、矩形印、粉笔、对撞轨、窗棱、并桌、倒带、字屉、对位钥匙、行列桩、活页、离线、旧物架。</p><p>账册里还写着没有台面的模式。侧厢要倒带和异或锁一起开，那两样不撤回已经盖上的印。</p><p class="master">先掌握模板，再用下一张单子看自己会不会迁移。今夜你迁移过的那些，才算数。</p>`
+    : `<p>做成 ${done} / ${game.stations.length} 架。茶要等这些衡器都盖过印。</p><p class="fine">${esc(game.goal())}</p>`;
   openSheet("夜庭", body);
 }
 

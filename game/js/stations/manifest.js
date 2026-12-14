@@ -30,4 +30,8 @@ export const loaders = [
   () => import("./p31-fenwick.js"),
   () => import("./p37-offline.js"),
   () => import("./p39-lru.js"),
+  () => import("./p29-successor.js"),
+  () => import("./p24-trie.js"),
+  () => import("./p26-xor.js"),
+  () => import("./p28-posts.js"),
 ];

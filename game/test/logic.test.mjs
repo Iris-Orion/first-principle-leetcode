@@ -10,6 +10,10 @@ import { redundantConnection, isTree } from "../js/logic/union.js";
 import { updatePath, queryPath, fenwickRun, coveredRange, lowbit } from "../js/logic/fenwick.js";
 import { distanceLimitedPathsExist } from "../js/logic/offline.js";
 import { lruSimulate } from "../js/logic/lru.js";
+import { maxSegmentSums, mergeChoice } from "../js/logic/successor.js";
+import { createTrie, wordBreak } from "../js/logic/trie.js";
+import { createBitTrie, maxXor, oppositePath } from "../js/logic/xortrie.js";
+import { stonesRemoved } from "../js/logic/posts.js";
 
 test("121 best time keeps one left minimum", () => {
   assert.equal(maxProfit([7, 1, 5, 3, 6, 4]), 5);
@@ -141,6 +145,52 @@ test("146 LRU evicts the least recently used key", () => {
   const { results, order } = lruSimulate(2, ops);
   assert.deepEqual(results, [null, null, 1, null, -1, null, -1, 3, 4]);
   assert.deepEqual(order, [4, 3]);
+});
+
+test("2382 reverse restore reads the max before each cell returns", () => {
+  assert.deepEqual(maxSegmentSums([3, 1, 4], [1, 0, 2]), [4, 4, 0]);
+  assert.deepEqual(maxSegmentSums([1, 2, 5, 6, 1], [0, 3, 2, 4, 1]), [14, 7, 2, 2, 0]);
+  assert.deepEqual(maxSegmentSums([2, 5], [0, 1]), [5, 0]);
+  assert.equal(mergeChoice(true, true), "both");
+  assert.equal(mergeChoice(false, true), "right");
+  assert.equal(mergeChoice(false, false), "alone");
+});
+
+test("208 trie and 139 word break share the hanging words", () => {
+  const trie = createTrie();
+  trie.insert("墨");
+  trie.insert("账");
+  trie.insert("墨账");
+  assert.equal(trie.search("墨"), true);
+  assert.equal(trie.search("茶"), false);
+  assert.equal(trie.search("墨账"), true);
+  assert.equal(trie.startsWith("墨"), true);
+  assert.equal(wordBreak("墨账", ["墨", "账"]), true);
+  assert.equal(wordBreak("茶", ["墨", "账"]), false);
+});
+
+test("421 opposite bits recover the maximum xor", () => {
+  assert.equal(maxXor([1, 2, 3]), 3);
+  assert.equal(maxXor([6, 1, 7]), 7);
+  for (const nums of [
+    [1, 2, 3],
+    [6, 1, 7],
+  ]) {
+    const trie = createBitTrie();
+    trie.insert(nums[0], 3);
+    let best = 0;
+    for (let i = 1; i < nums.length; i++) {
+      best = Math.max(best, oppositePath(trie, nums[i], 3).xor);
+      trie.insert(nums[i], 3);
+    }
+    assert.equal(best, maxXor(nums));
+  }
+});
+
+test("947 stones tie to row and column posts", () => {
+  assert.equal(stonesRemoved([[0, 0], [0, 1], [1, 0]]), 2);
+  assert.equal(stonesRemoved([[0, 0], [1, 1]]), 0);
+  assert.equal(stonesRemoved([[0, 1], [0, 2], [2, 2]]), 2);
 });
 
 function replayWindow(nums, k) {

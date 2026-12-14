@@ -10,4 +10,8 @@ export const loaders = [
   () => import("./visor.js"),
   () => import("./bridge.js"),
   () => import("./slips.js"),
+  () => import("./tape.js"),
+  () => import("./xorlock.js"),
+  () => import("./index.js"),
+  () => import("./rack.js"),
 ];

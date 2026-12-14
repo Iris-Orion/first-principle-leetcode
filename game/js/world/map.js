@@ -10,6 +10,7 @@ export const zones = [
   { id: "day5", name: "戊字厢", day: 5, x: 1260, y: 720, w: 500, h: 440, floor: "#efe6cc", ink: "活页账" },
   { id: "day6", name: "己字厢", day: 6, x: 1840, y: 720, w: 480, h: 440, floor: "#e8e3f0", ink: "先问后答" },
   { id: "day7", name: "庚字厢", day: 7, x: 2400, y: 720, w: 460, h: 440, floor: "#f8e4d4", ink: "旧物架" },
+  { id: "annex", name: "侧厢", day: 4, x: 560, y: 1240, w: 620, h: 320, floor: "#f7f1e8", ink: "倒回来的墨" },
 ];
 
 export const doors = [
@@ -30,6 +31,16 @@ export const doors = [
   { id: "56", a: "day5", b: "day6", x: 1760, y: 860, w: 80, h: 140, open: (s) => !!s.solved["p31-fenwick"] },
   { id: "67", a: "day6", b: "day7", x: 2320, y: 860, w: 80, h: 140, open: (s) => !!s.gates.slips },
   { id: "hc", a: "hall", b: "court", x: 160, y: 648, w: 180, h: 72, open: () => true },
+  {
+    id: "4a",
+    a: "day4",
+    b: "annex",
+    x: 760,
+    y: 1160,
+    w: 160,
+    h: 80,
+    open: (s) => !!s.gates.tape && !!s.gates.xor,
+  },
 ];
 
 export const fixtures = [
@@ -39,7 +50,7 @@ export const fixtures = [
   { id: "court", zone: "court", x: 250, y: 940, label: "夜庭石" },
 ];
 
-export const WORLD = { w: 2920, h: 1220 };
+export const WORLD = { w: 2920, h: 1640 };
 
 export function zoneById(id) {
   return zones.find((zone) => zone.id === id);
@@ -102,6 +113,10 @@ export function blockage(zoneId, state) {
       return "戊字厢的树状数组还没穿上珠。";
     case "day7":
       return "己字厢门口的问询还是乱的。按边长限制从小到大排开。";
+    case "annex":
+      if (!state.gates.tape) return "侧厢的地面还盖着墨。丁字厢的倒带机只倒那两格，不撤你盖过的印。";
+      if (!state.gates.xor) return "地面露出来了。门口的异或锁还要用对位钥匙配一次。";
+      return "侧厢还锁着。";
     default:
       return "这边还走不过去。";
   }
@@ -121,5 +136,5 @@ export function nextGoal(stations, state) {
     return blockage(station.zone, state);
   }
   if (!state.gates.slips && state.solved["p37-offline"]) return "把己字厢门口的问询排好，庚字厢才开。";
-  return "十架都盖过印了。夜庭里有茶。";
+  return "厢房里的衡器都盖过印了。夜庭里有茶。";
 }
