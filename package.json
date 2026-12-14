@@ -1,0 +1,8 @@
+{
+  "name": "first-principle-leetcode",
+  "private": true,
+  "scripts": {
+    "test": "node --test chain-counter/logic.test.js",
+    "start": "python3 -m http.server 8765"
+  }
+}
