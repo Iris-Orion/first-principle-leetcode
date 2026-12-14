@@ -122,12 +122,222 @@ nav.toc li.cur > a{background:#1f2a40;color:#fff}
 details.tplmap{margin:10px 0}
 @media (max-width:980px){.topnav{display:none}}
 @media print{.animbox{display:none}}
-</style></head><body><div class="layout">
-<nav class="toc"><div class="brand"><a href="index.html" style="color:inherit">7 天模板化刷题指南</a></div><div class="sub">灵茶山艾府 · 常用数据结构题单 · 拆分版</div><div class="topnav"><a href="index.html" class="">总览</a><a href="plan.html" class="">7 天计划</a><a href="templates.html" class="">算法模板与动画</a><a href="core.html" class="">核心题</a><a href="problems.html" class="cur">全部题目索引</a><a href="notes.html" class="">编译记录与来源</a></div><ol><li class=""><a href="index.html">总览</a></li><li class=""><a href="plan.html">7 天计划</a></li><li class=""><a href="templates.html">算法模板与动画</a></li><li class=""><a href="core.html">核心题</a></li><li class="cur"><a href="problems.html">全部题目索引</a></li><li class=""><a href="notes.html">编译记录与来源</a></li></ol></nav>
-<main>
+
+/* ===== 重设计：排版与层级 ===== */
+:root{
+  --bg:#f6f4ee;--paper:#fffefb;--ink:#1c2230;--muted:#5b6373;--line:#e3ddd0;--line2:#d3cbb9;
+  --accent:#b4502a;--accent2:#1f5f7a;--nav-bg:#f0ece2;--nav-cur:#1f2a40;
+  --anim:#1f5f7a;--anim-bg:#f2f7f9;--anim-line:#c9dbe3;
+  --code-bg:#161b26;--code-ink:#e6e9ef;--chip:#efe9dd;
+  --fs-body:16px;--measure:44em;--r:14px;
+  --side:284px;--bar-h:54px;
+}
+body{background:var(--bg);font-size:var(--fs-body);line-height:1.75}
+html{scroll-padding-top:20px}
+:focus-visible{outline:3px solid #e0a13a;outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--nav-cur);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px;color:#fff}
+
+.layout{grid-template-columns:var(--side) minmax(0,1fr);max-width:1560px}
+main{padding:0 40px 72px}
+
+/* 正文阅读宽度：段落、列表限制在舒适行宽；表格、卡片、动画保持更宽 */
+main section > p, main section > ul, main section > ol, main .callout, main .note, main .lead, main dd, main .reps .rep > div{max-width:var(--measure)}
+main section > p, main li{line-height:1.8}
+p{margin:10px 0}
+section{margin:48px 0}
+section + section{padding-top:4px}
+h2{font-size:28px;line-height:1.3;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line2);position:relative}
+h2:after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:3px;background:var(--accent);border-radius:2px}
+h3{line-height:1.4}
+.lead{color:#333a49}
+.small{color:var(--muted)}
+
+/* ===== 侧边导航 ===== */
+nav.toc{background:var(--nav-bg);padding:22px 14px 36px;font-size:14px;scrollbar-width:thin}
+nav.toc .brand{font-size:16.5px;padding:0 8px}
+nav.toc .sub{padding:0 8px;margin-bottom:16px}
+nav.toc .navlabel{font-size:11px;letter-spacing:.14em;color:#8a8170;padding:0 8px;margin:0 0 6px}
+ol.pages{display:flex;flex-direction:column;gap:2px}
+ol.pages > li > a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;color:#2b3242;font-weight:500;position:relative}
+ol.pages > li > a .no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#8a8170;width:18px}
+ol.pages > li > a:hover{background:#e5dfd0;text-decoration:none}
+ol.pages > li.cur > a{background:var(--nav-cur);color:#fff;font-weight:700}
+ol.pages > li.cur > a .no{color:#f0c39a}
+ol.pages > li.cur > a:before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--accent)}
+nav.toc .topnav{display:none!important}
+nav.toc .grp{margin:18px 0 6px;padding-left:8px}
+nav.toc li.daygrp{list-style:none;margin:10px 0 2px;padding-left:10px;font-size:11.5px;font-weight:700;color:#8a6a3a;letter-spacing:.06em}
+ol.patternlist{border-left:1px solid var(--line2);margin-left:10px!important}
+nav.toc li.lv2 a{padding:3px 8px 3px 10px;font-size:12.5px;line-height:1.5;border-radius:6px;border-left:2px solid transparent;margin-left:-1px}
+nav.toc li.lv2 a .pid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#8a8170;margin-right:4px;font-size:11.5px}
+nav.toc li.lv2.here a{background:#e3ecf0;color:#143f52;font-weight:700;border-left-color:var(--anim)}
+nav.toc li.lv2.here a .pid{color:var(--anim)}
+nav.toc li.sec a{font-size:13px}
+.navtoggle,.menubar{display:none}
+
+/* ===== 页头 ===== */
+.hero{margin:32px 0 26px;padding:40px 44px}
+.hero h1{font-size:42px}
+.hero p{max-width:42em}
+.pagehead{margin:30px 0 -8px}
+.pagehead .crumb{font-size:13px;color:var(--muted);margin:0 0 6px}
+.pagehead .crumb a{color:var(--muted)}
+.pagehead .crumb b{color:var(--accent);font-weight:700}
+.pagehead h1{font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;font-size:34px;line-height:1.25;margin:0}
+main > section:first-of-type{margin-top:22px}
+
+/* ===== 入口卡片 ===== */
+.entries{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.entry{transition:border-color .15s,box-shadow .15s,transform .15s}
+.entry:hover{transform:translateY(-1px)}
+
+/* ===== 表格 ===== */
+.tablewrap{box-shadow:0 1px 0 rgba(0,0,0,.02)}
+th,td{padding:9px 12px}
+th{background:#f0ebe0;font-size:13px;letter-spacing:.02em;color:#3a4254;box-shadow:inset 0 -1px 0 var(--line2)}
+tbody tr:nth-child(even){background:#fcfaf5}
+tbody tr:hover{background:#f7f1e4}
+.cheat td:first-child{min-width:170px}
+.cheat td:nth-child(2){min-width:280px}
+.cheat td.mono, .cheat td a code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.scrollhint{display:none;font-size:12.5px;color:var(--muted);margin:4px 0}
+
+/* ===== 模板卡片 ===== */
+.card{margin:30px 0 38px;scroll-margin-top:18px}
+.card>header{padding:16px 24px;align-items:center;position:relative}
+.card h3{font-size:22px}
+.card .body{padding:6px 24px 18px}
+.kv{grid-template-columns:96px 1fr;margin:14px 0 8px}
+.kv dt{font-size:13px;letter-spacing:.04em;color:#6a5a40;padding-top:3px}
+.cardnav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 18px;padding:8px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.cardnav .lbl{font-size:12px;color:var(--muted);margin-right:4px}
+.cardnav a{font-size:13px;padding:2px 11px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:#2c3445}
+.cardnav a:hover{border-color:#b7ad98;text-decoration:none;background:#f7f2e7}
+.cardnav a.k-anim{border-color:var(--anim-line);color:var(--anim);background:var(--anim-bg)}
+.cardnav .seq{margin-left:auto;font-size:12px;color:var(--muted);display:flex;gap:10px}
+
+.part{margin:22px 0;scroll-margin-top:18px}
+.part > h4.parth{display:flex;align-items:center;gap:10px;font-size:16.5px;margin:0 0 10px;color:#222a3a}
+.part > h4.parth .step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12.5px;font-weight:800;background:#e9e3d6;color:#4c463a;flex:none}
+.part > h4.parth .hint{font-size:12.5px;font-weight:400;color:var(--muted);margin-left:auto;text-align:right}
+.part-anim{background:var(--anim-bg);border:1px solid var(--anim-line);border-radius:16px;padding:16px 16px 12px}
+.part-anim > h4.parth .step{background:var(--anim);color:#fff}
+.part-anim > h4.parth{color:#143f52}
+.animbox{margin:10px 0 8px;border:1px solid var(--anim-line);border-radius:12px;background:#fff;box-shadow:0 8px 22px -18px rgba(20,60,80,.55)}
+.animbox .animhead{background:#e8f0f4;border-bottom:1px solid var(--anim-line);padding:8px 14px}
+.animbox .animhead b{color:#143f52}
+.animbox .animhead .sp a{display:inline-block;padding:2px 10px;border:1px solid var(--anim-line);border-radius:999px;background:#fff;font-size:12.5px}
+.animbox .animhead .sp a:hover{text-decoration:none;background:#f4f9fb}
+.animnote{margin:8px 0 4px}
+.part-code{border:1px solid #262d3d;border-radius:16px;background:#1b2130;padding:14px 14px 4px}
+.part-code > h4.parth{color:#eef1f6}
+.part-code > h4.parth .step{background:#f0c39a;color:#2a1d10}
+.part-code > h4.parth .hint{color:#9aa4b8}
+.part-code .codes{display:grid;gap:12px}
+.code{margin:0 0 12px}
+.code .bar{padding:7px 12px}
+.code .bar .tools{display:flex;align-items:center;gap:10px}
+.code .bar button{font:inherit;font-size:12px;letter-spacing:0;color:#d5dbe7;background:#2a3346;border:1px solid #3a455c;border-radius:6px;padding:1px 9px;cursor:pointer}
+.code .bar button:hover{background:#344058}
+.code pre{max-height:560px}
+.code.folded pre{max-height:300px;overflow:hidden;position:relative}
+.code.folded pre:after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--code-bg));pointer-events:none}
+.part-code .codenote{font-size:12.5px;color:#9aa4b8;margin:0 0 10px}
+
+.patfinder{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 8px}
+.patfinder input{font:inherit;font-size:14px;padding:7px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;min-width:260px}
+.patfinder .cnt{font-size:13px;color:var(--muted)}
+.patgroups{display:grid;gap:8px;margin:8px 0 4px}
+.patgroup{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:start}
+.patgroup .dl{font-size:12px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;text-align:center;padding:1px 0;margin-top:3px;letter-spacing:.04em}
+.patnav{margin:0}
+.patnav a.hide{display:none}
+
+/* ===== 题目索引筛选 ===== */
+.filterbar{position:sticky;top:0;z-index:5;background:rgba(246,244,238,.94);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;padding:12px 14px 10px;margin:14px 0 12px}
+.filters{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(200px,1.2fr) repeat(3,minmax(120px,.7fr)) auto;gap:10px;margin:0;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#5b5346;font-weight:700;letter-spacing:.03em}
+.filters input,.filters select{font:inherit;font-size:14px;font-weight:400;padding:7px 10px;border:1px solid var(--line2);border-radius:9px;background:#fff;color:var(--ink);width:100%;min-width:0}
+.filters input:focus,.filters select:focus{border-color:var(--accent2);outline:none;box-shadow:0 0 0 3px rgba(31,95,122,.18)}
+.filters .reset{font:inherit;font-size:14px;padding:7px 14px;border-radius:9px;border:1px solid var(--line2);background:#fff;color:#2c3445;cursor:pointer;white-space:nowrap}
+.filters .reset:hover:not(:disabled){background:#f2ecdf}
+.filters .reset:disabled{opacity:.45;cursor:default}
+.filterstat{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:9px;font-size:13.5px;color:#3f4757}
+.filterstat b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.activefilters{display:flex;flex-wrap:wrap;gap:6px}
+.activefilters .af{font-size:12.5px;padding:1px 8px 1px 10px;border-radius:999px;background:#e8eef1;border:1px solid #d2dfe5;color:#1f5f7a;cursor:pointer}
+.activefilters .af:after{content:" ×";font-weight:700}
+.kbd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:#5b5346}
+#idx td.num, #idx th.num{white-space:nowrap}
+#norows td{text-align:center;color:var(--muted);padding:26px}
+#idx mark{background:#fbe3a1;color:inherit;border-radius:3px;padding:0 1px}
+
+/* ===== 页脚翻页 ===== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:48px}
+.pager a{display:block;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--paper);color:var(--ink)}
+.pager a:hover{border-color:#c9bda6;text-decoration:none}
+.pager a span{display:block;font-size:12px;color:var(--muted)}
+.pager a b{font-size:16px;color:var(--accent2)}
+.pager a.next{text-align:right}
+.pager a.blank{visibility:hidden}
+footer{margin-top:22px}
+
+/* ===== 窄屏 ===== */
+@media (max-width:980px){
+  html{scroll-padding-top:calc(var(--bar-h) + 10px)}
+  .layout{grid-template-columns:1fr}
+  .menubar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;height:var(--bar-h);padding:0 14px;background:rgba(240,236,226,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .menubar .mb-brand{font-weight:800;color:var(--ink);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .menubar .mb-cur{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .menubar .menu-btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:700;padding:6px 12px;border-radius:9px;border:1px solid var(--line2);background:#fff;color:var(--ink);cursor:pointer}
+  .menubar .menu-btn .ico{display:inline-block;width:16px;height:2px;background:currentColor;position:relative}
+  .menubar .menu-btn .ico:before,.menubar .menu-btn .ico:after{content:"";position:absolute;left:0;width:16px;height:2px;background:currentColor}
+  .menubar .menu-btn .ico:before{top:-5px}.menubar .menu-btn .ico:after{top:5px}
+  nav.toc{position:sticky;top:var(--bar-h);height:auto;max-height:calc(100vh - var(--bar-h));overflow:auto;border-right:none;border-bottom:1px solid var(--line);padding:10px 14px 16px;z-index:25}
+  nav.toc .brand,nav.toc .sub{display:none}
+  html.js nav.toc{display:none}
+  html.js.navopen nav.toc{display:block}
+  ol.pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  ol.pages > li.cur > a:before{display:none}
+  main{padding:0 16px 56px}
+  .hero{padding:26px 20px;border-radius:16px;margin-top:18px}.hero h1{font-size:29px}
+  .pagehead{margin-top:20px}.pagehead h1{font-size:28px}
+  .kv{grid-template-columns:1fr;gap:2px}
+  .card>header{padding:14px 16px}.card .body{padding:4px 14px 14px}
+  .card .meta{margin-left:0}
+  .part-anim{padding:12px 10px 8px}
+  .part-code{padding:12px 10px 2px}
+  .part > h4.parth .hint{display:none}
+  .cardnav .seq{margin-left:0;width:100%}
+  .filters{grid-template-columns:1fr 1fr}
+  .filters label.f-q{grid-column:1 / -1}
+  .filterbar{top:var(--bar-h);border-radius:12px}
+  .scrollhint{display:block}
+  .patgroup{grid-template-columns:1fr}
+  .patgroup .dl{width:64px}
+  .pager{grid-template-columns:1fr}
+}
+/* mobile keeps two-column filters */@media (max-width:520px){
+  ol.pages{grid-template-columns:1fr 1fr}
+  .menubar .mb-cur{display:none}
+}
+@media print{
+  .menubar,.skip,.pager,.cardnav,.patfinder,.filterbar,.code .bar button{display:none!important}
+  html.js nav.toc{display:none}
+}
+
+/* 题目索引：短列不换行 */
+#idx td:last-child, #idx th:last-child, #idx td:nth-child(2), #idx td:nth-child(4), #idx td:nth-child(7){white-space:nowrap}
+#idx td:nth-child(6){min-width:120px}
+.animbox{border-color:#d5e2e8}
+
+</style></head><body><a class="skip" href="#main">跳到正文</a><div class="layout"><div class="menubar"><a class="mb-brand" href="index.html">7 天模板化刷题指南</a><span class="mb-cur">当前：全部题目索引</span><button class="menu-btn" type="button" aria-expanded="false" aria-controls="sitenav"><span class="ico" aria-hidden="true"></span><span class="mtxt">目录</span></button></div>
+<nav class="toc" id="sitenav" aria-label="站点导航"><div class="brand"><a href="index.html" style="color:inherit">7 天模板化刷题指南</a></div><div class="sub">灵茶山艾府 · 常用数据结构题单 · 拆分版</div><div class="navlabel">页面</div><ol class="pages"><li class=""><a href="index.html"><span class="no">01</span>总览</a></li><li class=""><a href="plan.html"><span class="no">02</span>7 天计划</a></li><li class=""><a href="templates.html"><span class="no">03</span>算法模板与动画</a></li><li class=""><a href="core.html"><span class="no">04</span>核心题</a></li><li class="cur"><a href="problems.html" aria-current="page"><span class="no">05</span>全部题目索引</a></li><li class=""><a href="notes.html"><span class="no">06</span>编译记录与来源</a></li></ol></nav>
+<main id="main"><nav class="pagehead" aria-label="面包屑"><p class="crumb"><a href="index.html">总览</a> / <b>05</b> 全部题目索引</p></nav>
 <section id="index"><h2>附录：全部题目索引</h2>
 <p>共 615 道不重复题目（题单条目 662 条，部分题目出现在多个章节）。链接指向 leetcode.cn 题目页。</p>
-<div class="filters"><input id="q" placeholder="搜索题号 / 标题 / 章节 / 模式" oninput="flt()"><select id="fp" onchange="flt()"><option value="">全部模式</option><option value="P01">P01 枚举右，维护左</option><option value="P02">P02 枚举中间</option><option value="P03">P03 对角线遍历与斜向前缀和</option><option value="P04">P04 一维前缀和 / 前缀异或</option><option value="P05">P05 前缀和 + 哈希表</option><option value="P06">P06 前缀和 + 有序集合 / 树状数组</option><option value="P07">P07 距离和与中位数贪心</option><option value="P08">P08 状态压缩前缀和</option><option value="P09">P09 二维前缀和</option><option value="P10">P10 一维差分与扫描线</option><option value="P11">P11 二维差分</option><option value="P12">P12 栈模拟与栈设计</option><option value="P13">P13 邻项消除栈</option><option value="P14">P14 括号匹配与括号计数</option><option value="P15">P15 表达式解析</option><option value="P16">P16 队列、双端队列与对顶栈</option><option value="P17">P17 单调队列</option><option value="P18">P18 堆：反复取最值与调度模拟</option><option value="P19">P19 第 K 小 / 多路归并堆</option><option value="P20">P20 堆贪心重排</option><option value="P21">P21 反悔堆</option><option value="P22">P22 懒删除堆</option><option value="P23">P23 对顶堆</option><option value="P24">P24 字典树（前缀树）</option><option value="P25">P25 字典树优化 DP 与搜索</option><option value="P26">P26 0-1 字典树（异或字典树）</option><option value="P27">P27 并查集：连通性、等价类与置换环</option><option value="P28">P28 中介并查集</option><option value="P29">P29 后继并查集（跳过已处理位置）</option><option value="P30">P30 带权并查集</option><option value="P31">P31 树状数组：单点改、前缀查、值域计数</option><option value="P32">P32 逆序对</option><option value="P33">P33 线段树：单点修改、线段树二分与分治合并</option><option value="P34">P34 懒标记线段树与扫描线</option><option value="P35">P35 动态开点、可持久化线段树与 ST 表</option><option value="P36">P36 根号算法：分块、莫队、根号分解</option><option value="P37">P37 离线算法</option><option value="P38">P38 平衡树、左偏树与分治数对</option><option value="P39">P39 数据结构设计（哈希 + 链表 / 桶）</option><option value="P40">P40 模拟与实现强化</option></select><select id="fc" onchange="flt()"><option value="">核心 + 卫星</option><option value="core">只看核心题</option><option value="sat">只看卫星题</option></select></div>
+<div class="filterbar" role="search"><div class="filters"><label class="f-q" for="q">搜索<input id="q" type="search" placeholder="题号 / 标题 / 章节 / 模式" oninput="flt()" autocomplete="off"></label><label for="fp">模式<select id="fp" onchange="flt()"><option value="">全部模式</option><option value="P01">P01 枚举右，维护左</option><option value="P02">P02 枚举中间</option><option value="P03">P03 对角线遍历与斜向前缀和</option><option value="P04">P04 一维前缀和 / 前缀异或</option><option value="P05">P05 前缀和 + 哈希表</option><option value="P06">P06 前缀和 + 有序集合 / 树状数组</option><option value="P07">P07 距离和与中位数贪心</option><option value="P08">P08 状态压缩前缀和</option><option value="P09">P09 二维前缀和</option><option value="P10">P10 一维差分与扫描线</option><option value="P11">P11 二维差分</option><option value="P12">P12 栈模拟与栈设计</option><option value="P13">P13 邻项消除栈</option><option value="P14">P14 括号匹配与括号计数</option><option value="P15">P15 表达式解析</option><option value="P16">P16 队列、双端队列与对顶栈</option><option value="P17">P17 单调队列</option><option value="P18">P18 堆：反复取最值与调度模拟</option><option value="P19">P19 第 K 小 / 多路归并堆</option><option value="P20">P20 堆贪心重排</option><option value="P21">P21 反悔堆</option><option value="P22">P22 懒删除堆</option><option value="P23">P23 对顶堆</option><option value="P24">P24 字典树（前缀树）</option><option value="P25">P25 字典树优化 DP 与搜索</option><option value="P26">P26 0-1 字典树（异或字典树）</option><option value="P27">P27 并查集：连通性、等价类与置换环</option><option value="P28">P28 中介并查集</option><option value="P29">P29 后继并查集（跳过已处理位置）</option><option value="P30">P30 带权并查集</option><option value="P31">P31 树状数组：单点改、前缀查、值域计数</option><option value="P32">P32 逆序对</option><option value="P33">P33 线段树：单点修改、线段树二分与分治合并</option><option value="P34">P34 懒标记线段树与扫描线</option><option value="P35">P35 动态开点、可持久化线段树与 ST 表</option><option value="P36">P36 根号算法：分块、莫队、根号分解</option><option value="P37">P37 离线算法</option><option value="P38">P38 平衡树、左偏树与分治数对</option><option value="P39">P39 数据结构设计（哈希 + 链表 / 桶）</option><option value="P40">P40 模拟与实现强化</option></select></label><label for="fc">角色<select id="fc" onchange="flt()"><option value="">核心 + 卫星</option><option value="core">只看核心题</option><option value="sat">只看卫星题</option></select></label><label for="fd">难度<select id="fd"><option value="">全部难度</option><option value="简单">简单</option><option value="中等">中等</option><option value="困难">困难</option></select></label><label for="fv">会员<select id="fv"><option value="">全部题目</option><option value="free">非会员题</option><option value="vip">会员题</option></select></label><button type="button" class="reset" id="freset" disabled>清除筛选</button></div><div class="filterstat"><span id="fcount" aria-live="polite"></span><span class="activefilters" id="activefilters" aria-label="已选筛选条件"></span><span class="small">按 <span class="kbd">/</span> 聚焦搜索框，搜索框内按 Esc 清空</span></div></div><p class="scrollhint">表格较宽，可左右滑动查看全部列。</p>
 <div class="tablewrap"><table id="idx"><thead><tr><th>#</th><th>题号</th><th>标题</th><th>难度</th><th>原题单章节</th><th>归入模式</th><th>角色</th><th>链接</th></tr></thead><tbody>
 <tr data-p="P01" data-r="core"><td class="num">1</td><td>1</td><td>两数之和</td><td><span class="badge easy">简单</span></td><td class="small">零、常用枚举技巧 / §0.1 枚举右，维护左 / §0.1.1 基础</td><td><a href="templates.html#P01">P01 枚举右，维护左</a></td><td><span class="badge core">核心</span></td><td><a href="https://leetcode.cn/problems/two-sum/" target="_blank" rel="noopener">题目</a></td></tr>
 <tr data-p="P01" data-r="sat"><td class="num">2</td><td>1512</td><td>好数对的数目</td><td><span class="badge easy">简单</span></td><td class="small">零、常用枚举技巧 / §0.1 枚举右，维护左 / §0.1.1 基础</td><td><a href="templates.html#P01">P01 枚举右，维护左</a></td><td><span class="badge sat">卫星</span></td><td><a href="https://leetcode.cn/problems/number-of-good-pairs/" target="_blank" rel="noopener">题目</a></td></tr>
@@ -744,10 +954,97 @@ details.tplmap{margin:10px 0}
 <tr data-p="P40" data-r="sat"><td class="num">613</td><td>LCP 69</td><td>Hello LeetCode!</td><td><span class="badge hard">困难</span></td><td class="small">编程能力强化训练 / Part C</td><td><a href="templates.html#P40">P40 模拟与实现强化</a></td><td><span class="badge sat">卫星</span></td><td><a href="https://leetcode.cn/problems/rMeRt2/" target="_blank" rel="noopener">题目</a></td></tr>
 <tr data-p="P40" data-r="sat"><td class="num">614</td><td>LCP 76</td><td>魔法棋盘</td><td><span class="badge hard">困难</span></td><td class="small">编程能力强化训练 / Part C</td><td><a href="templates.html#P40">P40 模拟与实现强化</a></td><td><span class="badge sat">卫星</span></td><td><a href="https://leetcode.cn/problems/1ybDKD/" target="_blank" rel="noopener">题目</a></td></tr>
 <tr data-p="P40" data-r="sat"><td class="num">615</td><td>LCP 82</td><td>万灵之树</td><td><span class="badge hard">困难</span></td><td class="small">编程能力强化训练 / Part C</td><td><a href="templates.html#P40">P40 模拟与实现强化</a></td><td><span class="badge sat">卫星</span></td><td><a href="https://leetcode.cn/problems/cnHoX6/" target="_blank" rel="noopener">题目</a></td></tr>
-</tbody></table></div></section>
-<footer>本站由单页指南拆分而来：样式内嵌，动画为 animations/ 下的自包含页面。页面之间通过左侧（窄屏为顶部）导航互相链接。链接仅用于跳转到 leetcode.cn 原题。</footer>
+<tr id="norows" hidden><td colspan="8">没有符合条件的题目，试试减少筛选条件或<a href="#" onclick="document.getElementById('freset').click();return false;">清除筛选</a>。</td></tr></tbody></table></div></section>
+<nav class="pager" aria-label="前后页"><a class="prev" href="core.html"><span>上一页</span><b>← 核心题</b></a><a class="next" href="notes.html"><span>下一页</span><b>编译记录与来源 →</b></a></nav><footer>本站由单页指南拆分而来：样式内嵌，动画为 animations/ 下的自包含页面。页面之间通过左侧导航（窄屏为顶部“目录”按钮）互相链接。链接仅用于跳转到 leetcode.cn 原题。</footer>
 </main></div>
 <script>
-function flt(){var q=document.getElementById('q').value.trim().toLowerCase();var fp=document.getElementById('fp').value;var fc=document.getElementById('fc').value;document.querySelectorAll('#idx tbody tr').forEach(function(tr){var ok=(!q||tr.textContent.toLowerCase().indexOf(q)>=0)&&(!fp||tr.dataset.p===fp)&&(!fc||tr.dataset.r===fc);tr.style.display=ok?'':'none';});}
+(function(){
+  var q=document.getElementById('q'), fp=document.getElementById('fp'), fc=document.getElementById('fc'), fd=document.getElementById('fd'), fv=document.getElementById('fv');
+  var rows=[].slice.call(document.querySelectorAll('#idx tbody tr[data-p]'));
+  var total=rows.length;
+  var count=document.getElementById('fcount'), active=document.getElementById('activefilters'), reset=document.getElementById('freset'), norows=document.getElementById('norows');
+  rows.forEach(function(tr){
+    var d=tr.children[3]?tr.children[3].textContent.trim():'';
+    tr.dataset.d=d;
+    tr.dataset.v=tr.querySelector('.badge.vip')?'vip':'free';
+  });
+  function esc(s){ return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function clearMarks(tr){ tr.querySelectorAll('mark').forEach(function(m){ var t=document.createTextNode(m.textContent); m.parentNode.replaceChild(t,m); }); tr.normalize(); }
+  function markText(tr, needle){
+    if(!needle) return;
+    [1,2].forEach(function(ci){
+      var td=tr.children[ci]; if(!td) return;
+      var walker=document.createTreeWalker(td, NodeFilter.SHOW_TEXT, null), nodes=[];
+      while(walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(function(n){
+        var txt=n.nodeValue, low=txt.toLowerCase(), idx=low.indexOf(needle);
+        if(idx<0) return;
+        var frag=document.createDocumentFragment(), pos=0;
+        while(idx>=0){
+          frag.appendChild(document.createTextNode(txt.slice(pos,idx)));
+          var mk=document.createElement('mark'); mk.textContent=txt.slice(idx,idx+needle.length); frag.appendChild(mk);
+          pos=idx+needle.length; idx=low.indexOf(needle,pos);
+        }
+        frag.appendChild(document.createTextNode(txt.slice(pos)));
+        n.parentNode.replaceChild(frag,n);
+      });
+    });
+  }
+  window.flt=function(){
+    var qv=q.value.trim().toLowerCase(), pv=fp.value, cv=fc.value, dv=fd?fd.value:'', vv=fv?fv.value:'';
+    var shown=0;
+    rows.forEach(function(tr){
+      clearMarks(tr);
+      var ok=(!qv||tr.textContent.toLowerCase().indexOf(qv)>=0)&&(!pv||tr.dataset.p===pv)&&(!cv||tr.dataset.r===cv)&&(!dv||tr.dataset.d===dv)&&(!vv||tr.dataset.v===vv);
+      tr.style.display=ok?'':'none';
+      if(ok){ shown++; markText(tr,qv); }
+    });
+    if(count) count.innerHTML='显示 <b>'+shown+'</b> / '+total+' 道题';
+    if(norows) norows.hidden=shown!==0;
+    var chips=[];
+    function chip(key,label){ chips.push('<button type="button" class="af" data-k="'+key+'" title="移除该条件">'+esc(label)+'</button>'); }
+    if(qv) chip('q','搜索：'+q.value.trim());
+    if(pv) chip('fp','模式：'+fp.options[fp.selectedIndex].textContent);
+    if(cv) chip('fc','角色：'+fc.options[fc.selectedIndex].textContent);
+    if(dv) chip('fd','难度：'+dv);
+    if(vv) chip('fv', vv==='vip'?'只看会员题':'只看非会员题');
+    if(active) active.innerHTML=chips.join('');
+    if(reset) reset.disabled=chips.length===0;
+    try{
+      var u=new URL(location.href); ['q','p','r','d','v'].forEach(function(k){ u.searchParams.delete(k); });
+      if(qv) u.searchParams.set('q',q.value.trim()); if(pv) u.searchParams.set('p',pv); if(cv) u.searchParams.set('r',cv); if(dv) u.searchParams.set('d',dv); if(vv) u.searchParams.set('v',vv);
+      history.replaceState(null,'',u.pathname+u.search+u.hash);
+    }catch(e){}
+  };
+  function clearOne(k){ if(k==='q') q.value=''; if(k==='fp') fp.value=''; if(k==='fc') fc.value=''; if(k==='fd'&&fd) fd.value=''; if(k==='fv'&&fv) fv.value=''; flt(); }
+  if(active) active.addEventListener('click',function(e){ var b=e.target.closest('.af'); if(b) clearOne(b.dataset.k); });
+  if(reset) reset.addEventListener('click',function(){ ['q','fp','fc','fd','fv'].forEach(clearOne); q.focus(); });
+  [fd,fv].forEach(function(el){ if(el) el.addEventListener('change',flt); });
+  q.addEventListener('keydown',function(e){ if(e.key==='Escape' && q.value){ q.value=''; flt(); } });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)){ e.preventDefault(); q.focus(); q.select(); }
+  });
+  try{
+    var sp=new URLSearchParams(location.search);
+    if(sp.get('q')) q.value=sp.get('q');
+    if(sp.get('p') && [].some.call(fp.options,function(o){return o.value===sp.get('p');})) fp.value=sp.get('p');
+    if(sp.get('r')) fc.value=sp.get('r');
+    if(fd && sp.get('d')) fd.value=sp.get('d');
+    if(fv && sp.get('v')) fv.value=sp.get('v');
+    if(location.hash && /^#P\d\d$/.test(location.hash)) fp.value=location.hash.slice(1);
+  }catch(e){}
+  flt();
+})();
+</script>
+<script>
+(function(){
+  var root=document.documentElement; root.classList.add('js');
+  var btn=document.querySelector('.menu-btn'), nav=document.getElementById('sitenav');
+  if(!btn||!nav) return;
+  function setOpen(o){ root.classList.toggle('navopen',o); btn.setAttribute('aria-expanded',o?'true':'false'); btn.querySelector('.mtxt').textContent=o?'收起':'目录'; }
+  btn.addEventListener('click',function(){ setOpen(!root.classList.contains('navopen')); });
+  nav.addEventListener('click',function(e){ var a=e.target.closest('a'); if(a && window.matchMedia('(max-width:980px)').matches) setOpen(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && root.classList.contains('navopen')){ setOpen(false); btn.focus(); } });
+})();
 </script>
 </body></html>

@@ -122,9 +122,219 @@ nav.toc li.cur > a{background:#1f2a40;color:#fff}
 details.tplmap{margin:10px 0}
 @media (max-width:980px){.topnav{display:none}}
 @media print{.animbox{display:none}}
-</style></head><body><div class="layout">
-<nav class="toc"><div class="brand"><a href="index.html" style="color:inherit">7 天模板化刷题指南</a></div><div class="sub">灵茶山艾府 · 常用数据结构题单 · 拆分版</div><div class="topnav"><a href="index.html" class="cur">总览</a><a href="plan.html" class="">7 天计划</a><a href="templates.html" class="">算法模板与动画</a><a href="core.html" class="">核心题</a><a href="problems.html" class="">全部题目索引</a><a href="notes.html" class="">编译记录与来源</a></div><ol><li class="cur"><a href="index.html">总览</a></li><li class=""><a href="plan.html">7 天计划</a></li><li class=""><a href="templates.html">算法模板与动画</a></li><li class=""><a href="core.html">核心题</a></li><li class=""><a href="problems.html">全部题目索引</a></li><li class=""><a href="notes.html">编译记录与来源</a></li></ol></nav>
-<main>
+
+/* ===== 重设计：排版与层级 ===== */
+:root{
+  --bg:#f6f4ee;--paper:#fffefb;--ink:#1c2230;--muted:#5b6373;--line:#e3ddd0;--line2:#d3cbb9;
+  --accent:#b4502a;--accent2:#1f5f7a;--nav-bg:#f0ece2;--nav-cur:#1f2a40;
+  --anim:#1f5f7a;--anim-bg:#f2f7f9;--anim-line:#c9dbe3;
+  --code-bg:#161b26;--code-ink:#e6e9ef;--chip:#efe9dd;
+  --fs-body:16px;--measure:44em;--r:14px;
+  --side:284px;--bar-h:54px;
+}
+body{background:var(--bg);font-size:var(--fs-body);line-height:1.75}
+html{scroll-padding-top:20px}
+:focus-visible{outline:3px solid #e0a13a;outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--nav-cur);color:#fff;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px;color:#fff}
+
+.layout{grid-template-columns:var(--side) minmax(0,1fr);max-width:1560px}
+main{padding:0 40px 72px}
+
+/* 正文阅读宽度：段落、列表限制在舒适行宽；表格、卡片、动画保持更宽 */
+main section > p, main section > ul, main section > ol, main .callout, main .note, main .lead, main dd, main .reps .rep > div{max-width:var(--measure)}
+main section > p, main li{line-height:1.8}
+p{margin:10px 0}
+section{margin:48px 0}
+section + section{padding-top:4px}
+h2{font-size:28px;line-height:1.3;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line2);position:relative}
+h2:after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:3px;background:var(--accent);border-radius:2px}
+h3{line-height:1.4}
+.lead{color:#333a49}
+.small{color:var(--muted)}
+
+/* ===== 侧边导航 ===== */
+nav.toc{background:var(--nav-bg);padding:22px 14px 36px;font-size:14px;scrollbar-width:thin}
+nav.toc .brand{font-size:16.5px;padding:0 8px}
+nav.toc .sub{padding:0 8px;margin-bottom:16px}
+nav.toc .navlabel{font-size:11px;letter-spacing:.14em;color:#8a8170;padding:0 8px;margin:0 0 6px}
+ol.pages{display:flex;flex-direction:column;gap:2px}
+ol.pages > li > a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;color:#2b3242;font-weight:500;position:relative}
+ol.pages > li > a .no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#8a8170;width:18px}
+ol.pages > li > a:hover{background:#e5dfd0;text-decoration:none}
+ol.pages > li.cur > a{background:var(--nav-cur);color:#fff;font-weight:700}
+ol.pages > li.cur > a .no{color:#f0c39a}
+ol.pages > li.cur > a:before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--accent)}
+nav.toc .topnav{display:none!important}
+nav.toc .grp{margin:18px 0 6px;padding-left:8px}
+nav.toc li.daygrp{list-style:none;margin:10px 0 2px;padding-left:10px;font-size:11.5px;font-weight:700;color:#8a6a3a;letter-spacing:.06em}
+ol.patternlist{border-left:1px solid var(--line2);margin-left:10px!important}
+nav.toc li.lv2 a{padding:3px 8px 3px 10px;font-size:12.5px;line-height:1.5;border-radius:6px;border-left:2px solid transparent;margin-left:-1px}
+nav.toc li.lv2 a .pid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#8a8170;margin-right:4px;font-size:11.5px}
+nav.toc li.lv2.here a{background:#e3ecf0;color:#143f52;font-weight:700;border-left-color:var(--anim)}
+nav.toc li.lv2.here a .pid{color:var(--anim)}
+nav.toc li.sec a{font-size:13px}
+.navtoggle,.menubar{display:none}
+
+/* ===== 页头 ===== */
+.hero{margin:32px 0 26px;padding:40px 44px}
+.hero h1{font-size:42px}
+.hero p{max-width:42em}
+.pagehead{margin:30px 0 -8px}
+.pagehead .crumb{font-size:13px;color:var(--muted);margin:0 0 6px}
+.pagehead .crumb a{color:var(--muted)}
+.pagehead .crumb b{color:var(--accent);font-weight:700}
+.pagehead h1{font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;font-size:34px;line-height:1.25;margin:0}
+main > section:first-of-type{margin-top:22px}
+
+/* ===== 入口卡片 ===== */
+.entries{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.entry{transition:border-color .15s,box-shadow .15s,transform .15s}
+.entry:hover{transform:translateY(-1px)}
+
+/* ===== 表格 ===== */
+.tablewrap{box-shadow:0 1px 0 rgba(0,0,0,.02)}
+th,td{padding:9px 12px}
+th{background:#f0ebe0;font-size:13px;letter-spacing:.02em;color:#3a4254;box-shadow:inset 0 -1px 0 var(--line2)}
+tbody tr:nth-child(even){background:#fcfaf5}
+tbody tr:hover{background:#f7f1e4}
+.cheat td:first-child{min-width:170px}
+.cheat td:nth-child(2){min-width:280px}
+.cheat td.mono, .cheat td a code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.scrollhint{display:none;font-size:12.5px;color:var(--muted);margin:4px 0}
+
+/* ===== 模板卡片 ===== */
+.card{margin:30px 0 38px;scroll-margin-top:18px}
+.card>header{padding:16px 24px;align-items:center;position:relative}
+.card h3{font-size:22px}
+.card .body{padding:6px 24px 18px}
+.kv{grid-template-columns:96px 1fr;margin:14px 0 8px}
+.kv dt{font-size:13px;letter-spacing:.04em;color:#6a5a40;padding-top:3px}
+.cardnav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 18px;padding:8px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.cardnav .lbl{font-size:12px;color:var(--muted);margin-right:4px}
+.cardnav a{font-size:13px;padding:2px 11px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:#2c3445}
+.cardnav a:hover{border-color:#b7ad98;text-decoration:none;background:#f7f2e7}
+.cardnav a.k-anim{border-color:var(--anim-line);color:var(--anim);background:var(--anim-bg)}
+.cardnav .seq{margin-left:auto;font-size:12px;color:var(--muted);display:flex;gap:10px}
+
+.part{margin:22px 0;scroll-margin-top:18px}
+.part > h4.parth{display:flex;align-items:center;gap:10px;font-size:16.5px;margin:0 0 10px;color:#222a3a}
+.part > h4.parth .step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12.5px;font-weight:800;background:#e9e3d6;color:#4c463a;flex:none}
+.part > h4.parth .hint{font-size:12.5px;font-weight:400;color:var(--muted);margin-left:auto;text-align:right}
+.part-anim{background:var(--anim-bg);border:1px solid var(--anim-line);border-radius:16px;padding:16px 16px 12px}
+.part-anim > h4.parth .step{background:var(--anim);color:#fff}
+.part-anim > h4.parth{color:#143f52}
+.animbox{margin:10px 0 8px;border:1px solid var(--anim-line);border-radius:12px;background:#fff;box-shadow:0 8px 22px -18px rgba(20,60,80,.55)}
+.animbox .animhead{background:#e8f0f4;border-bottom:1px solid var(--anim-line);padding:8px 14px}
+.animbox .animhead b{color:#143f52}
+.animbox .animhead .sp a{display:inline-block;padding:2px 10px;border:1px solid var(--anim-line);border-radius:999px;background:#fff;font-size:12.5px}
+.animbox .animhead .sp a:hover{text-decoration:none;background:#f4f9fb}
+.animnote{margin:8px 0 4px}
+.part-code{border:1px solid #262d3d;border-radius:16px;background:#1b2130;padding:14px 14px 4px}
+.part-code > h4.parth{color:#eef1f6}
+.part-code > h4.parth .step{background:#f0c39a;color:#2a1d10}
+.part-code > h4.parth .hint{color:#9aa4b8}
+.part-code .codes{display:grid;gap:12px}
+.code{margin:0 0 12px}
+.code .bar{padding:7px 12px}
+.code .bar .tools{display:flex;align-items:center;gap:10px}
+.code .bar button{font:inherit;font-size:12px;letter-spacing:0;color:#d5dbe7;background:#2a3346;border:1px solid #3a455c;border-radius:6px;padding:1px 9px;cursor:pointer}
+.code .bar button:hover{background:#344058}
+.code pre{max-height:560px}
+.code.folded pre{max-height:300px;overflow:hidden;position:relative}
+.code.folded pre:after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--code-bg));pointer-events:none}
+.part-code .codenote{font-size:12.5px;color:#9aa4b8;margin:0 0 10px}
+
+.patfinder{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 8px}
+.patfinder input{font:inherit;font-size:14px;padding:7px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;min-width:260px}
+.patfinder .cnt{font-size:13px;color:var(--muted)}
+.patgroups{display:grid;gap:8px;margin:8px 0 4px}
+.patgroup{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:start}
+.patgroup .dl{font-size:12px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;text-align:center;padding:1px 0;margin-top:3px;letter-spacing:.04em}
+.patnav{margin:0}
+.patnav a.hide{display:none}
+
+/* ===== 题目索引筛选 ===== */
+.filterbar{position:sticky;top:0;z-index:5;background:rgba(246,244,238,.94);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:14px;padding:12px 14px 10px;margin:14px 0 12px}
+.filters{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(200px,1.2fr) repeat(3,minmax(120px,.7fr)) auto;gap:10px;margin:0;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#5b5346;font-weight:700;letter-spacing:.03em}
+.filters input,.filters select{font:inherit;font-size:14px;font-weight:400;padding:7px 10px;border:1px solid var(--line2);border-radius:9px;background:#fff;color:var(--ink);width:100%;min-width:0}
+.filters input:focus,.filters select:focus{border-color:var(--accent2);outline:none;box-shadow:0 0 0 3px rgba(31,95,122,.18)}
+.filters .reset{font:inherit;font-size:14px;padding:7px 14px;border-radius:9px;border:1px solid var(--line2);background:#fff;color:#2c3445;cursor:pointer;white-space:nowrap}
+.filters .reset:hover:not(:disabled){background:#f2ecdf}
+.filters .reset:disabled{opacity:.45;cursor:default}
+.filterstat{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:9px;font-size:13.5px;color:#3f4757}
+.filterstat b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.activefilters{display:flex;flex-wrap:wrap;gap:6px}
+.activefilters .af{font-size:12.5px;padding:1px 8px 1px 10px;border-radius:999px;background:#e8eef1;border:1px solid #d2dfe5;color:#1f5f7a;cursor:pointer}
+.activefilters .af:after{content:" ×";font-weight:700}
+.kbd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:#5b5346}
+#idx td.num, #idx th.num{white-space:nowrap}
+#norows td{text-align:center;color:var(--muted);padding:26px}
+#idx mark{background:#fbe3a1;color:inherit;border-radius:3px;padding:0 1px}
+
+/* ===== 页脚翻页 ===== */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:48px}
+.pager a{display:block;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--paper);color:var(--ink)}
+.pager a:hover{border-color:#c9bda6;text-decoration:none}
+.pager a span{display:block;font-size:12px;color:var(--muted)}
+.pager a b{font-size:16px;color:var(--accent2)}
+.pager a.next{text-align:right}
+.pager a.blank{visibility:hidden}
+footer{margin-top:22px}
+
+/* ===== 窄屏 ===== */
+@media (max-width:980px){
+  html{scroll-padding-top:calc(var(--bar-h) + 10px)}
+  .layout{grid-template-columns:1fr}
+  .menubar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;height:var(--bar-h);padding:0 14px;background:rgba(240,236,226,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .menubar .mb-brand{font-weight:800;color:var(--ink);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .menubar .mb-cur{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .menubar .menu-btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:700;padding:6px 12px;border-radius:9px;border:1px solid var(--line2);background:#fff;color:var(--ink);cursor:pointer}
+  .menubar .menu-btn .ico{display:inline-block;width:16px;height:2px;background:currentColor;position:relative}
+  .menubar .menu-btn .ico:before,.menubar .menu-btn .ico:after{content:"";position:absolute;left:0;width:16px;height:2px;background:currentColor}
+  .menubar .menu-btn .ico:before{top:-5px}.menubar .menu-btn .ico:after{top:5px}
+  nav.toc{position:sticky;top:var(--bar-h);height:auto;max-height:calc(100vh - var(--bar-h));overflow:auto;border-right:none;border-bottom:1px solid var(--line);padding:10px 14px 16px;z-index:25}
+  nav.toc .brand,nav.toc .sub{display:none}
+  html.js nav.toc{display:none}
+  html.js.navopen nav.toc{display:block}
+  ol.pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  ol.pages > li.cur > a:before{display:none}
+  main{padding:0 16px 56px}
+  .hero{padding:26px 20px;border-radius:16px;margin-top:18px}.hero h1{font-size:29px}
+  .pagehead{margin-top:20px}.pagehead h1{font-size:28px}
+  .kv{grid-template-columns:1fr;gap:2px}
+  .card>header{padding:14px 16px}.card .body{padding:4px 14px 14px}
+  .card .meta{margin-left:0}
+  .part-anim{padding:12px 10px 8px}
+  .part-code{padding:12px 10px 2px}
+  .part > h4.parth .hint{display:none}
+  .cardnav .seq{margin-left:0;width:100%}
+  .filters{grid-template-columns:1fr 1fr}
+  .filters label.f-q{grid-column:1 / -1}
+  .filterbar{top:var(--bar-h);border-radius:12px}
+  .scrollhint{display:block}
+  .patgroup{grid-template-columns:1fr}
+  .patgroup .dl{width:64px}
+  .pager{grid-template-columns:1fr}
+}
+/* mobile keeps two-column filters */@media (max-width:520px){
+  ol.pages{grid-template-columns:1fr 1fr}
+  .menubar .mb-cur{display:none}
+}
+@media print{
+  .menubar,.skip,.pager,.cardnav,.patfinder,.filterbar,.code .bar button{display:none!important}
+  html.js nav.toc{display:none}
+}
+
+/* 题目索引：短列不换行 */
+#idx td:last-child, #idx th:last-child, #idx td:nth-child(2), #idx td:nth-child(4), #idx td:nth-child(7){white-space:nowrap}
+#idx td:nth-child(6){min-width:120px}
+.animbox{border-color:#d5e2e8}
+
+</style></head><body><a class="skip" href="#main">跳到正文</a><div class="layout"><div class="menubar"><a class="mb-brand" href="index.html">7 天模板化刷题指南</a><span class="mb-cur">当前：总览</span><button class="menu-btn" type="button" aria-expanded="false" aria-controls="sitenav"><span class="ico" aria-hidden="true"></span><span class="mtxt">目录</span></button></div>
+<nav class="toc" id="sitenav" aria-label="站点导航"><div class="brand"><a href="index.html" style="color:inherit">7 天模板化刷题指南</a></div><div class="sub">灵茶山艾府 · 常用数据结构题单 · 拆分版</div><div class="navlabel">页面</div><ol class="pages"><li class="cur"><a href="index.html" aria-current="page"><span class="no">01</span>总览</a></li><li class=""><a href="plan.html"><span class="no">02</span>7 天计划</a></li><li class=""><a href="templates.html"><span class="no">03</span>算法模板与动画</a></li><li class=""><a href="core.html"><span class="no">04</span>核心题</a></li><li class=""><a href="problems.html"><span class="no">05</span>全部题目索引</a></li><li class=""><a href="notes.html"><span class="no">06</span>编译记录与来源</a></li></ol><div class="grp">本页</div><ol class="pages secs"><li class="sec"><a href="#overview">概览与方法</a></li><li class="sec"><a href="#entries">分页导航</a></li><li class="sec"><a href="#cheatsheet">Pattern → 模板速查表</a></li></ol></nav>
+<main id="main">
 <header class="hero"><div class="kicker">LeetCode · 算法题单再分类</div>
 <h1>用最少的题，建立最多的模板<br>7 天吃透「常用数据结构」</h1>
 <p>基于灵茶山艾府《【算法题单】常用数据结构》整理。把题单中的题目按“解题模式”重新归类，每个模式挑出最能代表模板的核心题，其余题目作为卫星题挂在对应模式之下。每个模式给出识别信号、模板思路、C++ 与纯 C（C99）两套模板、代表题的强解思路与易错点。拆分版为每个模式配了动画演示，可在“算法模板与动画”页查看。</p>
@@ -148,7 +358,7 @@ details.tplmap{margin:10px 0}
 <a class="entry" href="problems.html"><b>全部题目索引 →</b><span>615 道题，可按题号、标题、模式搜索和筛选</span></a>
 <a class="entry" href="notes.html"><b>编译记录与来源 →</b><span>模板编译运行记录、题单来源与核实说明</span></a>
 </div></section>
-<section id="cheatsheet"><h2>Pattern → 模板速查表</h2><p class="lead">看到左列信号，就定位到对应模式，直接套用该模式的模板。</p><div class="tablewrap"><table><thead><tr><th>模式</th><th>看到什么（识别信号）</th><th>套用模板</th><th>动画</th><th>核心题</th><th class="num">题目数</th></tr></thead><tbody>
+<section id="cheatsheet"><h2>Pattern → 模板速查表</h2><p class="lead">看到左列信号，就定位到对应模式，直接套用该模式的模板。</p><div class="tablewrap"><table class="cheat"><thead><tr><th>模式</th><th>看到什么（识别信号）</th><th>套用模板</th><th>核心题</th><th>动画</th><th class="num">题目数</th></tr></thead><tbody>
 <tr><td><a href="templates.html#P01"><b>P01</b> 枚举右，维护左</a></td><td>题目围绕两个下标 i&lt;j 的配对：两数之和/差、数对计数、最大或最小的数对值、最近一次出现的位置。暴力是 O(n²) 双重循环。</td><td>00_enum_right</td><td>1、121</td><td><a href="templates.html#P01">00_enum_right</a></td><td class="num">48</td></tr>
 <tr><td><a href="templates.html#P02"><b>P02</b> 枚举中间</a></td><td>三个或四个下标 i&lt;j&lt;k（&lt;l），条件把左右两侧分开，例如山形三元组、132 模式、上升四元组。</td><td>思路型（见卡片）</td><td>2909</td><td><a href="templates.html#P02">p02_enum_middle</a></td><td class="num">13</td></tr>
 <tr><td><a href="templates.html#P03"><b>P03</b> 对角线遍历与斜向前缀和</a></td><td>矩阵中沿对角线、反对角线处理元素，或菱形、斜向正方形。</td><td>思路型（见卡片）</td><td>1329</td><td><a href="templates.html#P03">p03_diagonal</a></td><td class="num">9</td></tr>
@@ -190,7 +400,18 @@ details.tplmap{margin:10px 0}
 <tr><td><a href="templates.html#P39"><b>P39</b> 数据结构设计（哈希 + 链表 / 桶）</a></td><td>设计缓存或数据结构，要求各操作 O(1) 或 O(log n)。</td><td>思路型（见卡片）</td><td>146</td><td><a href="templates.html#P39">p39_lru_lfu</a></td><td class="num">4</td></tr>
 <tr><td><a href="templates.html#P40"><b>P40</b> 模拟与实现强化</a></td><td>规则明确但分支多、细节多的模拟题，或综合多种算法的难题。</td><td>思路型（见卡片）</td><td>—</td><td><a href="templates.html#P40">p40_simulation</a></td><td class="num">14</td></tr>
 </tbody></table></div></section>
-<footer>本站由单页指南拆分而来：样式内嵌，动画为 animations/ 下的自包含页面。页面之间通过左侧（窄屏为顶部）导航互相链接。链接仅用于跳转到 leetcode.cn 原题。</footer>
+<nav class="pager" aria-label="前后页"><a class="blank" aria-hidden="true"></a><a class="next" href="plan.html"><span>下一页</span><b>7 天计划 →</b></a></nav><footer>本站由单页指南拆分而来：样式内嵌，动画为 animations/ 下的自包含页面。页面之间通过左侧导航（窄屏为顶部“目录”按钮）互相链接。链接仅用于跳转到 leetcode.cn 原题。</footer>
 </main></div>
 
+<script>
+(function(){
+  var root=document.documentElement; root.classList.add('js');
+  var btn=document.querySelector('.menu-btn'), nav=document.getElementById('sitenav');
+  if(!btn||!nav) return;
+  function setOpen(o){ root.classList.toggle('navopen',o); btn.setAttribute('aria-expanded',o?'true':'false'); btn.querySelector('.mtxt').textContent=o?'收起':'目录'; }
+  btn.addEventListener('click',function(){ setOpen(!root.classList.contains('navopen')); });
+  nav.addEventListener('click',function(e){ var a=e.target.closest('a'); if(a && window.matchMedia('(max-width:980px)').matches) setOpen(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && root.classList.contains('navopen')){ setOpen(false); btn.focus(); } });
+})();
+</script>
 </body></html>
