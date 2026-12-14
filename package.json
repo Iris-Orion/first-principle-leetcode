@@ -3,6 +3,6 @@
   "private": true,
   "scripts": {
     "test": "node --test chain-counter/logic.test.js",
-    "start": "python3 -m http.server 8765"
+    "start": "npx --yes serve@14.2.4 --no-clipboard -p 8765 ."
   }
 }

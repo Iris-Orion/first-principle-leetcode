@@ -1,9 +1,9 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: #100c09;
+  background: #120a08;
   overflow: hidden;
-  color: #f4e6d4;
+  color: #fff3e4;
 }
 
 canvas {
@@ -14,14 +14,158 @@ canvas {
   touch-action: none;
 }
 
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: "WenQuanYi Micro Hei", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+#title {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+#title h1 {
+  margin: 0;
+  font-size: min(76px, 7vw);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 3px 0 rgba(40, 16, 8, 0.45);
+}
+
+#title p {
+  margin: 6px 0 0;
+  color: #e08a45;
+  font-size: 18px;
+}
+
+#combo {
+  position: absolute;
+  left: max(28px, 4vw);
+  top: 16vh;
+}
+
+#combo b {
+  display: block;
+  font-size: 96px;
+  line-height: 0.85;
+  text-shadow: 4px 4px 0 rgba(32, 12, 6, 0.45);
+}
+
+#combo span {
+  color: #e08a45;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+#banner {
+  position: absolute;
+  top: 15vh;
+  left: 8vw;
+  right: 8vw;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 700;
+  text-shadow: 0 2px 0 rgba(20, 8, 4, 0.5);
+}
+
+#reveal {
+  position: absolute;
+  top: 10px;
+  left: 8vw;
+  right: 8vw;
+  text-align: center;
+}
+
+#reveal .id {
+  color: #e08a45;
+  font-size: 16px;
+  letter-spacing: 0.16em;
+}
+
+#reveal h2 {
+  margin: 2px 0 0;
+  font-size: min(52px, 5vw);
+  font-weight: 700;
+}
+
+#reveal .weapon {
+  margin-top: 4px;
+  color: #ffb15a;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+#reveal .line {
+  margin-top: 6px;
+  color: #f0c9a0;
+  font-size: 18px;
+}
+
+#hint {
+  position: absolute;
+  bottom: 22px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #f0c9a0;
+  font-size: 16px;
+}
+
+#ore {
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  color: #c9b39a;
+  font-size: 13px;
+  max-width: 280px;
+}
+
+#dead {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: rgba(8, 4, 3, 0.5);
+  text-align: center;
+}
+
+#dead.show {
+  display: flex;
+}
+
+#dead h2 {
+  margin: 0;
+  font-size: 64px;
+}
+
+#dead p {
+  color: #e08a45;
+  font-size: 20px;
+}
+
+#flash {
+  position: absolute;
+  inset: 0;
+  background: #ffecd8;
+  opacity: 0;
+}
+
 .guide {
   position: absolute;
   right: 16px;
   bottom: 12px;
   color: #c9b39a;
   font: 14px "WenQuanYi Micro Hei", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  opacity: 0.35;
+  opacity: 0.55;
   text-decoration: none;
+  z-index: 2;
 }
 
 .guide:hover,

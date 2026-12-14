@@ -8,9 +8,22 @@
 </head>
 <body>
   <canvas id="c"></canvas>
+  <div id="hud">
+    <div id="title">
+      <h1>连锁反击</h1>
+      <p>躲开。让它们自己撞。</p>
+    </div>
+    <div id="combo"><b>0</b><span>连</span></div>
+    <div id="banner"></div>
+    <div id="reveal"></div>
+    <div id="hint">移动躲避 · 点击开火 · Shift 冲刺</div>
+    <div id="ore"></div>
+    <div id="dead"></div>
+    <div id="flash"></div>
+  </div>
   <a class="guide" href="../index.html">题单</a>
   <p id="live" class="sr" aria-live="polite"></p>
   <script src="logic.js"></script>
-  <script src="game.js"></script>
+  <script type="module" src="game.js"></script>
 </body>
 </html>
