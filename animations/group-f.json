@@ -1,0 +1,59 @@
+{
+  "group": "F",
+  "items": [
+    {
+      "file": "/workspace/leetcode-guide/animations/20_deque.html",
+      "template": "20_deque",
+      "template_name": "循环队列 / 双端队列（数组实现）",
+      "patterns": [
+        "P16"
+      ],
+      "pattern_names": {
+        "P16": "队列、双端队列与对顶栈"
+      },
+      "example": "容量 k=3 的循环双端队列，执行模板 main 中的测试序列：insertLast(1)、insertLast(2)、insertFront(3)、insertFront(4)（已满，返回 false）、getRear()=2、isFull()=true、deleteLast()、insertFront(4)、getFront()=4",
+      "steps": 11
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/21_sqrt_decomp.html",
+      "template": "21_sqrt_decomp",
+      "template_name": "分块（根号分解）：单点加、区间和",
+      "patterns": [
+        "P36"
+      ],
+      "pattern_names": {
+        "P36": "根号算法：分块、莫队、根号分解"
+      },
+      "example": "a=[3, 1, 4, 1, 5, 9, 2, 6, 5]，n=9，B=3，共 3 块：建块并求 blockSum → 跨块查询 rangeSum(1, 7)=28 → 同块查询 rangeSum(3, 5)=15 → add(4, 10) → 再查 rangeSum(1, 7)=38（模板自带测试 n=100，此处缩小为 n=9，算法相同）",
+      "steps": 34
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/22_next_uf.html",
+      "template": "22_next_uf",
+      "template_name": "后继并查集（跳过已处理位置）",
+      "patterns": [
+        "P29"
+      ],
+      "pattern_names": {
+        "P29": "后继并查集（跳过已处理位置）"
+      },
+      "example": "模板 main 中的测试：NextUF(10)，erase(3)、erase(4)、erase(6)，find(3)=5、find(6)=7、find(2)=2，再从 find(2) 起遍历 [2, 9] 中仍可用的位置并逐个 erase，得到 vis=[2, 5, 7, 8, 9]",
+      "steps": 78
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/23_discretize.html",
+      "template": "23_discretize",
+      "template_name": "离散化：排序去重 + 二分求排名",
+      "patterns": [
+        "P31",
+        "P32"
+      ],
+      "pattern_names": {
+        "P31": "树状数组：单点改、前缀查、值域计数",
+        "P32": "逆序对"
+      },
+      "example": "模板 main 中的测试：原值 [100, -5, 100, 7, 42] → 排序 [-5, 7, 42, 100, 100] → 去重 [-5, 7, 42, 100] → 二分求 rank(-5)=1、rank(7)=2、rank(42)=3、rank(100)=4 → 原数组映射为 [4, 1, 4, 2, 3]",
+      "steps": 28
+    }
+  ]
+}

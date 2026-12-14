@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：P35 动态开点线段树与 ST 表</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--cur:#f6d27a;--hit:#bfe3c6;--miss:#f3c9c2;--left:#dbe7f3;--range:#fbe3b8;--new:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6}
+.anim{max-width:1040px;margin:0 auto;padding:16px 18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.35}
+.anim .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.anim .sub code{background:#efe9dd;padding:1px 5px;border-radius:4px;font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid #cfc7b6;background:#f3efe6;color:var(--ink);cursor:pointer}
+.controls button:hover:not(:disabled){background:#e9e2d3}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.controls .stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .35s ease}
+.explain{min-height:3.4em;padding:10px 14px;border-left:4px solid var(--accent);background:#fbf6ec;border-radius:0 10px 10px 0;margin-bottom:14px;font-size:15px}
+.explain b{color:var(--accent)}
+.layout2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.layout2{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff}
+.panel h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.var{border:1px solid var(--line);border-radius:8px;padding:3px 10px;background:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.var span{color:var(--muted);margin-right:4px}
+.var.chg{background:var(--new);border-color:#d9b44a;transition:background .3s}
+.arr{display:flex;flex-wrap:wrap;gap:6px;padding-top:22px}
+.cell{position:relative;width:50px;text-align:center}
+.cell .idx{position:absolute;top:-20px;left:0;right:0;font-size:11px;color:var(--muted)}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc7b6;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.cell .ptr{height:22px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.cell.left .box{background:var(--left);border-color:#8fb0cf}
+.cell.range .box{background:var(--range);border-color:#d2a24a}
+.cell.cur .box{background:var(--cur);border-color:#c79a2c;transform:translateY(-3px)}
+.cell.hit .box{background:var(--hit);border-color:#4f9a63}
+.cell.ans .box{background:var(--hit);border-color:#2f7d48;box-shadow:0 0 0 2px #2f7d48 inset}
+.cell.zero .box{border-style:dashed}
+table.ht{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.ht th,table.ht td{border:1px solid var(--line);padding:3px 8px;text-align:center}
+table.ht th{background:#f3efe6;font-weight:600;color:var(--muted);font-size:12px}
+table.ht td.empty{color:#aaa}
+table.ht tr.look td{background:var(--range)}
+table.ht tr.hit td{background:var(--hit)}
+table.ht tr.miss td{background:var(--miss)}
+table.ht tr.new td{background:var(--new)}
+table.ht tr.upd td{background:var(--new)}
+.htnote{font-size:12px;color:var(--muted);margin-top:6px;min-height:1.4em}
+pre.code{margin:0;background:#161b26;color:#e6e9ef;border-radius:10px;padding:8px 0;font-size:12.5px;line-height:1.55;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+pre.code .ln{display:block;padding:0 10px 0 3.2em;text-indent:-3.2em;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid transparent}
+pre.code .ln .no{display:inline-block;width:2.2em;text-align:right;margin-right:10px;color:#6b7385;user-select:none}
+pre.code .ln.on{background:#2d3a52;border-left-color:#f6d27a}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #b9b1a0;vertical-align:-2px;margin-right:4px}
+.grid{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.grid th{font-size:11px;color:var(--muted);font-weight:500;padding:2px 4px;min-width:22px}
+.grid td{width:42px;height:36px;text-align:center;border:1px solid #cfc7b6;background:#fff;font-size:15px;transition:background .35s ease}
+.grid td.lb{border:none;background:transparent;font-size:11px;color:var(--muted);width:24px}
+.grid td.cur{background:var(--cur)}
+.grid td.left{background:var(--left)}
+.grid td.up{background:#e3dcf3}
+.grid td.diag{background:#f3c9c2}
+.grid td.g{background:var(--range)}
+.grid td.done{background:#f4f1ea}
+.grid td.region{background:var(--range);box-shadow:0 0 0 2px #c79a2c inset}
+.grid td.plus{background:var(--hit)}
+.grid td.minus{background:var(--miss)}
+.grid td.corner{border-style:dashed}
+.grids{display:flex;flex-wrap:wrap;gap:18px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3efe6;border-radius:8px;padding:6px 10px;margin-top:8px;min-height:1.6em}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.tabs button{font:inherit;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid #cfc7b6;background:#f3efe6;cursor:pointer}
+.tabs button.on{background:#1f2a40;color:#fff;border-color:#1f2a40}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;padding-top:20px}
+.row .cell{width:46px}
+.lbl{font-size:12px;color:var(--muted);margin:6px 0 0}
+.chip{display:inline-block;border:1px solid #cfc7b6;border-radius:6px;padding:1px 8px;margin:2px;background:#fff;font-variant-numeric:tabular-nums;font-size:14px}
+.chip.cur{background:var(--cur);border-color:#c79a2c}
+.chip.hit{background:var(--hit);border-color:#4f9a63}
+.chip.miss{background:var(--miss)}
+.chip.new{background:var(--new);border-color:#d9b44a}
+.chip.left{background:var(--left)}
+.chip.dead{opacity:.45;text-decoration:line-through}
+.chip.range{background:var(--range)}
+.grp{border:1px dashed #cfc7b6;border-radius:8px;padding:4px 6px;margin:4px 0;background:#fff}
+.grp.cur{border-color:#c79a2c;background:#fffaf0}
+.grp .gt{font-size:12px;color:var(--muted);margin-right:6px}
+svg.tree{width:100%;height:auto;display:block}
+svg.tree text{font-family:inherit}
+.ll{display:flex;align-items:center;flex-wrap:wrap;gap:0;padding:6px 0}
+.ll .nd{border:2px solid #8fb0cf;border-radius:8px;background:var(--left);padding:4px 8px;text-align:center;min-width:62px;font-variant-numeric:tabular-nums;transition:all .3s}
+.ll .nd b{display:block;font-size:16px}
+.ll .nd small{color:var(--muted);font-size:11px}
+.ll .nd.cur{background:var(--cur);border-color:#c79a2c}
+.ll .nd.hit{background:var(--hit);border-color:#4f9a63}
+.ll .nd.dead{background:var(--miss);border-color:#c9706a;opacity:.8}
+.ll .nd.new{background:var(--new);border-color:#d9b44a}
+.ll .nd.sent{background:#eee;border-style:dashed;color:var(--muted)}
+.ll .lk{padding:0 4px;color:#5d6575;font-size:13px}
+.bucket{display:flex;gap:8px;flex-wrap:wrap}
+.bucket .bk{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff;min-width:120px}
+.bucket .bk.cur{border-color:#c79a2c;background:#fffaf0}
+.mini{font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="anim">
+<h1>动画演示：P35 动态开点线段树与 ST 表</h1>
+<p class="sub">对应模式 <code>P35 动态开点、可持久化线段树与 ST 表</code> · ST 表部分与 <code>19_sparse_table</code> 动画思路相同 · 动态开点例子：值域缩为 [0, 63]，依次 book(10, 20)、book(15, 25)、book(20, 30)、book(5, 10)。顶部按钮可切换演示。 也可用键盘 ← → 切换步骤，空格播放/暂停。</p>
+<div class="tabs" id="tabs"></div><div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="prev" type="button">⏮ 上一步</button>
+  <button id="next" type="button">下一步 ⏭</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="stepno" id="stepno"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain"></div>
+<div class="layout2">
+  <div>
+    <div id="stage"></div>
+    <div class="legend"><span><i style="background:#ffe9a8"></i>新创建的节点</span><span><i style="background:#f6d27a"></i>查询经过的节点</span><span><i style="background:#bfe3c6"></i>标记为已预订</span><span><i style="background:#f3c9c2"></i>冲突</span></div>
+  </div>
+  <div>
+    <div class="panel"><h2>做法伪代码（对应该模式在指南中的写法，当前执行行高亮）</h2><pre class="code">// ST 表：st[i][j] = max(a[j .. j + 2^i - 1])
+st[0] = a
+for i = 1 .. :
+    for j 满足 j + 2^i &lt;= n:
+        st[i][j] = max(st[i-1][j], st[i-1][j + 2^(i-1)])
+query(l, r):  k = floor(log2(r - l + 1))
+    return max(st[k][l], st[k][r - 2^k + 1])
+
+// 动态开点线段树（区间是否被覆盖）
+根 = 新建节点([0, 10^9])
+book(start, end):
+    if query(根, start, end-1) 发现已覆盖: return false
+    update(根, start, end-1)   // 向下走时，子节点不存在就新建
+    return true</pre></div>
+  </div>
+</div>
+</div>
+<script>
+
+const STEPS = [];
+window.DEMOS = ['演示 A：ST 表（与 19_sparse_table 相同）', '演示 B：动态开点线段树（日程安排）'];
+// ---------- 演示 A：ST 表 ----------
+const A = [3, 1, 4, 1, 5, 9, 2, 6];
+const NA = A.length;
+function stTable(upto){
+  const st = [A.slice()];
+  for (let i=1;(1<<i)<=NA;i++){ const row=[]; for (let j=0;j+(1<<i)<=NA;j++) row.push(Math.max(st[i-1][j], st[i-1][j+(1<<(i-1))])); st.push(row); }
+  return st;
+}
+function renderA(st){
+  let h = '<div class="panel"><h2>数组 a（下标 0..7）</h2><div class="arr row">';
+  A.forEach((v,k)=>{ let cls='cell'; if (st.q && k>=st.q[0] && k<=st.q[1]) cls+=' range'; if (st.hl && st.hl.includes(k)) cls = 'cell hit'; h += '<div class="'+cls+'"><div class="idx">'+k+'</div><div class="box">'+v+'</div><div class="ptr"></div></div>'; });
+  h += '</div></div>';
+  h += '<div class="panel"><h2>ST 表：st[i][j] = 从 j 开始、长度为 2^i 的区间最大值</h2><table class="grid"><tr><th></th>';
+  for (let j=0;j<NA;j++) h += '<th>j='+j+'</th>';
+  h += '</tr>';
+  st.table.forEach((row,i)=>{ h += '<tr><td class="lb">i='+i+'</td>'; for (let j=0;j<NA;j++){ let cls=''; if (st.curCell && st.curCell[0]===i && st.curCell[1]===j) cls='cur'; else if (st.useCells && st.useCells.some(c=>c[0]===i&&c[1]===j)) cls='plus'; else if (j>=row.length) cls='corner'; h += '<td class="'+cls+'">'+(j<row.length?row[j]:'')+'</td>'; } h += '</tr>'; });
+  h += '</table></div>';
+  if (st.formula) h += '<div class="formula">'+st.formula+'</div>';
+  return h;
+}
+// ---------- 演示 B：动态开点 ----------
+let nodes = [];
+function newNode(l, r){ nodes.push({l, r, left: -1, right: -1, any: 0, full: 0, born: nodes.length}); return nodes.length-1; }
+const BOOK = [[10, 20], [15, 25], [20, 30], [5, 10]];
+function layout(){
+  const pos = {}; let leaf = 0; const depthMax = 0;
+  function walk(id, d){ const nd = nodes[id]; let x;
+    const kids = [nd.left, nd.right].filter(k=>k>=0);
+    if (!kids.length) { x = leaf++; }
+    else { const xs = kids.map(k=>walk(k, d+1)); x = xs.reduce((a,b)=>a+b,0)/xs.length; }
+    pos[id] = {x, d}; return x; }
+  if (nodes.length) walk(0, 0);
+  return {pos, leaves: Math.max(leaf,1)};
+}
+function renderB(st){
+  let h = '<div class="panel"><h2>已预订的日程（半开区间 [start, end)）</h2><div>';
+  if (!st.booked.length) h += '<span class="mini">（空）</span>';
+  st.booked.forEach((b,t)=> h += '<span class="chip'+(st.curBook===t?' new':'')+'">['+b[0]+', '+b[1]+')</span>');
+  h += '</div><div class="mini">当前请求：'+(st.req ? '['+st.req[0]+', '+st.req[1]+')' : '—')+(st.result?'　→　<b>'+st.result+'</b>':'')+'</div></div>';
+  const {pos, leaves} = layout();
+  const W = Math.max(leaves, 1) * 120 + 40; let maxD = 0; Object.values(pos).forEach(p=>maxD=Math.max(maxD,p.d));
+  const H = (maxD+1)*78 + 20;
+  let svg = '<svg class="tree" viewBox="0 0 '+W+' '+H+'" style="max-width:'+W+'px">';
+  const X = p => 40 + p.x*120 + 30, Y = p => 30 + p.d*78;
+  nodes.forEach((nd,id)=>{ [nd.left, nd.right].forEach(k=>{ if (k>=0){ svg += '<line x1="'+X(pos[id])+'" y1="'+Y(pos[id])+'" x2="'+X(pos[k])+'" y2="'+Y(pos[k])+'" stroke="#b9b1a0" stroke-width="2"/>'; } }); });
+  nodes.forEach((nd,id)=>{
+    let fill = '#fff', stroke='#cfc7b6';
+    if (st.created && st.created.includes(id)) { fill = '#ffe9a8'; stroke='#d9b44a'; }
+    if (st.path && st.path.includes(id)) { fill = '#f6d27a'; stroke='#c79a2c'; }
+    if (st.marked && st.marked.includes(id)) { fill = '#bfe3c6'; stroke='#4f9a63'; }
+    if (st.conflict && st.conflict.includes(id)) { fill = '#f3c9c2'; stroke='#c9706a'; }
+    svg += '<rect x="'+(X(pos[id])-44)+'" y="'+(Y(pos[id])-20)+'" width="88" height="40" rx="8" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
+    svg += '<text x="'+X(pos[id])+'" y="'+(Y(pos[id])-3)+'" text-anchor="middle" font-size="12">['+nd.l+', '+nd.r+']</text>';
+    svg += '<text x="'+X(pos[id])+'" y="'+(Y(pos[id])+13)+'" text-anchor="middle" font-size="11" fill="#5d6575">cnt = '+nd.cnt+'</text>';
+  });
+  svg += '</svg>';
+  h += '<div class="panel"><h2>动态开点线段树：值域 [0, 10^9]，只创建被访问到的节点（共 '+nodes.length+' 个）</h2>'+svg+'</div>';
+  return h;
+}
+function snapNodes(){ return nodes.map(n=>Object.assign({}, n)); }
+function pushA(text, lines, st){ STEPS.push({demo:0, text:'<b>演示 A · ST 表：</b>'+text, lines, html: renderA(st)}); }
+function pushB(text, lines, st){ STEPS.push({demo:1, text:'<b>演示 B · 动态开点：</b>'+text, lines: lines.map(x=>x+9), html: renderB(Object.assign({booked: st.booked}, st)), nodes: snapNodes()}); }
+(function(){
+  // A
+  const full = stTable();
+  pushA('ST 表用于<b>静态</b>数组的区间最值查询。例子 a = ['+A.join(', ')+']。st[0] 就是原数组，长度 2^0 = 1。', [1], {table:[full[0]]});
+  for (let i=1;i<full.length;i++){
+    const partial = full.slice(0,i).concat([Array(full[i].length).fill('·')]);
+    for (let j=0;j<full[i].length;j++){
+      partial[i][j] = full[i][j];
+      const len = 1<<(i-1);
+      pushA('计算 st['+i+']['+j+'] = max(st['+(i-1)+']['+j+'], st['+(i-1)+']['+(j+len)+']) = max('+full[i-1][j]+', '+full[i-1][j+len]+') = <b>'+full[i][j]+'</b>：两个长度 '+len+' 的区间拼成长度 '+(1<<i)+' 的区间 ['+j+', '+(j+(1<<i)-1)+']。', [3,4], {table: partial.map(r=>r.slice()), curCell:[i,j]});
+    }
+  }
+  const queries = [[0,4],[2,7]];
+  for (const [l,r] of queries){
+    const len = r-l+1; let k=0; while ((1<<(k+1))<=len) k++;
+    const a = full[k][l], b = full[k][r-(1<<k)+1];
+    pushA('查询 ['+l+', '+r+']：长度 '+len+'，取 k = '+k+'（2^'+k+' = '+(1<<k)+' ≤ '+len+'）。用两个长度为 '+(1<<k)+' 的区间覆盖：['+l+', '+(l+(1<<k)-1)+'] 和 ['+(r-(1<<k)+1)+', '+r+']，它们可以重叠，因为 max 允许重复贡献。', [6], {table: full, q:[l,r], useCells:[[k,l],[k, r-(1<<k)+1]], formula:'k = '+k+'，st['+k+']['+l+'] = '+a+'，st['+k+']['+(r-(1<<k)+1)+'] = '+b});
+    pushA('query('+l+', '+r+') = max('+a+', '+b+') = <b>'+Math.max(a,b)+'</b>。', [7], {table: full, q:[l,r], hl: (()=>{let best=-1,bi=-1; for(let t=l;t<=r;t++) if(A[t]>best){best=A[t];bi=t;} return [bi];})(), useCells:[[k,l],[k, r-(1<<k)+1]], formula:'max('+a+', '+b+') = '+Math.max(a,b)});
+  }
+  // B
+  nodes = [];
+  const booked = [];
+  const DOM = 64;
+  pushB('动态开点线段树用于<b>值域很大（如 10^9）但操作较少</b>的情况：不预先建出整棵树，而是在访问到某个子节点时才创建它。这里用 729. 我的日程安排表 I 演示：查询区间是否已被覆盖，没有就标记为已预订。为了让树画得下，这里把值域缩小为 [0, 63]，做法与值域 10^9 时完全相同。', [1], {booked: booked.slice()});
+  newNode(0, DOM - 1);
+  pushB('初始化：只创建根节点，代表整个值域 [0, 63]，它的 any = 0 表示这段范围内还没有被预订的位置。', [2], {booked: booked.slice(), created:[0]});
+  for (let t=0;t<BOOK.length;t++){
+    const [s0,e0] = BOOK[t];
+    pushB('请求 book(<b>'+s0+', '+e0+'</b>)：日程是半开区间，对应要检查的位置是 ['+s0+', '+(e0-1)+']。', [4], {booked: booked.slice(), req:[s0,e0]});
+    let conflict = false; const path=[]; let created = [];
+    function query(id, ql, qr){
+      const nd = nodes[id]; const l = nd.l, r = nd.r;
+      path.push(id);
+      if (ql<=l && r<=qr) return nd.any > 0;
+      const mid = Math.floor((l+r)/2);
+      let res = false;
+      if (ql <= mid && nd.left>=0) res = query(nd.left, ql, qr) || res;
+      if (qr > mid && nd.right>=0) res = query(nd.right, ql, qr) || res;
+      return res;
+    }
+    conflict = query(0, s0, e0-1);
+    const bad = conflict ? path.filter(id=>nodes[id].any>0 && nodes[id].l>=s0 && nodes[id].r<=e0-1) : [];
+    pushB('沿 ['+s0+', '+(e0-1)+'] 向下查询，只走已经存在的节点；不存在的子节点说明那段范围从未被预订，不必创建。查询经过 '+path.length+' 个节点。'+(conflict?'发现被完全包含的节点中有 any > 0（红色），说明<b>有重叠</b>。':'相关节点的 any 都为 0，说明<b>没有重叠</b>。'), [5], {booked: booked.slice(), req:[s0,e0], path: path.slice(), conflict: bad});
+    if (conflict) {
+      pushB('返回 <b>false</b>：['+s0+', '+e0+') 与已有日程冲突，不预订，树保持不变。', [6], {booked: booked.slice(), req:[s0,e0], result:'false（冲突）', conflict: bad});
+      continue;
+    }
+    const marked = []; created = [];
+    function update(id, ql, qr){
+      const nd = nodes[id]; const l = nd.l, r = nd.r;
+      if (ql<=l && r<=qr){ nd.any = 1; nd.full = 1; marked.push(id); return; }
+      const mid = Math.floor((l+r)/2);
+      if (ql <= mid){ if (nd.left<0){ nd.left = newNode(l, mid); created.push(nd.left);} update(nd.left, ql, qr); }
+      if (qr > mid){ if (nd.right<0){ nd.right = newNode(mid+1, r); created.push(nd.right);} update(nd.right, ql, qr); }
+      nd.any = 1;
+    }
+    update(0, s0, e0-1);
+    booked.push([s0,e0]);
+    pushB('没有冲突，把 ['+s0+', '+(e0-1)+'] 标记为已预订：被完全包含的节点置为已预订（绿色），并沿路径向上把祖先的 any 置为 1'+(created.length?'；向下走时按需新建了 '+created.length+' 个节点（黄色）':'')+'。返回 <b>true</b>。', [7,8], {booked: booked.slice(), curBook: booked.length-1, req:[s0,e0], result:'true', marked, created});
+  }
+  pushB('处理完毕：book(10, 20) = true，book(15, 25) = false（与 [10, 20) 重叠），book(20, 30) = true（端点相接不算重叠），book(5, 10) = true。整棵树只创建了 <b>'+nodes.length+'</b> 个节点，没有被访问的区间不会创建节点，这就是动态开点节省空间的原因（空间 O(操作数 · log 值域)）。', [9], {booked: booked.slice()});
+})();
+
+
+(function(){
+  const box=document.getElementById('tabs');
+  if(!box || !window.DEMOS) return;
+  const names = window.DEMOS;
+  box.innerHTML = names.map((n,i)=>'<button type="button" data-i="'+i+'">'+n+'</button>').join('');
+  function mark(){ if(!window.__anim) return; const d=STEPS[__anim.cur].demo||0; [...box.children].forEach((b,i)=>b.classList.toggle('on', i===d)); }
+  [...box.children].forEach(b=>b.onclick=()=>{ document.getElementById('reset').click(); const i=+b.dataset.i; const k=STEPS.findIndex(s=>(s.demo||0)===i); for(let t=0;t<k;t++) document.getElementById('next').click(); mark(); });
+  ['play','prev','next','reset'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('click',()=>setTimeout(mark,0)); });
+  document.addEventListener('keydown',()=>setTimeout(mark,0));
+  setInterval(mark, 250);
+  mark();
+})();
+
+(function(){
+  const $=id=>document.getElementById(id);
+  const N=STEPS.length; let cur=0, timer=null;
+  const DELAY=1000;
+  function render(){
+    const st=STEPS[cur];
+    $('explain').innerHTML=st.text;
+    $('stepno').textContent='第 '+(cur+1)+' / '+N+' 步';
+    $('bar').style.width=((cur+1)/N*100)+'%';
+    $('stage').innerHTML=st.html;
+    document.querySelectorAll('pre.code .ln').forEach(e=>e.classList.toggle('on', st.lines.includes(+e.dataset.l)));
+    $('prev').disabled=cur===0; $('reset').disabled=cur===0 && !timer;
+    $('next').disabled=cur===N-1;
+    $('play').textContent=timer?'⏸ 暂停':'▶ 播放';
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  function play(){
+    if(timer){stop();render();return;}
+    if(cur===N-1) cur=0;
+    timer=setInterval(()=>{ if(cur<N-1){cur++;render();} if(cur===N-1){stop();render();} }, DELAY);
+    render();
+  }
+  $('play').onclick=play;
+  $('prev').onclick=()=>{stop(); if(cur>0)cur--; render();};
+  $('next').onclick=()=>{stop(); if(cur<N-1)cur++; render();};
+  $('reset').onclick=()=>{stop(); cur=0; render();};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}
+    else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click();}
+    else if(e.key===' '){e.preventDefault();play();}
+  });
+  document.querySelectorAll('pre.code').forEach(pre=>{
+    const lines=pre.textContent.replace(/\n$/,'').split('\n');
+    pre.innerHTML=lines.map((l,i)=>'<span class="ln" data-l="'+(i+1)+'"><span class="no">'+(i+1)+'</span>'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');
+  });
+  window.__anim={steps:STEPS.map(s=>({text:s.text,lines:s.lines,check:s.check})),get cur(){return cur;}, delay:DELAY};
+  render();
+})();
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画：分块（根号分解）（模板 21_sqrt_decomp）</title>
+<style>
+
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--ok:#2e7d4f;--bad:#b3261e;--hi:#f6c453}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 28px}
+header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:12px}
+header.hd h1{font-size:21px;margin:0;font-weight:800}
+header.hd .tag{font-size:12px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:#4b5364}
+header.hd p{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:5px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent2)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.bar{flex-basis:100%;height:5px;background:var(--chip);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent2);transition:width .3s}
+.desc{border-left:4px solid var(--accent);background:#fff7ea;border-radius:0 10px 10px 0;padding:9px 14px;margin:10px 0;min-height:3.2em}
+.desc b{color:var(--accent)}
+.desc code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.stage{grid-template-columns:1fr}}
+h3.st{font-size:14px;margin:0 0 8px;color:#333b4c}
+.code{background:var(--code-bg);color:var(--code-ink);border-radius:12px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12.5px;line-height:1.65;padding:8px 0}
+.code .ln{display:flex;white-space:pre;padding:0 10px 0 0;width:max-content;min-width:100%}
+.code .ln .no{flex:0 0 34px;text-align:right;padding-right:10px;color:#6b7488;user-select:none}
+.code .ln.on{background:rgba(246,196,83,.22);box-shadow:inset 3px 0 0 var(--hi)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #cfc8b8}
+.log{margin:0;padding-left:0;list-style:none;font-size:13px;max-height:190px;overflow:auto}
+.log li{padding:2px 0;border-bottom:1px dashed var(--line)}
+.log li.cur{font-weight:700;color:var(--accent)}
+.cells{display:flex;flex-wrap:wrap;gap:6px}
+.cell{position:relative;width:52px;text-align:center}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc8b8;border-radius:9px;background:#fff;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;transition:background .3s,border-color .3s,transform .3s}
+.cell .ix{font-size:11px;color:var(--muted);margin-top:2px}
+.cell .mk{font-size:11px;min-height:16px;color:var(--accent2);font-weight:700}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0}
+.kv b{font-variant-numeric:tabular-nums}
+.ret{display:inline-block;border-radius:6px;padding:0 8px;font-weight:700}
+.ret.ok{background:#e3f3e8;color:var(--ok)}
+.ret.bad{background:#fbe5e3;color:var(--bad)}
+footer.ft{font-size:12px;color:var(--muted);margin-top:10px}
+
+.blocks{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0}
+.blk{border:2px solid #cfc8b8;border-radius:12px;padding:6px 8px 8px;background:#fff;transition:border-color .3s,background .3s}
+.blk.mid{border-color:var(--accent);background:#fff4e3}
+.blk.part{border-color:var(--accent2);background:#f1f7fa}
+.blk.same{border-color:var(--ok);background:#eef7f1}
+.blk .bt{font-size:12px;color:var(--muted);text-align:center}
+.blk .row{display:flex;gap:5px}
+.blk .cell{width:46px}
+.blk .cell .box{height:42px;line-height:38px;font-size:17px}
+.cell .box.q{background:#d9ecf5;border-color:var(--accent2)}
+.cell .box.added{background:#fde9c8;border-color:var(--accent);animation:pop .6s}
+.cell .box.chg{background:#fde9c8;border-color:var(--accent)}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.blk .sum{margin-top:6px;text-align:center;font-size:13px;background:var(--chip);border-radius:7px;padding:2px 4px}
+.blk .sum.use{background:var(--accent);color:#fff;font-weight:700}
+.blk .sum.upd{background:#fde9c8;outline:2px solid var(--accent)}
+.acc{margin-top:10px;font-size:14px;background:var(--chip);border-radius:9px;padding:6px 10px}
+.acc b{font-size:17px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd">
+  <h1>分块（根号分解）：单点加、区间和</h1>
+  <span class="tag">模板 21_sqrt_decomp</span><span class="tag">模式 P36 根号算法：分块、莫队、根号分解</span>
+  <p>示例数组 a = [3, 1, 4, 1, 5, 9, 2, 6, 5]，n = 9，块大小 B = √9 = 3，共 3 块。依次演示：建块并求每块的和 → 跨块查询 rangeSum(1, 7) → 同块查询 rangeSum(3, 5) → 单点加 add(4, 10) → 再查 rangeSum(1, 7)。（模板自带测试用 n = 100，这里缩小到 9 便于画图，算法完全相同。）</p>
+</header>
+
+<div class="panel controls">
+  <button id="btn-play" class="primary" type="button">▶ 播放</button>
+  <button id="btn-pause" type="button">⏸ 暂停</button>
+  <button id="btn-prev" type="button">⏮ 上一步</button>
+  <button id="btn-next" type="button">下一步 ⏭</button>
+  <button id="btn-reset" type="button">↺ 重置</button>
+  <span class="stepno" id="stepno"></span>
+  <div class="bar"><i id="barfill"></i></div>
+</div>
+<div class="desc" id="desc"></div>
+
+<div class="stage">
+  <div class="panel">
+    <h3 class="st">数组按块划分，每块下方是 blockSum</h3>
+    <div class="blocks" id="blocks"></div>
+    <div class="kv" id="vars"></div>
+    <div class="acc" id="acc"></div>
+    <div class="legend">
+      <span><i style="background:#d9ecf5;border-color:#1f5f7a"></i>查询区间 [l, r] 内的元素</span>
+      <span><i style="background:#f1f7fa;border-color:#1f5f7a"></i>两端零散部分：逐个加 a[i]</span>
+      <span><i style="background:#fff4e3;border-color:#b4502a"></i>中间完整块：直接加 blockSum</span>
+      <span><i style="background:#fde9c8;border-color:#b4502a"></i>本步加入 / 修改</span>
+    </div>
+  </div>
+  <div>
+    <div class="code" id="code"></div>
+    <div class="panel" style="margin-top:10px"><h3 class="st">步骤记录</h3><ol class="log" id="log"></ol></div>
+  </div>
+</div>
+<footer class="ft">步骤与 templates/21_sqrt_decomp.cpp 中 SqrtBlocks 的构造、add、rangeSum 一致（纯 C 版 21_sqrt_decomp.c 逻辑相同）。</footer>
+</div>
+<script>
+var CODE_START = 5;
+var CODE = [
+"struct SqrtBlocks {",
+"    int n, B, nb;",
+"    vector<long long> a, blockSum;",
+"    explicit SqrtBlocks(const vector<long long>& v) : n(v.size()), a(v) {",
+"        B = max(1, (int)sqrt((double)n));",
+"        nb = (n + B - 1) / B;",
+"        blockSum.assign(nb, 0);",
+"        for (int i = 0; i < n; ++i) blockSum[i / B] += a[i];",
+"    }",
+"    void add(int i, long long v) { a[i] += v; blockSum[i / B] += v; }",
+"    long long rangeSum(int l, int r) const {     // 闭区间",
+"        long long s = 0;",
+"        int bl = l / B, br = r / B;",
+"        if (bl == br) { for (int i = l; i <= r; ++i) s += a[i]; return s; }",
+"        for (int i = l; i < (bl + 1) * B; ++i) s += a[i];",
+"        for (int b = bl + 1; b < br; ++b) s += blockSum[b];",
+"        for (int i = br * B; i <= r; ++i) s += a[i];",
+"        return s;",
+"    }",
+"];"
+];
+
+// ===== 分块模拟：逐步复现 templates/21_sqrt_decomp.cpp 的 SqrtBlocks =====
+var STEPS = (function(){
+  var steps = [];
+  var v = [3, 1, 4, 1, 5, 9, 2, 6, 5];
+  var n = v.length, B = 0, nb = 0, a = v.slice(), bs = [];
+  var q = null; // {l, r, bl, br, mode, added:[idx], usedBlocks:[b], s, label}
+  function snap(o){ steps.push(Object.assign({a:a.slice(), bs: bs.slice(), B:B, nb:nb, q: q ? JSON.parse(JSON.stringify(q)) : null, changed:-1, bsChanged:-1, building:-1, result:null}, o)); }
+  snap({lines:[8], desc:'输入数组 a = ['+a.join(', ')+']，n = '+n+'。', brief:'输入数组，n = 9'});
+  B = Math.max(1, Math.floor(Math.sqrt(n)));
+  snap({lines:[9], desc:'计算块大小 <code>B = max(1, (int)sqrt(n))</code> = √9 = <b>'+B+'</b>。', brief:'B = 3'});
+  nb = Math.floor((n + B - 1) / B);
+  snap({lines:[10], desc:'块数 <code>nb = (n + B - 1) / B</code> = '+nb+'。下标 i 属于第 i / B 块：下标 0–2 为第 0 块，3–5 为第 1 块，6–8 为第 2 块。', brief:'nb = 3，按下标 i / B 分块'});
+  bs = new Array(nb).fill(0);
+  snap({lines:[11], desc:'<code>blockSum.assign(nb, 0)</code>：每块的和先置 0。', brief:'blockSum 初始化为 0'});
+  for (var b = 0; b < nb; b++) {
+    var parts = [];
+    for (var i = 0; i < n; i++) if (Math.floor(i / B) === b) { bs[b] += a[i]; parts.push(a[i]); }
+    snap({lines:[12], building:b, bsChanged:b, desc:'预处理块和：把第 '+b+' 块的元素累加到 blockSum['+b+']，blockSum['+b+'] = '+parts.join(' + ')+' = <b>'+bs[b]+'</b>。', brief:'blockSum['+b+'] = '+bs[b]});
+  }
+  function brute(l, r){ var s = 0; for (var i = l; i <= r; i++) s += a[i]; return s; }
+  function rangeSum(l, r, tag){
+    q = {l:l, r:r, bl:null, br:null, mode:'', added:[], usedBlocks:[], s:0, label:tag};
+    var s = 0;
+    snap({lines:[16], desc:tag+'：开始查询闭区间 ['+l+', '+r+']，<code>s = 0</code>。', brief:tag+'：rangeSum('+l+', '+r+')，s = 0'});
+    var bl = Math.floor(l / B), br = Math.floor(r / B);
+    q.bl = bl; q.br = br;
+    snap({lines:[17], desc:'左端点所在块 <code>bl = l / B</code> = '+l+' / '+B+' = '+bl+'；右端点所在块 <code>br = r / B</code> = '+r+' / '+B+' = '+br+'。', brief:'bl = '+bl+'，br = '+br});
+    if (bl === br) {
+      q.mode = 'same';
+      snap({lines:[18], desc:'bl == br == '+bl+'，两端在同一块内，走同块分支：直接逐个累加 a['+l+'..'+r+']。', brief:'bl == br，同块分支'});
+      for (var i = l; i <= r; i++) { s += a[i]; q.s = s; q.added.push(i); snap({lines:[18], changed:i, desc:'同块分支：s += a['+i+'] = '+a[i]+'，s = <b>'+s+'</b>。', brief:'s += a['+i+'] → s = '+s}); }
+      snap({lines:[18], result:s, desc:'返回 s = <b>'+s+'</b>。（逐个相加核对：'+brute(l,r)+'，一致。）', brief:'返回 '+s});
+      q = null; return s;
+    }
+    q.mode = 'cross';
+    snap({lines:[18], desc:'bl = '+bl+' ≠ br = '+br+'，跨块查询，分成三段：左端零散部分、中间完整块、右端零散部分。', brief:'bl ≠ br，跨块，分三段'});
+    var leftEnd = (bl + 1) * B;
+    for (var i = l; i < leftEnd; i++) { s += a[i]; q.s = s; q.added.push(i); snap({lines:[19], changed:i, desc:'左端零散部分：i 从 l = '+l+' 到 (bl + 1) × B = '+leftEnd+'（不含）。s += a['+i+'] = '+a[i]+'，s = <b>'+s+'</b>。', brief:'左端：s += a['+i+'] → s = '+s}); }
+    if (l === leftEnd) snap({lines:[19], desc:'左端零散部分为空。'});
+    for (var b = bl + 1; b < br; b++) { s += bs[b]; q.s = s; q.usedBlocks.push(b); snap({lines:[20], bsChanged:b, desc:'中间完整块：b 从 bl + 1 = '+(bl+1)+' 到 br = '+br+'（不含）。整块直接加块和：s += blockSum['+b+'] = '+bs[b]+'，s = <b>'+s+'</b>。', brief:'中间：s += blockSum['+b+'] → s = '+s}); }
+    if (bl + 1 >= br) snap({lines:[20], desc:'中间没有完整块（bl + 1 = br），这一段不累加。', brief:'中间无完整块'});
+    for (var i = br * B; i <= r; i++) { s += a[i]; q.s = s; q.added.push(i); snap({lines:[21], changed:i, desc:'右端零散部分：i 从 br × B = '+(br*B)+' 到 r = '+r+'。s += a['+i+'] = '+a[i]+'，s = <b>'+s+'</b>。', brief:'右端：s += a['+i+'] → s = '+s}); }
+    snap({lines:[22], result:s, desc:'返回 s = <b>'+s+'</b>。（逐个相加核对区间 ['+l+', '+r+'] 的和为 '+brute(l,r)+'，一致。）', brief:'返回 '+s});
+    q = null; return s;
+  }
+  function add(i, val){
+    q = null;
+    var ob = a[i], obs = bs[Math.floor(i / B)];
+    a[i] += val; bs[Math.floor(i / B)] += val;
+    snap({lines:[14], changed:i, bsChanged:Math.floor(i / B), desc:'<code>add('+i+', '+val+')</code>：单点加。a['+i+'] = '+ob+' + '+val+' = <b>'+a[i]+'</b>，同时它所在块的和 blockSum['+i+' / '+B+'] = blockSum['+Math.floor(i/B)+'] = '+obs+' + '+val+' = <b>'+bs[Math.floor(i/B)]+'</b>。', brief:'add('+i+', '+val+') → a['+i+']='+a[i]+'，blockSum['+Math.floor(i/B)+']='+bs[Math.floor(i/B)]});
+  }
+  rangeSum(1, 7, '查询一');
+  rangeSum(3, 5, '查询二');
+  add(4, 10);
+  rangeSum(1, 7, '查询三');
+  var last = steps[steps.length - 1];
+  steps.push(Object.assign({}, last, {lines:[], result:null, desc:'演示结束。跨块查询时，两端零散部分最多各 B 个元素，中间完整块每块只加一次 blockSum，所以修改和查询都只需处理约 √n 个单位。', brief:'结束'}));
+  return steps;
+})();
+
+function render(s){
+  var box = document.getElementById('blocks'); box.innerHTML = '';
+  var q = s.q;
+  for (var b = 0; b < s.nb; b++) {
+    var blk = document.createElement('div'); blk.className = 'blk';
+    if (q && q.bl !== null) {
+      if (q.mode === 'same' && b === q.bl) blk.className += ' same';
+      else if (q.mode === 'cross') { if (b > q.bl && b < q.br) blk.className += ' mid'; else if (b === q.bl || b === q.br) blk.className += ' part'; }
+    }
+    if (s.building === b) blk.className += ' mid';
+    var html = '<div class="bt">第 ' + b + ' 块</div><div class="row">';
+    for (var i = b * s.B; i < Math.min(s.n || s.a.length, (b + 1) * s.B); i++) {
+      var cls = 'box';
+      if (q && i >= q.l && i <= q.r) cls += ' q';
+      if (q && q.added.indexOf(i) >= 0 && q.added[q.added.length - 1] === i && s.changed === i) cls += ' added';
+      if (!q && s.changed === i) cls += ' chg';
+      html += '<div class="cell"><div class="' + cls + '">' + s.a[i] + '</div><div class="ix">' + i + '</div></div>';
+    }
+    var sc = 'sum';
+    if (q && q.usedBlocks.indexOf(b) >= 0) sc += ' use';
+    if (s.bsChanged === b) sc += ' upd';
+    html += '</div><div class="' + sc + '">blockSum[' + b + '] = ' + s.bs[b] + '</div>';
+    blk.innerHTML = html; box.appendChild(blk);
+  }
+  document.getElementById('vars').innerHTML = '<span>B = <b>' + (s.B || '—') + '</b></span><span>nb = <b>' + (s.nb || '—') + '</b></span>' + (q ? '<span>查询区间 [<b>' + q.l + '</b>, <b>' + q.r + '</b>]</span>' + (q.bl !== null ? '<span>bl = <b>' + q.bl + '</b>，br = <b>' + q.br + '</b></span>' : '') : '');
+  var acc = document.getElementById('acc');
+  if (q) acc.innerHTML = '当前累加和 s = <b>' + q.s + '</b>' + (s.result !== null ? '　→ 返回 <b>' + s.result + '</b>' : '');
+  else if (s.result !== null) acc.innerHTML = '返回 <b>' + s.result + '</b>';
+  else acc.innerHTML = '<span style="color:var(--muted)">当前没有进行中的查询</span>';
+}
+
+
+(function(){
+  var STEP_MS = 1000; // 自动播放每步 1.0 秒
+  var i = 0, timer = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var btns = {play:$('btn-play'), pause:$('btn-pause'), prev:$('btn-prev'), next:$('btn-next'), reset:$('btn-reset')};
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function show(){
+    var s = STEPS[i];
+    $('desc').innerHTML = '<b>第 ' + (i+1) + ' 步：</b>' + s.desc;
+    $('stepno').textContent = '步骤 ' + (i+1) + ' / ' + STEPS.length;
+    $('barfill').style.width = ((i+1)/STEPS.length*100) + '%';
+    document.querySelectorAll('.code .ln').forEach(function(el){ el.classList.toggle('on', s.lines.indexOf(+el.dataset.l) >= 0); });
+    render(s, i);
+    var ol = $('log'); ol.innerHTML = '';
+    for (var k = 0; k <= i; k++) { var li = document.createElement('li'); li.innerHTML = (k+1) + '. ' + STEPS[k].brief; if (k===i) li.className='cur'; ol.appendChild(li); }
+    var cur = ol.querySelector('.cur'); if (cur) ol.scrollTop = cur.offsetTop - ol.offsetTop - 60;
+    btns.prev.disabled = i === 0; btns.next.disabled = i === STEPS.length - 1;
+    btns.play.disabled = i === STEPS.length - 1 && !timer;
+    btns.pause.disabled = !timer;
+    document.body.dataset.step = i;
+  }
+  function play(){ if (i >= STEPS.length - 1) i = 0; stop(); timer = setInterval(function(){ if (i < STEPS.length - 1) { i++; show(); } if (i >= STEPS.length - 1) { stop(); show(); } }, STEP_MS); show(); }
+  function pause(){ stop(); show(); }
+  function next(){ stop(); if (i < STEPS.length - 1) i++; show(); }
+  function prev(){ stop(); if (i > 0) i--; show(); }
+  function reset(){ stop(); i = 0; show(); }
+  btns.play.onclick = play; btns.pause.onclick = pause; btns.next.onclick = next; btns.prev.onclick = prev; btns.reset.onclick = reset;
+  document.addEventListener('keydown', function(e){ if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === ' ') { e.preventDefault(); timer ? pause() : play(); } });
+  // 渲染代码并标注行号
+  var code = $('code'); CODE.forEach(function(t, k){ var d = document.createElement('div'); d.className = 'ln'; d.dataset.l = k + CODE_START; d.innerHTML = '<span class="no">' + (k + CODE_START) + '</span><span></span>'; d.lastChild.textContent = t; code.appendChild(d); });
+  window.__anim = { steps: STEPS, get index(){ return i; }, play: play, pause: pause, next: next, prev: prev, reset: reset, stepMs: STEP_MS };
+  show();
+})();
+
+</script>
+</body>
+</html>

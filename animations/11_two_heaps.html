@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对顶堆动画 · 11_two_heaps</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.anim{max-width:980px;margin:0 auto;padding:14px 14px 18px}
+.anim-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:10px}
+.anim-head h1{font-size:20px;margin:0;font-weight:800}
+.anim-head .tag{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:#fff;background:#1f2a40;border-radius:999px;padding:1px 10px}
+.anim-head .sub{color:var(--muted);font-size:13px;flex-basis:100%;margin:0}
+.explain{display:flex;gap:12px;align-items:flex-start;background:#fff7ea;border:1px solid #efdcb8;border-left:5px solid #d99a3d;border-radius:10px;padding:10px 14px;margin:8px 0 12px;min-height:64px}
+.explain .no{flex:none;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:1px}
+.explain .tx{flex:1}
+.explain .op{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 7px;margin-right:6px;background:#efe9dd;color:#4c463a;vertical-align:1px}
+.explain .op.call{background:#e3edf2;color:#1f5f7a}
+.explain .op.in{background:#dff0e3;color:#1f7a4d}
+.explain .op.out{background:#f8dfdc;color:#b0342c}
+.explain .op.mark{background:#f3e6b8;color:#6b5310}
+.explain .op.ans{background:#e6e0f5;color:#4b3a8a}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.panel h2{font-size:14px;margin:0 0 8px;color:#3a4254;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.panel h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.cell{position:relative;min-width:42px;height:44px;border:2px solid #d8d1c2;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;transition:background .35s,border-color .35s,transform .35s,opacity .35s}
+.cell .ix{position:absolute;top:100%;left:0;right:0;text-align:center;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+.cellwrap{display:flex;flex-direction:column;padding-bottom:18px;position:relative}
+.cellwrap .ix{position:absolute;top:46px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
+.cell.win{background:#e3edf2;border-color:#7aa6ba}
+.cell.cur{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,80,42,.22);transform:translateY(-3px)}
+.cell.inq{box-shadow:inset 0 -4px 0 #1f7a4d}
+.cell.gone{opacity:.45;background:#f3f0ea}
+.cell.ansfill{background:#ece7f8;border-color:#8d7cc9}
+.cell.empty{color:#b9b2a3;font-weight:400;border-style:dashed}
+.cell.top{border-color:#1f5f7a;background:#e3edf2}
+.cell.new{background:#dff0e3;border-color:#5aa777}
+.cell.cmp{background:#fff1cf;border-color:#d9a53d}
+.cell.swap{background:#ffe1c2;border-color:#e08a3c}
+.cell.del{background:#f8dfdc;border-color:#c9564d;text-decoration:line-through}
+.cell.pend{background:#fbeed0;border-color:#c9a13b;border-style:dashed}
+.cell .bd{position:absolute;top:-9px;right:-7px;font-size:10px;line-height:1;padding:2px 5px;border-radius:999px;background:#6b5310;color:#fff;font-weight:700;text-decoration:none}
+.lbl{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.deque{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:64px}
+.deque .end{font-size:12px;color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.deque .end.front{background:#1f5f7a}
+.deque .end.back{background:#b4502a}
+.qitem{position:relative;min-width:54px;border:2px solid #cfc7b6;border-radius:10px;background:#fff;text-align:center;padding:4px 6px 3px;transition:all .35s;animation:pop .35s ease}
+.qitem .v{font-size:18px;font-weight:800;line-height:1.2}
+.qitem .j{font-size:11px;color:var(--muted)}
+.qitem.front{border-color:#1f5f7a;background:#e3edf2}
+.qitem.enter{border-color:#5aa777;background:#dff0e3}
+.qitem.leaving{border-color:#c9564d;background:#f8dfdc;opacity:.85;border-style:dashed}
+.qitem.leaving .v{text-decoration:line-through}
+.qitem.cmp{border-color:#d9a53d;background:#fff1cf}
+.ghost{border:2px dashed #c9564d;color:#b0342c;border-radius:10px;padding:4px 8px;font-size:12px;background:#fff5f4;animation:pop .35s ease}
+.qempty{color:var(--muted);font-size:13px;padding:6px 4px}
+@keyframes pop{from{transform:scale(.8);opacity:.2}to{transform:scale(1);opacity:1}}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:6px}
+.chip{display:inline-block;border-radius:999px;padding:0 9px;background:var(--chip);border:1px solid #e0d8c7;font-size:12px;margin:2px 3px 2px 0}
+.chip.hot{background:#f3e6b8;border-color:#e6d28e;color:#6b5310;font-weight:700}
+svg.tree{width:100%;height:auto;display:block;max-height:300px}
+svg.tree text{font-family:inherit;font-variant-numeric:tabular-nums}
+svg.tree .edge{stroke:#bfb6a4;stroke-width:2;transition:stroke .3s}
+svg.tree .edge.hot{stroke:#e08a3c;stroke-width:3.5}
+svg.tree circle{transition:fill .3s,stroke .3s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;vertical-align:-2px;margin-right:4px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;font-size:14px;border:1px solid #cfc7b6;background:#fff;color:var(--ink);border-radius:9px;padding:6px 14px;cursor:pointer;transition:background .2s}
+button:hover:not(:disabled){background:#f1ede4}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#1f2a40;border-color:#1f2a40;color:#fff}
+button.primary:hover:not(:disabled){background:#2c3a55}
+.progress{flex:1;min-width:120px;height:8px;background:#e9e3d6;border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.stepno{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+details.code{margin-top:12px;background:#161b26;color:#e6e9ef;border-radius:12px;padding:8px 12px;font-size:13px}
+details.code summary{cursor:pointer;color:#f0c39a;font-weight:700}
+details.code pre{margin:8px 0 4px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
+details.code .ln{display:block;padding:0 6px;border-radius:4px;white-space:pre}
+details.code .ln.on{background:#3a4663;color:#fff}
+.heapbox{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:#fffefb;transition:border-color .3s}
+.heapbox.active{border-color:#d99a3d;box-shadow:0 0 0 3px rgba(217,154,61,.18)}
+.heapbox h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.heapbox h3 small{font-weight:400;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:72px;text-align:center}
+.mid .med{font-size:22px;font-weight:800;color:var(--accent2)}
+.mid .arrow{font-size:20px;color:#b4502a;min-height:26px}
+.stream{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+@media (max-width:640px){.two{grid-template-columns:1fr}.mid{flex-direction:row;min-width:0}.cell{min-width:36px;height:40px;font-size:15px}}
+</style>
+</head>
+<body>
+<div class="anim" id="anim-11">
+  <div class="anim-head">
+    <span class="tag">11_two_heaps</span>
+    <h1>对顶堆：动态中位数</h1>
+    <p class="sub">对应模式 P23 对顶堆 · 演示题目 295. 数据流的中位数 · 例子取自模板 main 的两组数据：先依次 addNum 1、2、3（出现 hi → lo 的平衡调整），再对一个新的 MedianFinder 依次 addNum 5、15、1、3（出现 lo → hi 的平衡调整）。lo 是大根堆，存较小的一半；hi 是小根堆，存较大的一半。内部结构按纯 C 模板 11_two_heaps.c 的 0 起始下标数组展示。</p>
+  </div>
+  <div class="explain"><div class="no" id="explain-no"></div><div class="tx" id="explain-tx"></div></div>
+
+  <div class="panel">
+    <h2>数据流 <small>橙色描边 = 当前加入的数</small></h2>
+    <div class="stream" id="ops"></div>
+    <div class="kv" id="info"></div>
+  </div>
+
+  <div class="two">
+    <div class="heapbox" id="box-lo">
+      <h3><span>lo：大根堆（较小的一半）</span><small>堆顶是 lo 中最大的</small></h3>
+      <div id="tree-lo"></div>
+      <div class="lbl">数组形态</div>
+      <div id="arr-lo" style="padding-bottom:4px"></div>
+    </div>
+    <div class="mid">
+      <div class="lbl" style="margin:0">中位数</div>
+      <div class="med" id="med">—</div>
+      <div class="arrow" id="arrow"></div>
+      <div class="lbl" id="balance" style="margin:0"></div>
+    </div>
+    <div class="heapbox" id="box-hi">
+      <h3><span>hi：小根堆（较大的一半）</span><small>堆顶是 hi 中最小的</small></h3>
+      <div id="tree-hi"></div>
+      <div class="lbl">数组形态</div>
+      <div id="arr-hi" style="padding-bottom:4px"></div>
+    </div>
+  </div>
+  <div class="legend" style="margin:8px 2px">
+    <span><i style="background:#e3edf2;border-color:#1f5f7a"></i>堆顶</span>
+    <span><i style="background:#dff0e3;border-color:#5aa777"></i>新放入</span>
+    <span><i style="background:#fff1cf;border-color:#d9a53d"></i>正在比较</span>
+    <span><i style="background:#ffe1c2;border-color:#e08a3c"></i>刚交换</span>
+    <span><i style="background:#f8dfdc;border-color:#c9564d;border-style:dashed"></i>即将弹出并移到另一堆</span>
+  </div>
+
+  <div class="controls">
+    <button id="btn-play" class="primary" type="button">▶ 播放</button>
+    <button id="btn-pause" type="button">❚❚ 暂停</button>
+    <button id="btn-prev" type="button">◀ 上一步</button>
+    <button id="btn-next" type="button">下一步 ▶</button>
+    <button id="btn-reset" type="button">↺ 重置</button>
+    <div class="progress"><i id="bar"></i></div>
+    <span class="stepno" id="stepno"></span>
+  </div>
+  <div id="code"></div>
+</div>
+<script>
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function highlightCode(line){
+  document.querySelectorAll('details.code .ln').forEach(el => el.classList.toggle('on', !!line && line.indexOf(+el.dataset.l) >= 0));
+}
+function codeBlock(lines, lang){
+  return '<details class="code"><summary>查看模板代码（' + lang + '），当前步骤对应的行会高亮</summary><pre>' + lines.map((l, i) => '<span class="ln" data-l="' + (i + 1) + '">' + esc(l) + '</span>').join('\n') + '</pre></details>';
+}
+function mountPlayer(steps, render, opts){
+  opts = opts || {};
+  const delay = opts.delay || 1000;
+  const $ = (id) => document.getElementById(id);
+  let idx = 0, timer = null;
+  const btnPrev = $('btn-prev'), btnPlay = $('btn-play'), btnPause = $('btn-pause'), btnNext = $('btn-next'), btnReset = $('btn-reset');
+  function show(){
+    render(steps[idx], idx);
+    $('explain-no').textContent = '第 ' + (idx + 1) + ' / ' + steps.length + ' 步';
+    const s = steps[idx];
+    $('explain-tx').innerHTML = (s.tag ? '<span class="op ' + (s.kind || '') + '">' + esc(s.tag) + '</span>' : '') + esc(s.text);
+    $('stepno').textContent = (idx + 1) + ' / ' + steps.length;
+    $('bar').style.width = ((idx + 1) / steps.length * 100) + '%';
+    btnPrev.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+    btnPlay.disabled = idx === steps.length - 1;
+    highlightCode(s.line);
+    window.__animState = { index: idx, total: steps.length, playing: !!timer, text: s.text };
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } btnPlay.textContent = '▶ 播放'; }
+  function play(){
+    if (timer) return;
+    if (idx >= steps.length - 1) idx = 0;
+    timer = setInterval(() => { if (idx < steps.length - 1) { idx++; } if (idx >= steps.length - 1) { stop(); } show(); }, delay);
+    btnPlay.textContent = '▶ 播放中';
+    show();
+  }
+  btnPlay.addEventListener('click', play);
+  btnPause.addEventListener('click', () => { stop(); show(); });
+  btnPrev.addEventListener('click', () => { stop(); if (idx > 0) idx--; show(); });
+  btnNext.addEventListener('click', () => { stop(); if (idx < steps.length - 1) idx++; show(); });
+  btnReset.addEventListener('click', () => { stop(); idx = 0; show(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA|SUMMARY/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft') { btnPrev.click(); }
+    else if (e.key === 'ArrowRight') { btnNext.click(); }
+    else if (e.key === ' ') { e.preventDefault(); if (timer) { stop(); show(); } else play(); }
+  });
+  show();
+  window.__animSteps = steps;
+}
+/* 画二叉堆：heap 为层序数组，base 为起始下标（09_heap.c 为 1，其余 C 版为 0） */
+function treeSVG(heap, base, mark){
+  mark = mark || {};
+  const n = heap.length;
+  const W = 360, R = 17;
+  if (!n) return '<svg class="tree" viewBox="0 0 360 64" role="img" aria-label="空堆"><text x="180" y="38" text-anchor="middle" font-size="14" fill="#8a8170">（空堆）</text></svg>';
+  let maxDepth = 0;
+  const pos = [];
+  for (let k = 0; k < n; k++){
+    const t = k + 1; // 树中的 1 起编号
+    const d = Math.floor(Math.log2(t));
+    const p = t - Math.pow(2, d);
+    const cnt = Math.pow(2, d);
+    maxDepth = Math.max(maxDepth, d);
+    pos.push({ x: (p + 0.5) * W / cnt, y: 28 + d * 64 });
+  }
+  const H = 52 + maxDepth * 64 + (mark.badges ? 8 : 0);
+  let s = '<svg class="tree" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="堆的树形结构">';
+  for (let k = 1; k < n; k++){
+    const pk = Math.floor((k - 1) / 2);
+    const hot = mark.edges && mark.edges.some(e => (e[0] === k && e[1] === pk) || (e[1] === k && e[0] === pk));
+    s += '<line class="edge' + (hot ? ' hot' : '') + '" x1="' + pos[pk].x + '" y1="' + pos[pk].y + '" x2="' + pos[k].x + '" y2="' + pos[k].y + '"/>';
+  }
+  const colors = { top: ['#e3edf2', '#1f5f7a'], new: ['#dff0e3', '#5aa777'], cmp: ['#fff1cf', '#d9a53d'], swap: ['#ffe1c2', '#e08a3c'], del: ['#f8dfdc', '#c9564d'], pend: ['#fbeed0', '#c9a13b'], normal: ['#ffffff', '#cfc7b6'] };
+  for (let k = 0; k < n; k++){
+    const m = (mark.nodes && mark.nodes[k]) || (k === 0 ? 'top' : 'normal');
+    const c = colors[m] || colors.normal;
+    const dash = (m === 'del' || m === 'pend') ? ' stroke-dasharray="4 3"' : '';
+    s += '<circle cx="' + pos[k].x + '" cy="' + pos[k].y + '" r="' + R + '" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="2.5"' + dash + '/>';
+    s += '<text x="' + pos[k].x + '" y="' + (pos[k].y + 5) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + (m === 'del' ? '#b0342c' : '#1d2330') + '"' + (m === 'del' ? ' text-decoration="line-through"' : '') + '>' + esc(heap[k]) + '</text>';
+    s += '<text x="' + (pos[k].x + R + 1) + '" y="' + (pos[k].y - R + 5) + '" font-size="10" fill="#8a8170">[' + (k + base) + ']</text>';
+    if (mark.badges && mark.badges[k]) s += '<text x="' + pos[k].x + '" y="' + (pos[k].y + R + 13) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#8a6a12">' + esc(mark.badges[k]) + '</text>';
+  }
+  s += '</svg>';
+  return s;
+}
+function heapArray(heap, base, mark){
+  mark = mark || {};
+  if (!heap.length) return '<div class="qempty">（空）</div>';
+  return '<div class="row">' + heap.map((v, k) => {
+    const m = (mark.nodes && mark.nodes[k]) || (k === 0 ? 'top' : '');
+    const b = mark.badges && mark.badges[k] ? '<span class="bd">' + esc(mark.badges[k]) + '</span>' : '';
+    return '<div class="cellwrap"><div class="cell ' + m + '">' + esc(v) + b + '</div><div class="ix">[' + (k + base) + ']</div></div>';
+  }).join('') + '</div>';
+}
+
+const CPP_11 = [
+"void addNum(int x) {",
+"    if (lo.empty() || x <= lo.top()) lo.push(x); else hi.push(x);",
+"    // 维持 lo.size() == hi.size() 或 lo.size() == hi.size() + 1",
+"    if (lo.size() > hi.size() + 1) { hi.push(lo.top()); lo.pop(); }",
+"    else if (hi.size() > lo.size()) { lo.push(hi.top()); hi.pop(); }",
+"}",
+"double findMedian() const {",
+"    if (lo.size() > hi.size()) return lo.top();",
+"    return ((double)lo.top() + hi.top()) / 2.0;",
+"}"];
+const L11 = { choose: [2], bal1: [4], bal2: [5], med: [8, 9] };
+
+function buildTwo(rounds) {
+  const steps = [];
+  let lo = [], hi = [];        // lo 大根堆 sign=-1，hi 小根堆 sign=1，0 起始下标
+  let round = 0, curOp = -1, ops = [];
+  const better = (sign, x, y) => sign * (x < y ? -1 : x > y ? 1 : 0) < 0;
+  const median = () => { if (!lo.length && !hi.length) return null; return lo.length > hi.length ? lo[0] : (lo[0] + hi[0]) / 2; };
+  const snap = (o) => steps.push(Object.assign({ lo: lo.slice(), hi: hi.slice(), round, curOp, ops: ops.slice(), mLo: {}, mHi: {}, active: null, arrow: '' }, o));
+  const nm = (w) => w === 'lo' ? 'lo（大根堆）' : 'hi（小根堆）';
+
+  function hpPush(which, x) {
+    const h = which === 'lo' ? lo : hi; const sign = which === 'lo' ? -1 : 1;
+    const mk = (m) => which === 'lo' ? { mLo: m, active: 'lo' } : { mHi: m, active: 'hi' };
+    let i = h.length; h.push(x);
+    snap(Object.assign({ tag: which + " 入堆", kind: "in", text: "把 " + x + " 放入 " + nm(which) + " 的数组末尾，下标 i = " + i + "。", line: [] }, mk({ nodes: { [i]: 'new' } })));
+    while (i > 0) {
+      const p = Math.floor((i - 1) / 2);
+      const b = better(sign, h[i], h[p]);
+      const rel = which === 'lo' ? "更大" : "更小";
+      if (b) {
+        snap(Object.assign({ tag: "上浮比较", kind: "mark", text: nm(which) + "：a[" + i + "] = " + h[i] + " 比父节点 a[" + p + "] = " + h[p] + " " + rel + "，优先级更高，交换上浮。", line: [] }, mk({ nodes: { [i]: 'cmp', [p]: 'cmp' }, edges: [[i, p]] })));
+        [h[i], h[p]] = [h[p], h[i]]; i = p;
+        snap(Object.assign({ tag: "上浮交换", kind: "out", text: nm(which) + "：交换后 " + h[i] + " 来到下标 " + i + "。", line: [] }, mk({ nodes: { [i]: 'swap' } })));
+      } else {
+        snap(Object.assign({ tag: "上浮比较", kind: "", text: nm(which) + "：a[" + i + "] = " + h[i] + " 不比父节点 a[" + p + "] = " + h[p] + " " + rel + "，停止上浮。", line: [] }, mk({ nodes: { [i]: 'cmp', [p]: 'cmp' }, edges: [[i, p]] })));
+        break;
+      }
+    }
+  }
+  function hpPop(which) {
+    const h = which === 'lo' ? lo : hi; const sign = which === 'lo' ? -1 : 1;
+    const mk = (m) => which === 'lo' ? { mLo: m, active: 'lo' } : { mHi: m, active: 'hi' };
+    const top = h[0]; const last = h[h.length - 1];
+    snap(Object.assign({ tag: which + " 出堆", kind: "out", text: "从 " + nm(which) + " 弹出堆顶 " + top + "，把最后一个元素 " + last + " 移到堆顶。", line: [] }, mk({ nodes: { 0: 'del', [h.length - 1]: 'cmp' } })));
+    h[0] = h[h.length - 1]; h.pop();
+    snap(Object.assign({ tag: which + " 出堆", kind: "out", text: nm(which) + " 的堆顶现在是 " + (h.length ? h[0] : "（空）") + (h.length > 1 ? "，从堆顶向下调整。" : "。"), line: [] }, mk({ nodes: h.length ? { 0: 'new' } : {} })));
+    let i = 0;
+    for (;;) {
+      if (!h.length) break;
+      let b = i; const l = 2 * i + 1, r = 2 * i + 2, n = h.length;
+      if (l < n && better(sign, h[l], h[b])) b = l;
+      if (r < n && better(sign, h[r], h[b])) b = r;
+      const parts = ["当前下标 i = " + i + "（值 " + h[i] + "）", l < n ? "左孩子 a[" + l + "] = " + h[l] : "没有左孩子", r < n ? "右孩子 a[" + r + "] = " + h[r] : "没有右孩子"];
+      const nodes = { [i]: 'cmp' }, edges = [];
+      if (l < n) { nodes[l] = 'cmp'; edges.push([l, i]); }
+      if (r < n) { nodes[r] = 'cmp'; edges.push([r, i]); }
+      const word = which === 'lo' ? "最大" : "最小";
+      if (b === i) {
+        snap(Object.assign({ tag: "下沉比较", kind: "", text: nm(which) + "：" + parts.join("，") + "。" + (l < n ? "a[" + i + "] 已是其中" + word + "的（或与之相等）" : "没有孩子") + "，停止下沉。", line: [] }, mk({ nodes, edges })));
+        break;
+      }
+      snap(Object.assign({ tag: "下沉比较", kind: "mark", text: nm(which) + "：" + parts.join("，") + "。其中" + word + "的是 a[" + b + "] = " + h[b] + "，与它交换。", line: [] }, mk({ nodes, edges })));
+      [h[i], h[b]] = [h[b], h[i]]; i = b;
+      snap(Object.assign({ tag: "下沉交换", kind: "out", text: nm(which) + "：交换后 i 变为 " + i + "，继续向下比较。", line: [] }, mk({ nodes: { [i]: 'swap' } })));
+    }
+    return top;
+  }
+  const fmt = (v) => v === null ? "—" : (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
+  rounds.forEach((seq, ri) => {
+    round = ri; lo = []; hi = []; ops = seq.slice(); curOp = -1;
+    snap({ tag: "初始化", kind: "call", text: (ri === 0 ? "第一组" : "第二组（新建一个 MedianFinder）") + "：数据流依次为 " + seq.join("、") + "。lo、hi 都为空。", line: [] });
+    seq.forEach((x, j) => {
+      curOp = j;
+      const toLo = lo.length === 0 || x <= lo[0];
+      if (toLo) {
+        snap({ tag: "addNum(" + x + ")", kind: "call", text: "addNum(" + x + ")：" + (lo.length === 0 ? "lo 为空" : x + " ≤ lo.top() = " + lo[0]) + "，所以放入 lo。", line: L11.choose, active: 'lo' });
+        hpPush('lo', x);
+      } else {
+        snap({ tag: "addNum(" + x + ")", kind: "call", text: "addNum(" + x + ")：" + x + " > lo.top() = " + lo[0] + "，所以放入 hi。", line: L11.choose, active: 'hi' });
+        hpPush('hi', x);
+      }
+      if (lo.length > hi.length + 1) {
+        snap({ tag: "平衡检查", kind: "mark", text: "lo.size() = " + lo.length + " > hi.size() + 1 = " + (hi.length + 1) + "，lo 多了，把 lo 的堆顶移到 hi：hi.push(lo.top()); lo.pop();", line: L11.bal1, mLo: { nodes: { 0: 'del' } }, arrow: '→' });
+        const v = hpPop('lo');
+        hpPush('hi', v);
+        snap({ tag: "平衡完成", kind: "in", text: "移动完成：" + v + " 从 lo 到了 hi。现在 lo.size() = " + lo.length + "，hi.size() = " + hi.length + "。", line: L11.bal1 });
+      } else if (hi.length > lo.length) {
+        snap({ tag: "平衡检查", kind: "mark", text: "hi.size() = " + hi.length + " > lo.size() = " + lo.length + "，把 hi 的堆顶移到 lo：lo.push(hi.top()); hi.pop();", line: L11.bal2, mHi: { nodes: { 0: 'del' } }, arrow: '←' });
+        const v = hpPop('hi');
+        hpPush('lo', v);
+        snap({ tag: "平衡完成", kind: "in", text: "移动完成：" + v + " 从 hi 到了 lo。现在 lo.size() = " + lo.length + "，hi.size() = " + hi.length + "。", line: L11.bal2 });
+      } else {
+        snap({ tag: "平衡检查", kind: "", text: "lo.size() = " + lo.length + "，hi.size() = " + hi.length + "，满足 lo.size() == hi.size() 或 lo.size() == hi.size() + 1，不需要调整。", line: [4, 5] });
+      }
+      const m = median();
+      const txt = lo.length > hi.length
+        ? "findMedian()：lo.size() = " + lo.length + " > hi.size() = " + hi.length + "，总数为奇数，中位数 = lo.top() = " + lo[0] + "。"
+        : "findMedian()：两堆大小相等（各 " + lo.length + " 个），总数为偶数，中位数 = (lo.top() + hi.top()) / 2 = (" + lo[0] + " + " + hi[0] + ") / 2 = " + fmt(m) + "。";
+      snap({ tag: "中位数", kind: "ans", text: txt, line: L11.med, medianShown: true });
+    });
+  });
+  snap({ tag: "结束", kind: "ans", text: "两组数据演示完毕：第一组 1、2 之后中位数为 1.5，加入 3 之后为 2.0；第二组 5、15、1、3 之后中位数为 4.0，与模板 main 中的断言一致。", line: [], medianShown: true });
+  return steps;
+}
+
+const steps11 = buildTwo([[1, 2, 3], [5, 15, 1, 3]]);
+
+function renderTwo(s) {
+  document.getElementById('ops').innerHTML = s.ops.map((v, j) => {
+    let cls = 'cell';
+    if (j === s.curOp) cls += ' cur';
+    if (j < s.curOp) cls += ' gone';
+    return '<div class="cellwrap"><div class="' + cls + '">' + v + '</div><div class="ix">' + (s.round === 0 ? '第一组' : '第二组') + '</div></div>';
+  }).join('');
+  const m = (!s.lo.length && !s.hi.length) ? null : (s.lo.length > s.hi.length ? s.lo[0] : (s.lo[0] + s.hi[0]) / 2);
+  document.getElementById('info').innerHTML =
+    '<span>lo.size() = <b>' + s.lo.length + '</b></span><span>hi.size() = <b>' + s.hi.length + '</b></span>' +
+    '<span>lo.top() = <b>' + (s.lo.length ? s.lo[0] : '—') + '</b></span><span>hi.top() = <b>' + (s.hi.length ? s.hi[0] : '—') + '</b></span>';
+  document.getElementById('tree-lo').innerHTML = treeSVG(s.lo, 0, s.mLo);
+  document.getElementById('arr-lo').innerHTML = heapArray(s.lo, 0, s.mLo);
+  document.getElementById('tree-hi').innerHTML = treeSVG(s.hi, 0, s.mHi);
+  document.getElementById('arr-hi').innerHTML = heapArray(s.hi, 0, s.mHi);
+  document.getElementById('box-lo').classList.toggle('active', s.active === 'lo');
+  document.getElementById('box-hi').classList.toggle('active', s.active === 'hi');
+  // 只在 addNum 结束后的“中位数”步骤、且两堆满足平衡条件时显示中位数；调整过程中堆顶可能正在搬家
+  const balanced = s.lo.length === s.hi.length || s.lo.length === s.hi.length + 1;
+  const showMed = !!s.medianShown && m !== null && balanced;
+  document.getElementById('med').textContent = showMed ? (Number.isInteger(m) ? m.toFixed(1) : String(m)) : '—';
+  document.getElementById('arrow').textContent = s.arrow || '';
+  document.getElementById('balance').textContent = showMed ? (s.lo.length > s.hi.length ? '奇数个：取 lo 堆顶' : '偶数个：两堆顶平均') : ((s.lo.length || s.hi.length) ? 'addNum 结束后再求中位数' : '');
+}
+document.getElementById('code').innerHTML = codeBlock(CPP_11, 'C++，11_two_heaps.cpp 的 MedianFinder');
+mountPlayer(steps11, renderTwo, { delay: 1000 });
+
+</script>
+</body>
+</html>

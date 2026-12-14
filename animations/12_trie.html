@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：字典树（前缀树）</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--ok:#2e7d4f;--bad:#b3261e;--new:#e8a33d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 28px}
+header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:6px}
+header.hd h1{font-size:22px;margin:0}
+.pid{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:12px;color:#4b5364}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:12px}
+@media (max-width:820px){.stage{grid-template-columns:1fr}}
+.canvas{overflow:auto}
+svg{display:block;width:100%;height:auto}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.op{font-size:12.5px;padding:2px 9px;border-radius:8px;background:#f1ede4;border:1px solid var(--line);color:#4b5364;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.op.cur{background:var(--accent);border-color:var(--accent);color:#fff}
+.op.done{background:#e3efe6;border-color:#bcd8c4;color:#245c3a}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+button{font:inherit;font-size:14px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:#f1ede4}
+button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+button.primary:hover{background:#184c62}
+button:disabled{opacity:.45;cursor:default}
+.counter{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.explain{border-left:4px solid var(--accent);padding:8px 12px;background:#fbf6ee;border-radius:0 10px 10px 0;min-height:64px}
+.explain .ph{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+.explain p{margin:2px 0 0}
+.side h3{font-size:14px;margin:0 0 6px;color:#3a4152}
+.side .panel+.panel{margin-top:12px}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:8px 6px;font-size:12.5px;line-height:1.55;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre.code div{padding:0 6px;white-space:pre;border-radius:4px}
+pre.code div.hl{background:#3b4a2a;color:#fff6d8;box-shadow:inset 3px 0 0 #e8a33d}
+table.st{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.st th,table.st td{border:1px solid var(--line);padding:2px 6px;text-align:center}
+table.st th{background:#f1ede4;font-weight:600}
+table.st td.chg{background:#fde7c7;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #8a8170;background:#fff}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--chip);padding:0 4px;border-radius:4px}
+.seq{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}
+.seq b{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;min-width:24px;text-align:center;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 5px}
+.seq b.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seq b.done{background:#dbe7ef;border-color:#b6ccda}
+.seq small{display:block;font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd"><h1>动画演示：字典树（前缀树）</h1><span class="pid">P24 字典树（前缀树）</span><span class="pid">P25 字典树优化 DP 与搜索</span></header>
+<p class="sub">按字符逐层向下建立路径；插入时维护 pass（前缀计数）与 end（单词结尾计数），查询时沿路径 walk。</p>
+<div class="ops"><span class="op" data-op="0">insert("apple")</span><span class="op" data-op="1">insert("app")</span><span class="op" data-op="2">insert("apply")</span><span class="op" data-op="3">search("apple")</span><span class="op" data-op="4">search("app")</span><span class="op" data-op="5">search("ap")</span><span class="op" data-op="6">startsWith("app")</span><span class="op" data-op="7">startsWith("b")</span><span class="op" data-op="8">countPrefix("app")</span><span class="op" data-op="9">countPrefix("appl")</span></div>
+
+<div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="pause" type="button">❚❚ 暂停</button>
+  <button id="prev" type="button">‹ 上一步</button>
+  <button id="next" type="button">下一步 ›</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="counter" id="counter"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain" aria-live="polite"></div>
+
+<div class="stage">
+  <div class="panel canvas" id="canvas"></div>
+  <div class="side">
+  <div class="panel"><h3>操作结果</h3><div id="results" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px"></div></div>
+  </div>
+</div>
+<div class="legend"><span><i></i>普通节点</span><span><i style="background:#f6c9a8;border-color:#b4502a"></i>当前节点 u / 已走过的路径</span><span><i style="background:#ffe9a8;border-color:#c79a2c"></i>本步新建的节点</span><span><i style="border-color:#2e7d4f;border-width:3px"></i>end &gt; 0（有单词在此结束）</span><span>p = pass，e = end</span></div>
+<div class="panel" style="margin-top:12px"><h3>模板代码 12_trie.cpp（高亮当前执行的行）</h3><pre class="code">
+<div data-l="5"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">5</span>struct Trie {</div>
+<div data-l="6"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">6</span>    struct Node { int ch[26]; int end = 0; int pass = 0; Node() { fill(ch, ch + 26, -1); } };</div>
+<div data-l="7"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">7</span>    vector&lt;Node&gt; t{Node()};</div>
+<div data-l="8"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">8</span>    void insert(const string&amp; w) {</div>
+<div data-l="9"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">9</span>        int u = 0;</div>
+<div data-l="10"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">10</span>        for (char c : w) {</div>
+<div data-l="11"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">11</span>            int k = c - &#x27;a&#x27;;</div>
+<div data-l="12"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">12</span>            if (t[u].ch[k] == -1) { t[u].ch[k] = t.size(); t.emplace_back(); }</div>
+<div data-l="13"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">13</span>            u = t[u].ch[k];</div>
+<div data-l="14"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">14</span>            t[u].pass++;                 // 经过该节点的单词数（前缀计数）</div>
+<div data-l="15"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">15</span>        }</div>
+<div data-l="16"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">16</span>        t[u].end++;</div>
+<div data-l="17"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">17</span>    }</div>
+<div data-l="18"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">18</span>    int walk(const string&amp; w) const {     // 返回 w 对应节点，不存在返回 -1</div>
+<div data-l="19"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">19</span>        int u = 0;</div>
+<div data-l="20"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">20</span>        for (char c : w) { u = t[u].ch[c - &#x27;a&#x27;]; if (u == -1) return -1; }</div>
+<div data-l="21"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">21</span>        return u;</div>
+<div data-l="22"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">22</span>    }</div>
+<div data-l="23"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">23</span>    bool search(const string&amp; w) const { int u = walk(w); return u != -1 &amp;&amp; t[u].end &gt; 0; }</div>
+<div data-l="24"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">24</span>    bool startsWith(const string&amp; p) const { return walk(p) != -1; }</div>
+<div data-l="25"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">25</span>    int countPrefix(const string&amp; p) const { int u = walk(p); return u == -1 ? 0 : t[u].pass; }</div>
+<div data-l="26"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">26</span>};</div>
+</pre>
+</div>
+<p class="note">动画逐步执行 <code>templates/12_trie.cpp</code>（纯 C 版 <code>12_trie.c</code> 逻辑相同）中的 <code>insert</code>、<code>walk</code>、<code>search</code>、<code>startsWith</code>、<code>countPrefix</code>，例子与模板 <code>main</code> 中的断言一致。快捷键：← / → 切换步骤，空格播放或暂停。</p>
+</div>
+<script>
+
+// ===== 字典树：按 12_trie.cpp 的 Trie 逐步模拟并记录每一步 =====
+const CODE = [
+[1,"// 模板：字典树（前缀树），小写字母"],
+[5,"struct Trie {"],
+[6,"    struct Node { int ch[26]; int end = 0; int pass = 0; ... };"],
+[7,"    vector<Node> t{Node()};"],
+[8,"    void insert(const string& w) {"],
+[9,"        int u = 0;"],
+[10,"        for (char c : w) {"],
+[11,"            int k = c - 'a';"],
+[12,"            if (t[u].ch[k] == -1) { t[u].ch[k] = t.size(); t.emplace_back(); }"],
+[13,"            u = t[u].ch[k];"],
+[14,"            t[u].pass++;"],
+[15,"        }"],
+[16,"        t[u].end++;"],
+[17,"    }"],
+[18,"    int walk(const string& w) const {"],
+[19,"        int u = 0;"],
+[20,"        for (char c : w) { u = t[u].ch[c - 'a']; if (u == -1) return -1; }"],
+[21,"        return u;"],
+[22,"    }"],
+[23,"    bool search(const string& w) const { int u = walk(w); return u != -1 && t[u].end > 0; }"],
+[24,"    bool startsWith(const string& p) const { return walk(p) != -1; }"],
+[25,"    int countPrefix(const string& p) const { int u = walk(p); return u == -1 ? 0 : t[u].pass; }"],
+[26,"};"],
+];
+const OPS = [
+  {kind:'insert', w:'apple'}, {kind:'insert', w:'app'}, {kind:'insert', w:'apply'},
+  {kind:'search', w:'apple'}, {kind:'search', w:'app'}, {kind:'search', w:'ap'},
+  {kind:'startsWith', w:'app'}, {kind:'startsWith', w:'b'},
+  {kind:'countPrefix', w:'app'}, {kind:'countPrefix', w:'appl'},
+];
+const label = o => o.kind + '("' + o.w + '")';
+const b = s => '<b>' + s + '</b>';
+const mc = c => '<code>' + c + '</code>';
+
+function buildSteps(){
+  const t = [{ ch: Array(26).fill(-1), end: 0, pass: 0 }];
+  const steps = [];
+  const snap = o => JSON.parse(JSON.stringify(o));
+  const results = [];
+  steps.push({ op: -1, phase: '', text: '字典树初始只有一个根节点 0（所有 ' + mc('ch[26]') + ' 为 -1，' + mc('end = pass = 0') + '）。接下来依次执行模板 ' + mc('main') + ' 中的操作：插入 "apple"、"app"、"apply"，然后做查找、前缀判断和前缀计数。节点内上方是节点编号，下方 ' + mc('p') + ' 是 ' + mc('pass') + '（经过该节点的单词数），' + mc('e') + ' 是 ' + mc('end') + '（在该节点结束的单词数）。',
+    t: snap(t), u: 0, path: [0], word: '', pos: -1, created: -1, lines: [7], results: [] });
+  OPS.forEach((o, oi) => {
+    const w = o.w;
+    if (o.kind === 'insert') {
+      let u = 0;
+      steps.push({ op: oi, phase: 'insert("' + w + '")', text: '开始 ' + b('insert("' + w + '")') + '：令 ' + mc('u = 0') + '，从根节点出发。', t: snap(t), u, path: [0], word: w, pos: -1, created: -1, lines: [9], results: snap(results) });
+      const path = [0];
+      for (let i = 0; i < w.length; i++) {
+        const c = w[i], k = c.charCodeAt(0) - 97;
+        if (t[u].ch[k] === -1) {
+          const v = t.length;
+          t[u].ch[k] = v; t.push({ ch: Array(26).fill(-1), end: 0, pass: 0 });
+          steps.push({ op: oi, phase: 'insert("' + w + '")', text: '处理第 ' + (i+1) + ' 个字符 ' + b(c) + '：节点 ' + u + ' 的 ' + mc('ch[' + k + ']') + '（字母 ' + c + '）为 -1，说明这条边不存在，于是新建节点 ' + b(v) + '，并令 ' + mc('ch[' + k + '] = ' + v) + '。', t: snap(t), u, path: path.slice(), word: w, pos: i, created: v, lines: [11, 12], results: snap(results) });
+        } else {
+          steps.push({ op: oi, phase: 'insert("' + w + '")', text: '处理第 ' + (i+1) + ' 个字符 ' + b(c) + '：节点 ' + u + ' 已经有字母 ' + c + ' 的边，指向节点 ' + t[u].ch[k] + '，直接复用，不新建节点（公共前缀共享）。', t: snap(t), u, path: path.slice(), word: w, pos: i, created: -1, lines: [11, 12], results: snap(results) });
+        }
+        u = t[u].ch[k];
+        t[u].pass++;
+        path.push(u);
+        steps.push({ op: oi, phase: 'insert("' + w + '")', text: '沿字母 ' + b(c) + ' 走到节点 ' + b(u) + '，并执行 ' + mc('t[u].pass++') + '：节点 ' + u + ' 的 pass 变为 ' + b(t[u].pass) + '。', t: snap(t), u, path: path.slice(), word: w, pos: i, created: -1, lines: [13, 14], results: snap(results) });
+      }
+      t[u].end++;
+      results.push('insert("' + w + '") 完成');
+      steps.push({ op: oi, phase: 'insert("' + w + '")', text: '单词 "' + w + '" 的所有字符处理完毕，执行 ' + mc('t[u].end++') + '：节点 ' + b(u) + ' 的 end 变为 ' + b(t[u].end) + '，表示有一个单词在这里结束。', t: snap(t), u, path: path.slice(), word: w, pos: w.length, created: -1, endNode: u, lines: [16], results: snap(results) });
+    } else {
+      const fnLine = o.kind === 'search' ? 23 : o.kind === 'startsWith' ? 24 : 25;
+      let u = 0, path = [0], failed = false;
+      steps.push({ op: oi, phase: label(o), text: '开始 ' + b(label(o)) + '：先调用 ' + mc('walk("' + w + '")') + '，令 ' + mc('u = 0') + ' 从根出发，逐字符沿边向下走。', t: snap(t), u, path: [0], word: w, pos: -1, created: -1, lines: [fnLine, 19], results: snap(results) });
+      for (let i = 0; i < w.length; i++) {
+        const c = w[i], k = c.charCodeAt(0) - 97;
+        const v = t[u].ch[k];
+        if (v === -1) {
+          failed = true;
+          steps.push({ op: oi, phase: label(o), text: '字符 ' + b(c) + '：节点 ' + u + ' 的 ' + mc('ch[' + k + ']') + ' 为 -1，没有这条边，' + mc('walk') + ' 返回 ' + b('-1') + '。', t: snap(t), u, path: path.slice(), word: w, pos: i, miss: c, created: -1, lines: [20], results: snap(results) });
+          break;
+        }
+        u = v; path.push(u);
+        steps.push({ op: oi, phase: label(o), text: '字符 ' + b(c) + '：节点 ' + path[path.length-2] + ' 有字母 ' + c + ' 的边，走到节点 ' + b(u) + '（该节点 pass = ' + t[u].pass + '，end = ' + t[u].end + '）。', t: snap(t), u, path: path.slice(), word: w, pos: i, created: -1, lines: [20], results: snap(results) });
+      }
+      const wu = failed ? -1 : u;
+      let res, text;
+      if (o.kind === 'search') {
+        res = wu !== -1 && t[wu].end > 0;
+        if (wu === -1) text = mc('walk') + ' 返回 -1，路径不存在，所以 ' + b(label(o) + ' = false') + '。';
+        else if (res) text = mc('walk') + ' 到达节点 ' + wu + '，该节点 ' + mc('end = ' + t[wu].end + ' > 0') + '，说明确实有单词在这里结束，所以 ' + b(label(o) + ' = true') + '。';
+        else text = mc('walk') + ' 到达节点 ' + wu + '，但该节点 ' + mc('end = 0') + '："' + w + '" 只是其他单词的前缀，并没有作为完整单词插入过，所以 ' + b(label(o) + ' = false') + '。';
+      } else if (o.kind === 'startsWith') {
+        res = wu !== -1;
+        text = res ? mc('walk') + ' 返回节点 ' + wu + '（≠ -1），前缀 "' + w + '" 存在，所以 ' + b(label(o) + ' = true') + '。注意 ' + mc('startsWith') + ' 只要求路径存在，不检查 end。'
+                   : mc('walk') + ' 返回 -1，前缀 "' + w + '" 不存在，所以 ' + b(label(o) + ' = false') + '。';
+      } else {
+        res = wu === -1 ? 0 : t[wu].pass;
+        text = wu === -1 ? mc('walk') + ' 返回 -1，' + b(label(o) + ' = 0') + '。'
+                         : mc('walk') + ' 到达节点 ' + wu + '，返回该节点的 ' + mc('pass = ' + t[wu].pass) + '，即以 "' + w + '" 为前缀的单词有 ' + b(res) + ' 个，' + b(label(o) + ' = ' + res) + '。';
+      }
+      results.push(label(o) + ' = ' + res);
+      steps.push({ op: oi, phase: label(o), text, t: snap(t), u: wu, path: path.slice(), word: w, pos: failed ? undefined : w.length, miss: failed ? w[path.length-1] : undefined, result: true, created: -1, lines: [fnLine], results: snap(results) });
+    }
+  });
+  return steps;
+}
+
+// ===== 绘图 =====
+function layout(t){
+  const pos = {}, chOf = {};
+  let leaf = 0, maxD = 0;
+  (function dfs(u, d, parent, c){
+    maxD = Math.max(maxD, d);
+    chOf[u] = c;
+    const kids = [];
+    for (let k = 0; k < 26; k++) if (t[u].ch[k] !== -1) kids.push(t[u].ch[k]);
+    let x;
+    if (!kids.length) x = leaf++;
+    else { const xs = kids.map(v => dfs(v, d + 1, u, String.fromCharCode(97 + t[u].ch.indexOf(v)))); x = (xs[0] + xs[xs.length - 1]) / 2; }
+    pos[u] = { x, d, parent };
+    return x;
+  })(0, 0, -1, '');
+  return { pos, chOf, leaves: Math.max(leaf, 1), maxD };
+}
+function draw(st){
+  const t = st.t, L = layout(t);
+  const gx = Math.max(64, Math.min(96, 640 / L.leaves)), gy = 74, R = 21;
+  const W = Math.max(560, 60 + L.leaves * gx), H = 60 + (L.maxD + 1) * gy + 10;
+  const X = u => 40 + L.pos[u].x * gx + (L.leaves === 1 ? 0 : 0), Y = u => 40 + L.pos[u].d * gy;
+  const pathSet = new Set(st.path || []);
+  const pathEdge = new Set();
+  for (let i = 1; i < (st.path || []).length; i++) pathEdge.add(st.path[i]);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="字典树">';
+  s += '<defs><style>.nl{font:700 13px ui-monospace,Menlo,Consolas,monospace;fill:#1d2330}.ns{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#3a4152}.el{font:700 14px ui-monospace,Menlo,Consolas,monospace;fill:#1f5f7a}.rt{font:12px sans-serif;fill:#5d6575}</style></defs>';
+  // edges
+  for (let u = 0; u < t.length; u++) {
+    const p = L.pos[u].parent;
+    if (p < 0) continue;
+    const on = pathEdge.has(u);
+    const isNew = st.created === u;
+    s += '<line x1="' + X(p) + '" y1="' + (Y(p) + R) + '" x2="' + X(u) + '" y2="' + (Y(u) - R) + '" stroke="' + (isNew ? '#e8a33d' : on ? '#b4502a' : '#b9b1a0') + '" stroke-width="' + (on || isNew ? 3.5 : 1.8) + '"/>';
+    const mx = (X(p) + X(u)) / 2, my = (Y(p) + R + Y(u) - R) / 2;
+    s += '<circle cx="' + (mx + 11) + '" cy="' + my + '" r="10" fill="#fffdf9"/>';
+    s += '<text class="el" x="' + (mx + 11) + '" y="' + (my + 5) + '" text-anchor="middle">' + L.chOf[u] + '</text>';
+  }
+  if (st.miss !== undefined && st.u >= 0) {
+    const x = X(st.u), y = Y(st.u);
+    s += '<line x1="' + x + '" y1="' + (y + R) + '" x2="' + (x + 26) + '" y2="' + (y + R + 40) + '" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="5 4"/>';
+    s += '<text class="el" x="' + (x + 34) + '" y="' + (y + R + 30) + '" fill="#b3261e" style="fill:#b3261e">' + st.miss + ' ✗</text>';
+  }
+  // nodes
+  for (let u = 0; u < t.length; u++) {
+    const x = X(u), y = Y(u), n = t[u];
+    let fill = '#fff', stroke = '#8a8170', sw = 2;
+    if (pathSet.has(u)) { fill = '#fbe3d6'; stroke = '#b4502a'; }
+    if (u === st.u) { fill = '#f6c9a8'; stroke = '#b4502a'; sw = 3.5; }
+    if (u === st.created) { fill = '#ffe9a8'; stroke = '#c79a2c'; sw = 3.5; }
+    if (n.end > 0) s += '<circle cx="' + x + '" cy="' + y + '" r="' + (R + 4) + '" fill="none" stroke="#2e7d4f" stroke-width="2.2"/>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+    s += '<text class="nl" x="' + x + '" y="' + (y - 2) + '" text-anchor="middle">' + (u === 0 ? '根' : u) + '</text>';
+    s += '<text class="ns" x="' + x + '" y="' + (y + 12) + '" text-anchor="middle">p' + n.pass + ' e' + n.end + '</text>';
+    if (u === st.u) s += '<text x="' + x + '" y="' + (y - R - 9) + '" text-anchor="middle" style="font:700 12px ui-monospace,Menlo,Consolas,monospace;fill:#b4502a">u</text>';
+  }
+  s += '</svg>';
+  // word strip
+  let seq = '';
+  if (st.word) {
+    seq = '<div class="seq">' + [...st.word].map((c, i) => '<b class="' + (i === st.pos ? 'cur' : (st.pos !== undefined && i < st.pos ? 'done' : '')) + '">' + c + '</b>').join('') + '</div>';
+  }
+  document.getElementById('canvas').innerHTML = seq + s;
+  document.getElementById('results').innerHTML = st.results.length ? st.results.map(r => '<div>' + r + '</div>').join('') : '<div style="color:#5d6575">（尚无）</div>';
+}
+
+window.ANIM = { steps: buildSteps(), draw: draw };
+</script>
+<script>
+// 通用播放器：steps[0] 为初始状态，steps[k] 为第 k 步之后的状态
+(function(){
+  const S = window.ANIM.steps, N = S.length - 1;
+  let idx = 0, timer = null;
+  const $ = id => document.getElementById(id);
+  const DELAY = 1000; // 自动播放每步约 1 秒
+  function render(){
+    const st = S[idx];
+    window.ANIM.draw(st, idx > 0 ? S[idx-1] : null);
+    $('explain').innerHTML = '<div class="ph">' + (idx === 0 ? '初始状态' : '第 ' + idx + ' 步 · ' + esc(st.phase || '')) + '</div><p>' + st.text + '</p>';
+    $('counter').textContent = '步骤 ' + idx + ' / ' + N;
+    $('bar').style.width = (N ? idx / N * 100 : 0) + '%';
+    $('prev').disabled = idx === 0;
+    $('next').disabled = idx === N;
+    document.querySelectorAll('.op').forEach(el => {
+      const o = +el.dataset.op;
+      el.classList.toggle('cur', st.op === o);
+      el.classList.toggle('done', st.op > o);
+    });
+    document.querySelectorAll('pre.code div').forEach(el => el.classList.remove('hl'));
+    (st.lines || []).forEach(l => { const el = document.querySelector('pre.code div[data-l="' + l + '"]'); if (el) el.classList.add('hl'); });
+  }
+  function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+  function pause(){ if (timer) { clearInterval(timer); timer = null; } }
+  function play(){
+    if (idx === N) idx = 0;
+    render();
+    timer = setInterval(() => { if (idx < N) { idx++; render(); } if (idx === N) pause(); }, DELAY);
+  }
+  $('play').onclick = () => { if (!timer) play(); };
+  $('pause').onclick = () => pause();
+  $('prev').onclick = () => { pause(); if (idx > 0) { idx--; render(); } };
+  $('next').onclick = () => { pause(); if (idx < N) { idx++; render(); } };
+  $('reset').onclick = () => { pause(); idx = 0; render(); };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') $('next').click();
+    else if (e.key === 'ArrowLeft') $('prev').click();
+    else if (e.key === ' ') { e.preventDefault(); timer ? pause() : play(); }
+  });
+  window.ANIM.goto = i => { pause(); idx = Math.max(0, Math.min(N, i)); render(); };
+  window.ANIM.count = N;
+  render();
+})();
+</script>
+</body>
+</html>

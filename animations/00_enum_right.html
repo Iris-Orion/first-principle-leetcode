@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：枚举右端点，维护左边（两数之和型）</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--cur:#f6d27a;--hit:#bfe3c6;--miss:#f3c9c2;--left:#dbe7f3;--range:#fbe3b8;--new:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6}
+.anim{max-width:1040px;margin:0 auto;padding:16px 18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.35}
+.anim .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.anim .sub code{background:#efe9dd;padding:1px 5px;border-radius:4px;font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid #cfc7b6;background:#f3efe6;color:var(--ink);cursor:pointer}
+.controls button:hover:not(:disabled){background:#e9e2d3}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.controls .stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .35s ease}
+.explain{min-height:3.4em;padding:10px 14px;border-left:4px solid var(--accent);background:#fbf6ec;border-radius:0 10px 10px 0;margin-bottom:14px;font-size:15px}
+.explain b{color:var(--accent)}
+.layout2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.layout2{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff}
+.panel h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.var{border:1px solid var(--line);border-radius:8px;padding:3px 10px;background:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.var span{color:var(--muted);margin-right:4px}
+.var.chg{background:var(--new);border-color:#d9b44a;transition:background .3s}
+.arr{display:flex;flex-wrap:wrap;gap:6px;padding-top:22px}
+.cell{position:relative;width:50px;text-align:center}
+.cell .idx{position:absolute;top:-20px;left:0;right:0;font-size:11px;color:var(--muted)}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc7b6;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.cell .ptr{height:22px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.cell.left .box{background:var(--left);border-color:#8fb0cf}
+.cell.range .box{background:var(--range);border-color:#d2a24a}
+.cell.cur .box{background:var(--cur);border-color:#c79a2c;transform:translateY(-3px)}
+.cell.hit .box{background:var(--hit);border-color:#4f9a63}
+.cell.ans .box{background:var(--hit);border-color:#2f7d48;box-shadow:0 0 0 2px #2f7d48 inset}
+.cell.zero .box{border-style:dashed}
+table.ht{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.ht th,table.ht td{border:1px solid var(--line);padding:3px 8px;text-align:center}
+table.ht th{background:#f3efe6;font-weight:600;color:var(--muted);font-size:12px}
+table.ht td.empty{color:#aaa}
+table.ht tr.look td{background:var(--range)}
+table.ht tr.hit td{background:var(--hit)}
+table.ht tr.miss td{background:var(--miss)}
+table.ht tr.new td{background:var(--new)}
+table.ht tr.upd td{background:var(--new)}
+.htnote{font-size:12px;color:var(--muted);margin-top:6px;min-height:1.4em}
+pre.code{margin:0;background:#161b26;color:#e6e9ef;border-radius:10px;padding:8px 0;font-size:12.5px;line-height:1.55;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+pre.code .ln{display:block;padding:0 10px 0 3.2em;text-indent:-3.2em;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid transparent}
+pre.code .ln .no{display:inline-block;width:2.2em;text-align:right;margin-right:10px;color:#6b7385;user-select:none}
+pre.code .ln.on{background:#2d3a52;border-left-color:#f6d27a}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #b9b1a0;vertical-align:-2px;margin-right:4px}
+.grid{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.grid th{font-size:11px;color:var(--muted);font-weight:500;padding:2px 4px;min-width:22px}
+.grid td{width:42px;height:36px;text-align:center;border:1px solid #cfc7b6;background:#fff;font-size:15px;transition:background .35s ease}
+.grid td.lb{border:none;background:transparent;font-size:11px;color:var(--muted);width:24px}
+.grid td.cur{background:var(--cur)}
+.grid td.left{background:var(--left)}
+.grid td.up{background:#e3dcf3}
+.grid td.diag{background:#f3c9c2}
+.grid td.g{background:var(--range)}
+.grid td.done{background:#f4f1ea}
+.grid td.region{background:var(--range);box-shadow:0 0 0 2px #c79a2c inset}
+.grid td.plus{background:var(--hit)}
+.grid td.minus{background:var(--miss)}
+.grid td.corner{border-style:dashed}
+.grids{display:flex;flex-wrap:wrap;gap:18px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3efe6;border-radius:8px;padding:6px 10px;margin-top:8px;min-height:1.6em}
+</style>
+</head>
+<body>
+<div class="anim">
+<h1>动画演示：枚举右端点，维护左边（两数之和型）</h1>
+<p class="sub">对应模式 <code>P01 枚举右，维护左</code> · 模板 <code>templates/00_enum_right.cpp</code> · 演示例子：<code>nums = [3, 1, 3, 5]</code>，<code>target = 8</code>。也可用键盘 ← → 切换步骤，空格播放/暂停。</p>
+<div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="prev" type="button">⏮ 上一步</button>
+  <button id="next" type="button">下一步 ⏭</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="stepno" id="stepno"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain"></div>
+<div class="layout2">
+  <div>
+    <div id="stage"></div>
+    <div class="legend"><span><i style="background:#dbe7f3"></i>左侧元素</span><span><i style="background:#f6d27a"></i>当前 j</span><span><i style="background:#bfe3c6"></i>配对成功 / 答案</span><span><i style="background:#ffe9a8"></i>哈希表新增或更新</span><span><i style="background:#f3c9c2"></i>查找未命中</span></div>
+  </div>
+  <div>
+    <div class="panel"><h2>模板代码（C++，当前执行行高亮）</h2><pre class="code">pair&lt;int,int&gt; twoSumEnumRight(const vector&lt;int&gt;&amp; nums, long long target) {
+    unordered_map&lt;long long,int&gt; left;          // 值 -&gt; 最近出现的左侧下标
+    for (int j = 0; j &lt; (int)nums.size(); ++j) {
+        auto it = left.find(target - nums[j]);
+        if (it != left.end()) return {it-&gt;second, j};
+        left[nums[j]] = j;                      // 先查后存，保证 i &lt; j 且不会自己配自己
+    }
+    return {-1, -1};
+}</pre></div>
+  </div>
+</div>
+</div>
+<script>
+
+// 按模板 twoSumEnumRight 逐步执行，记录每一步的状态
+const NUMS = [3, 1, 3, 5], TARGET = 8;
+const STEPS = [];
+function arrHtml(o){
+  let h = '<div class="arr">';
+  NUMS.forEach((v,k)=>{
+    let cls='cell';
+    if (o.ans && (k===o.ans[0]||k===o.ans[1])) cls+=' ans';
+    else if (o.hitI===k) cls+=' hit';
+    else if (k===o.j) cls+=' cur';
+    else if (o.j!==null && k<o.j) cls+=' left';
+    let ptr='';
+    if (k===o.j) ptr+='▲ j ';
+    if (o.hitI===k || (o.ans && k===o.ans[0])) ptr+='▲ i';
+    h += '<div class="'+cls+'"><div class="idx">'+k+'</div><div class="box">'+v+'</div><div class="ptr">'+ptr+'</div></div>';
+  });
+  return h+'</div>';
+}
+function hashHtml(left, mark){
+  let h='<table class="ht"><tr><th>键：nums 的值</th><th>值：最近出现的左侧下标</th></tr>';
+  if(!left.length) h+='<tr><td class="empty" colspan="2">（空）</td></tr>';
+  left.forEach(e=>{
+    const cls = mark && mark.key===e.key ? mark.cls : '';
+    h+='<tr class="'+cls+'"><td>'+e.key+'</td><td>'+e.val+'</td></tr>';
+  });
+  if(mark && mark.cls==='miss') h+='<tr class="miss"><td>'+mark.key+'</td><td class="empty">未找到</td></tr>';
+  return h+'</table>';
+}
+function vars(o){
+  return '<div class="vars">'
+   +'<div class="var"><span>target =</span>'+TARGET+'</div>'
+   +'<div class="var'+(o.chgJ?' chg':'')+'"><span>j =</span>'+(o.j===null?'—':o.j)+'</div>'
+   +'<div class="var'+(o.chgNeed?' chg':'')+'"><span>target - nums[j] =</span>'+(o.need===null?'—':o.need)+'</div>'
+   +'<div class="var'+(o.ans?' chg':'')+'"><span>返回 =</span>'+(o.ans?'{'+o.ans[0]+', '+o.ans[1]+'}':'—')+'</div>'
+   +'</div>';
+}
+function push(text, lines, o, left, mark){
+  STEPS.push({text, lines, html: vars(o)+'<div class="panel"><h2>数组 nums（蓝色 = 已在左侧哈希表中的元素，黄色 = 当前右端点 j）</h2>'+arrHtml(o)+'</div>'
+    +'<div class="panel"><h2>左侧哈希表 left：值 → 最近出现的左侧下标</h2>'+hashHtml(left, mark)
+    +'<div class="htnote">'+(mark&&mark.note?mark.note:'')+'</div></div>',
+    check:{j:o.j, left:left.map(e=>[e.key,e.val]), ans:o.ans||null}});
+}
+(function(){
+  const left=[]; // 保持插入顺序的 [key,val]
+  const find=k=>{const e=left.find(e=>e.key===k); return e?e.val:undefined;};
+  const set=(k,v)=>{const e=left.find(e=>e.key===k); if(e){const old=e.val; e.val=v; return old;} left.push({key:k,val:v}); return undefined;};
+  const snap=()=>left.map(e=>({...e}));
+  push('初始化：<b>left</b> 为空哈希表。接下来从左到右枚举右端点 <b>j</b>，在左侧哈希表中查找与 nums[j] 配对的补数 target − nums[j]。', [2],
+       {j:null,need:null}, snap(), null);
+  let done=false;
+  for(let j=0;j<(NUMS.length) && !done;++j){
+    push('进入循环：右端点 <b>j = '+j+'</b>，nums[j] = '+NUMS[j]+'。'+(j===0?'此时左侧还没有任何元素。':'此时下标 0..'+(j-1)+' 的元素都已在左侧哈希表中。'), [3],
+         {j, need:null, chgJ:true}, snap(), null);
+    const need = TARGET - NUMS[j];
+    const iv = find(need);
+    if(iv!==undefined){
+      push('计算补数 <b>target − nums[j] = '+TARGET+' − '+NUMS[j]+' = '+need+'</b>，在 left 中查找 '+need+'：<b>找到</b>，对应左侧下标 i = '+iv+'。', [4],
+           {j, need, chgNeed:true, hitI:iv}, snap(), {key:need, cls:'hit', note:'查找 '+need+' → 命中，left['+need+'] = '+iv});
+      push('<b>it != left.end()</b> 成立，返回 {it-&gt;second, j} = <b>{'+iv+', '+j+'}</b>。验证：nums['+iv+'] + nums['+j+'] = '+NUMS[iv]+' + '+NUMS[j]+' = '+(NUMS[iv]+NUMS[j])+'，且 '+iv+' &lt; '+j+'。', [5],
+           {j, need, hitI:iv, ans:[iv,j]}, snap(), {key:need, cls:'hit'});
+      done=true;
+    } else {
+      push('计算补数 <b>target − nums[j] = '+TARGET+' − '+NUMS[j]+' = '+need+'</b>，在 left 中查找 '+need+'：<b>未找到</b>，说明左侧没有能与 nums[j] 配对的元素。', [4,5],
+           {j, need, chgNeed:true}, snap(), {key:need, cls:'miss', note:'查找 '+need+' → 未命中'});
+      const old = set(NUMS[j], j);
+      push('先查后存：把当前元素写入左侧哈希表 <b>left['+NUMS[j]+'] = '+j+'</b>'+(old!==undefined?'（覆盖原来的下标 '+old+'，保留最近出现的位置）':'')+'。因为先查询再写入，nums[j] 不会和自己配对。', [6],
+           {j, need}, snap(), {key:NUMS[j], cls: old!==undefined?'upd':'new', note: old!==undefined?'更新：键 '+NUMS[j]+' 的下标 '+old+' → '+j:'新增：'+NUMS[j]+' → '+j});
+    }
+  }
+  if(!done) push('循环结束仍未找到，返回 {-1, -1}。', [8], {j:null,need:null,ans:[-1,-1]}, snap(), null);
+})();
+
+
+(function(){
+  const $=id=>document.getElementById(id);
+  const N=STEPS.length; let cur=0, timer=null;
+  const DELAY=1000;
+  function render(){
+    const st=STEPS[cur];
+    $('explain').innerHTML=st.text;
+    $('stepno').textContent='第 '+(cur+1)+' / '+N+' 步';
+    $('bar').style.width=((cur+1)/N*100)+'%';
+    $('stage').innerHTML=st.html;
+    document.querySelectorAll('pre.code .ln').forEach(e=>e.classList.toggle('on', st.lines.includes(+e.dataset.l)));
+    $('prev').disabled=cur===0; $('reset').disabled=cur===0 && !timer;
+    $('next').disabled=cur===N-1;
+    $('play').textContent=timer?'⏸ 暂停':'▶ 播放';
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  function play(){
+    if(timer){stop();render();return;}
+    if(cur===N-1) cur=0;
+    timer=setInterval(()=>{ if(cur<N-1){cur++;render();} if(cur===N-1){stop();render();} }, DELAY);
+    render();
+  }
+  $('play').onclick=play;
+  $('prev').onclick=()=>{stop(); if(cur>0)cur--; render();};
+  $('next').onclick=()=>{stop(); if(cur<N-1)cur++; render();};
+  $('reset').onclick=()=>{stop(); cur=0; render();};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}
+    else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click();}
+    else if(e.key===' '){e.preventDefault();play();}
+  });
+  document.querySelectorAll('pre.code').forEach(pre=>{
+    const lines=pre.textContent.replace(/\n$/,'').split('\n');
+    pre.innerHTML=lines.map((l,i)=>'<span class="ln" data-l="'+(i+1)+'"><span class="no">'+(i+1)+'</span>'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');
+  });
+  window.__anim={steps:STEPS.map(s=>({text:s.text,lines:s.lines,check:s.check})),get cur(){return cur;}, delay:DELAY};
+  render();
+})();
+
+</script>
+</body>
+</html>

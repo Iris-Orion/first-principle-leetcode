@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：P07 距离和与中位数贪心（排序 + 前缀和）</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--cur:#f6d27a;--hit:#bfe3c6;--miss:#f3c9c2;--left:#dbe7f3;--range:#fbe3b8;--new:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6}
+.anim{max-width:1040px;margin:0 auto;padding:16px 18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.35}
+.anim .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.anim .sub code{background:#efe9dd;padding:1px 5px;border-radius:4px;font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid #cfc7b6;background:#f3efe6;color:var(--ink);cursor:pointer}
+.controls button:hover:not(:disabled){background:#e9e2d3}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.controls .stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .35s ease}
+.explain{min-height:3.4em;padding:10px 14px;border-left:4px solid var(--accent);background:#fbf6ec;border-radius:0 10px 10px 0;margin-bottom:14px;font-size:15px}
+.explain b{color:var(--accent)}
+.layout2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.layout2{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff}
+.panel h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.var{border:1px solid var(--line);border-radius:8px;padding:3px 10px;background:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.var span{color:var(--muted);margin-right:4px}
+.var.chg{background:var(--new);border-color:#d9b44a;transition:background .3s}
+.arr{display:flex;flex-wrap:wrap;gap:6px;padding-top:22px}
+.cell{position:relative;width:50px;text-align:center}
+.cell .idx{position:absolute;top:-20px;left:0;right:0;font-size:11px;color:var(--muted)}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc7b6;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.cell .ptr{height:22px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.cell.left .box{background:var(--left);border-color:#8fb0cf}
+.cell.range .box{background:var(--range);border-color:#d2a24a}
+.cell.cur .box{background:var(--cur);border-color:#c79a2c;transform:translateY(-3px)}
+.cell.hit .box{background:var(--hit);border-color:#4f9a63}
+.cell.ans .box{background:var(--hit);border-color:#2f7d48;box-shadow:0 0 0 2px #2f7d48 inset}
+.cell.zero .box{border-style:dashed}
+table.ht{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.ht th,table.ht td{border:1px solid var(--line);padding:3px 8px;text-align:center}
+table.ht th{background:#f3efe6;font-weight:600;color:var(--muted);font-size:12px}
+table.ht td.empty{color:#aaa}
+table.ht tr.look td{background:var(--range)}
+table.ht tr.hit td{background:var(--hit)}
+table.ht tr.miss td{background:var(--miss)}
+table.ht tr.new td{background:var(--new)}
+table.ht tr.upd td{background:var(--new)}
+.htnote{font-size:12px;color:var(--muted);margin-top:6px;min-height:1.4em}
+pre.code{margin:0;background:#161b26;color:#e6e9ef;border-radius:10px;padding:8px 0;font-size:12.5px;line-height:1.55;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+pre.code .ln{display:block;padding:0 10px 0 3.2em;text-indent:-3.2em;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid transparent}
+pre.code .ln .no{display:inline-block;width:2.2em;text-align:right;margin-right:10px;color:#6b7385;user-select:none}
+pre.code .ln.on{background:#2d3a52;border-left-color:#f6d27a}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #b9b1a0;vertical-align:-2px;margin-right:4px}
+.grid{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.grid th{font-size:11px;color:var(--muted);font-weight:500;padding:2px 4px;min-width:22px}
+.grid td{width:42px;height:36px;text-align:center;border:1px solid #cfc7b6;background:#fff;font-size:15px;transition:background .35s ease}
+.grid td.lb{border:none;background:transparent;font-size:11px;color:var(--muted);width:24px}
+.grid td.cur{background:var(--cur)}
+.grid td.left{background:var(--left)}
+.grid td.up{background:#e3dcf3}
+.grid td.diag{background:#f3c9c2}
+.grid td.g{background:var(--range)}
+.grid td.done{background:#f4f1ea}
+.grid td.region{background:var(--range);box-shadow:0 0 0 2px #c79a2c inset}
+.grid td.plus{background:var(--hit)}
+.grid td.minus{background:var(--miss)}
+.grid td.corner{border-style:dashed}
+.grids{display:flex;flex-wrap:wrap;gap:18px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3efe6;border-radius:8px;padding:6px 10px;margin-top:8px;min-height:1.6em}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.tabs button{font:inherit;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid #cfc7b6;background:#f3efe6;cursor:pointer}
+.tabs button.on{background:#1f2a40;color:#fff;border-color:#1f2a40}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;padding-top:20px}
+.row .cell{width:46px}
+.lbl{font-size:12px;color:var(--muted);margin:6px 0 0}
+.chip{display:inline-block;border:1px solid #cfc7b6;border-radius:6px;padding:1px 8px;margin:2px;background:#fff;font-variant-numeric:tabular-nums;font-size:14px}
+.chip.cur{background:var(--cur);border-color:#c79a2c}
+.chip.hit{background:var(--hit);border-color:#4f9a63}
+.chip.miss{background:var(--miss)}
+.chip.new{background:var(--new);border-color:#d9b44a}
+.chip.left{background:var(--left)}
+.chip.dead{opacity:.45;text-decoration:line-through}
+.chip.range{background:var(--range)}
+.grp{border:1px dashed #cfc7b6;border-radius:8px;padding:4px 6px;margin:4px 0;background:#fff}
+.grp.cur{border-color:#c79a2c;background:#fffaf0}
+.grp .gt{font-size:12px;color:var(--muted);margin-right:6px}
+svg.tree{width:100%;height:auto;display:block}
+svg.tree text{font-family:inherit}
+.ll{display:flex;align-items:center;flex-wrap:wrap;gap:0;padding:6px 0}
+.ll .nd{border:2px solid #8fb0cf;border-radius:8px;background:var(--left);padding:4px 8px;text-align:center;min-width:62px;font-variant-numeric:tabular-nums;transition:all .3s}
+.ll .nd b{display:block;font-size:16px}
+.ll .nd small{color:var(--muted);font-size:11px}
+.ll .nd.cur{background:var(--cur);border-color:#c79a2c}
+.ll .nd.hit{background:var(--hit);border-color:#4f9a63}
+.ll .nd.dead{background:var(--miss);border-color:#c9706a;opacity:.8}
+.ll .nd.new{background:var(--new);border-color:#d9b44a}
+.ll .nd.sent{background:#eee;border-style:dashed;color:var(--muted)}
+.ll .lk{padding:0 4px;color:#5d6575;font-size:13px}
+.bucket{display:flex;gap:8px;flex-wrap:wrap}
+.bucket .bk{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff;min-width:120px}
+.bucket .bk.cur{border-color:#c79a2c;background:#fffaf0}
+.mini{font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="anim">
+<h1>动画演示：P07 距离和与中位数贪心（排序 + 前缀和）</h1>
+<p class="sub">对应模式 <code>P07 距离和与中位数贪心</code> · 代表题 1685. 有序数组中差绝对值之和 · 演示例子：<code>nums = [4, 1, 7, 2]</code>。 也可用键盘 ← → 切换步骤，空格播放/暂停。</p>
+<div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="prev" type="button">⏮ 上一步</button>
+  <button id="next" type="button">下一步 ⏭</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="stepno" id="stepno"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain"></div>
+<div class="layout2">
+  <div>
+    <div id="stage"></div>
+    <div class="legend"><span><i style="background:#f6d27a"></i>当前 i</span><span><i style="background:#dbe7f3"></i>正在计算的一侧</span><span><i style="background:#fbe3b8"></i>用到的前缀和</span></div>
+  </div>
+  <div>
+    <div class="panel"><h2>做法伪代码（对应该模式在指南中的写法，当前执行行高亮）</h2><pre class="code">a = sort(nums)                          // 排序后左侧 ≤ a[i]，右侧 ≥ a[i]
+s[0] = 0;  s[i+1] = s[i] + a[i]         // 前缀和
+for i = 0 .. n-1:
+    left  = i * a[i] - s[i]             // 左侧：(i·a[i] − 前缀和)
+    right = (s[n] - s[i+1]) - (n-1-i) * a[i]   // 右侧：(后缀和 − (n−1−i)·a[i])
+    ans[i] = left + right
+return ans</pre></div>
+  </div>
+</div>
+</div>
+<script>
+
+const STEPS = [];
+const A0 = [4, 1, 7, 2];
+const N = A0.length;
+function row(arr, cls, name){
+  let h = '<div class="arr row">';
+  arr.forEach((v,k)=>{ h += '<div class="cell '+(cls?cls(k):'')+'"><div class="idx">'+k+'</div><div class="box">'+(v===undefined?'':v)+'</div><div class="ptr"></div></div>'; });
+  return h + '</div>';
+}
+function render(st){
+  let h = '<div class="panel"><h2>'+(st.sorted?'排序后的数组 a':'原数组')+'</h2>'+row(st.a, k => k===st.i?'cur':(st.i!==undefined&&st.i!==null&&(st.side==='L'?k<st.i:k>st.i)?'left':''))+'</div>';
+  if (st.s) {
+    h += '<div class="panel"><h2>前缀和 s（s[0] = 0，s[i+1] = s[i] + a[i]）</h2>'+row(st.s, k => (st.hs||[]).includes(k)?'range':'')+'</div>';
+  }
+  if (st.ans) {
+    h += '<div class="panel"><h2>ans[i] = 把所有元素变成 a[i] 的代价（所有 |a[j] − a[i]| 之和）</h2>'+row(st.ans.map(v=>v===null?'·':v), k => k===st.i?'cur':(st.ans[k]!==null?'done':''))+'</div>';
+  }
+  if (st.formula) h += '<div class="formula">'+st.formula+'</div>';
+  return h;
+}
+function push(text, lines, st){ STEPS.push({text, lines, html: render(st), check:{ans: st.ans}}); }
+(function(){
+  let a = A0.slice();
+  push('例子：<code>nums = [4, 1, 7, 2]</code>（1685 型）。对每个 i，求把所有元素都变成 nums[i] 需要的总代价 Σ|nums[j] − nums[i]|。', [1], {a: a.slice()});
+  a = a.slice().sort((x,y)=>x-y);
+  push('先<b>排序</b>：a = ['+a.join(', ')+']。排序不改变每个目标值对应的答案（最后按需要映射回去），但排序后左侧元素都 ≤ a[i]、右侧元素都 ≥ a[i]，绝对值可以拆开。', [1], {a: a.slice(), sorted:true});
+  const s=[0]; for (let i=0;i<N;i++) s.push(s[i]+a[i]);
+  push('计算前缀和：s = ['+s.join(', ')+']。区间和可以用 s 在 O(1) 内得到。', [2], {a: a.slice(), sorted:true, s: s.slice()});
+  const ans = Array(N).fill(null);
+  for (let i=0;i<N;i++){
+    const L = i * a[i] - s[i];
+    push('i = '+i+'，a[i] = '+a[i]+'。<b>左侧代价</b> = i·a[i] − s[i] = '+i+'·'+a[i]+' − '+s[i]+' = <b>'+L+'</b>：左侧 '+i+' 个元素都 ≤ a[i]，每个的差是 a[i] − a[j]。', [4], {a:a.slice(), sorted:true, s:s.slice(), ans:ans.slice(), i, side:'L', hs:[i], formula:'左侧 = '+i+' × '+a[i]+' − s['+i+'] = '+L});
+    const suf = s[N] - s[i+1];
+    const Rr = suf - (N - 1 - i) * a[i];
+    push('i = '+i+'。<b>右侧代价</b> = 后缀和 − (n − 1 − i)·a[i] = '+suf+' − '+(N-1-i)+'·'+a[i]+' = <b>'+Rr+'</b>：右侧 '+(N-1-i)+' 个元素都 ≥ a[i]，后缀和 = s['+N+'] − s['+(i+1)+'] = '+suf+'。', [5], {a:a.slice(), sorted:true, s:s.slice(), ans:ans.slice(), i, side:'R', hs:[N, i+1], formula:'右侧 = '+suf+' − '+(N-1-i)+' × '+a[i]+' = '+Rr});
+    ans[i] = L + Rr;
+    push('<b>ans['+i+'] = '+L+' + '+Rr+' = '+ans[i]+'</b>。', [6], {a:a.slice(), sorted:true, s:s.slice(), ans:ans.slice(), i, formula:'ans['+i+'] = '+L+' + '+Rr+' = '+ans[i]});
+  }
+  push('得到 ans = ['+ans.join(', ')+']，与原题对排序数组的输出一致。每个 i 只用 O(1) 时间，总复杂度 O(n log n)（排序）。若要把所有数变成同一个值，最优目标是<b>中位数</b>。', [7], {a:a.slice(), sorted:true, s:s.slice(), ans:ans.slice(), i:null});
+})();
+
+
+(function(){
+  const $=id=>document.getElementById(id);
+  const N=STEPS.length; let cur=0, timer=null;
+  const DELAY=1000;
+  function render(){
+    const st=STEPS[cur];
+    $('explain').innerHTML=st.text;
+    $('stepno').textContent='第 '+(cur+1)+' / '+N+' 步';
+    $('bar').style.width=((cur+1)/N*100)+'%';
+    $('stage').innerHTML=st.html;
+    document.querySelectorAll('pre.code .ln').forEach(e=>e.classList.toggle('on', st.lines.includes(+e.dataset.l)));
+    $('prev').disabled=cur===0; $('reset').disabled=cur===0 && !timer;
+    $('next').disabled=cur===N-1;
+    $('play').textContent=timer?'⏸ 暂停':'▶ 播放';
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  function play(){
+    if(timer){stop();render();return;}
+    if(cur===N-1) cur=0;
+    timer=setInterval(()=>{ if(cur<N-1){cur++;render();} if(cur===N-1){stop();render();} }, DELAY);
+    render();
+  }
+  $('play').onclick=play;
+  $('prev').onclick=()=>{stop(); if(cur>0)cur--; render();};
+  $('next').onclick=()=>{stop(); if(cur<N-1)cur++; render();};
+  $('reset').onclick=()=>{stop(); cur=0; render();};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}
+    else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click();}
+    else if(e.key===' '){e.preventDefault();play();}
+  });
+  document.querySelectorAll('pre.code').forEach(pre=>{
+    const lines=pre.textContent.replace(/\n$/,'').split('\n');
+    pre.innerHTML=lines.map((l,i)=>'<span class="ln" data-l="'+(i+1)+'"><span class="no">'+(i+1)+'</span>'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');
+  });
+  window.__anim={steps:STEPS.map(s=>({text:s.text,lines:s.lines,check:s.check})),get cur(){return cur;}, delay:DELAY};
+  render();
+})();
+
+
+</script>
+</body>
+</html>

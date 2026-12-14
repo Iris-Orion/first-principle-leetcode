@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：P39 数据结构设计（LRU / LFU 缓存）</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--cur:#f6d27a;--hit:#bfe3c6;--miss:#f3c9c2;--left:#dbe7f3;--range:#fbe3b8;--new:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6}
+.anim{max-width:1040px;margin:0 auto;padding:16px 18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.35}
+.anim .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.anim .sub code{background:#efe9dd;padding:1px 5px;border-radius:4px;font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid #cfc7b6;background:#f3efe6;color:var(--ink);cursor:pointer}
+.controls button:hover:not(:disabled){background:#e9e2d3}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.controls .stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .35s ease}
+.explain{min-height:3.4em;padding:10px 14px;border-left:4px solid var(--accent);background:#fbf6ec;border-radius:0 10px 10px 0;margin-bottom:14px;font-size:15px}
+.explain b{color:var(--accent)}
+.layout2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.layout2{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff}
+.panel h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.var{border:1px solid var(--line);border-radius:8px;padding:3px 10px;background:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.var span{color:var(--muted);margin-right:4px}
+.var.chg{background:var(--new);border-color:#d9b44a;transition:background .3s}
+.arr{display:flex;flex-wrap:wrap;gap:6px;padding-top:22px}
+.cell{position:relative;width:50px;text-align:center}
+.cell .idx{position:absolute;top:-20px;left:0;right:0;font-size:11px;color:var(--muted)}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc7b6;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.cell .ptr{height:22px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.cell.left .box{background:var(--left);border-color:#8fb0cf}
+.cell.range .box{background:var(--range);border-color:#d2a24a}
+.cell.cur .box{background:var(--cur);border-color:#c79a2c;transform:translateY(-3px)}
+.cell.hit .box{background:var(--hit);border-color:#4f9a63}
+.cell.ans .box{background:var(--hit);border-color:#2f7d48;box-shadow:0 0 0 2px #2f7d48 inset}
+.cell.zero .box{border-style:dashed}
+table.ht{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.ht th,table.ht td{border:1px solid var(--line);padding:3px 8px;text-align:center}
+table.ht th{background:#f3efe6;font-weight:600;color:var(--muted);font-size:12px}
+table.ht td.empty{color:#aaa}
+table.ht tr.look td{background:var(--range)}
+table.ht tr.hit td{background:var(--hit)}
+table.ht tr.miss td{background:var(--miss)}
+table.ht tr.new td{background:var(--new)}
+table.ht tr.upd td{background:var(--new)}
+.htnote{font-size:12px;color:var(--muted);margin-top:6px;min-height:1.4em}
+pre.code{margin:0;background:#161b26;color:#e6e9ef;border-radius:10px;padding:8px 0;font-size:12.5px;line-height:1.55;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+pre.code .ln{display:block;padding:0 10px 0 3.2em;text-indent:-3.2em;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid transparent}
+pre.code .ln .no{display:inline-block;width:2.2em;text-align:right;margin-right:10px;color:#6b7385;user-select:none}
+pre.code .ln.on{background:#2d3a52;border-left-color:#f6d27a}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #b9b1a0;vertical-align:-2px;margin-right:4px}
+.grid{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.grid th{font-size:11px;color:var(--muted);font-weight:500;padding:2px 4px;min-width:22px}
+.grid td{width:42px;height:36px;text-align:center;border:1px solid #cfc7b6;background:#fff;font-size:15px;transition:background .35s ease}
+.grid td.lb{border:none;background:transparent;font-size:11px;color:var(--muted);width:24px}
+.grid td.cur{background:var(--cur)}
+.grid td.left{background:var(--left)}
+.grid td.up{background:#e3dcf3}
+.grid td.diag{background:#f3c9c2}
+.grid td.g{background:var(--range)}
+.grid td.done{background:#f4f1ea}
+.grid td.region{background:var(--range);box-shadow:0 0 0 2px #c79a2c inset}
+.grid td.plus{background:var(--hit)}
+.grid td.minus{background:var(--miss)}
+.grid td.corner{border-style:dashed}
+.grids{display:flex;flex-wrap:wrap;gap:18px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3efe6;border-radius:8px;padding:6px 10px;margin-top:8px;min-height:1.6em}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.tabs button{font:inherit;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid #cfc7b6;background:#f3efe6;cursor:pointer}
+.tabs button.on{background:#1f2a40;color:#fff;border-color:#1f2a40}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;padding-top:20px}
+.row .cell{width:46px}
+.lbl{font-size:12px;color:var(--muted);margin:6px 0 0}
+.chip{display:inline-block;border:1px solid #cfc7b6;border-radius:6px;padding:1px 8px;margin:2px;background:#fff;font-variant-numeric:tabular-nums;font-size:14px}
+.chip.cur{background:var(--cur);border-color:#c79a2c}
+.chip.hit{background:var(--hit);border-color:#4f9a63}
+.chip.miss{background:var(--miss)}
+.chip.new{background:var(--new);border-color:#d9b44a}
+.chip.left{background:var(--left)}
+.chip.dead{opacity:.45;text-decoration:line-through}
+.chip.range{background:var(--range)}
+.grp{border:1px dashed #cfc7b6;border-radius:8px;padding:4px 6px;margin:4px 0;background:#fff}
+.grp.cur{border-color:#c79a2c;background:#fffaf0}
+.grp .gt{font-size:12px;color:var(--muted);margin-right:6px}
+svg.tree{width:100%;height:auto;display:block}
+svg.tree text{font-family:inherit}
+.ll{display:flex;align-items:center;flex-wrap:wrap;gap:0;padding:6px 0}
+.ll .nd{border:2px solid #8fb0cf;border-radius:8px;background:var(--left);padding:4px 8px;text-align:center;min-width:62px;font-variant-numeric:tabular-nums;transition:all .3s}
+.ll .nd b{display:block;font-size:16px}
+.ll .nd small{color:var(--muted);font-size:11px}
+.ll .nd.cur{background:var(--cur);border-color:#c79a2c}
+.ll .nd.hit{background:var(--hit);border-color:#4f9a63}
+.ll .nd.dead{background:var(--miss);border-color:#c9706a;opacity:.8}
+.ll .nd.new{background:var(--new);border-color:#d9b44a}
+.ll .nd.sent{background:#eee;border-style:dashed;color:var(--muted)}
+.ll .lk{padding:0 4px;color:#5d6575;font-size:13px}
+.bucket{display:flex;gap:8px;flex-wrap:wrap}
+.bucket .bk{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff;min-width:120px}
+.bucket .bk.cur{border-color:#c79a2c;background:#fffaf0}
+.mini{font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="anim">
+<h1>动画演示：P39 数据结构设计（LRU / LFU 缓存）</h1>
+<p class="sub">对应模式 <code>P39 数据结构设计（哈希 + 链表 / 桶）</code> · 代表题 146. LRU 缓存 · 演示 A：容量 2 的 LRU；演示 B：容量 2 的 LFU。顶部按钮可切换演示。 也可用键盘 ← → 切换步骤，空格播放/暂停。</p>
+<div class="tabs" id="tabs"></div><div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="prev" type="button">⏮ 上一步</button>
+  <button id="next" type="button">下一步 ⏭</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="stepno" id="stepno"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain"></div>
+<div class="layout2">
+  <div>
+    <div id="stage"></div>
+    <div class="legend"><span><i style="background:#ffe9a8"></i>新插入</span><span><i style="background:#bfe3c6"></i>命中并移动</span><span><i style="background:#f3c9c2"></i>被淘汰</span><span><i style="background:#f6d27a"></i>当前节点</span></div>
+  </div>
+  <div>
+    <div class="panel"><h2>做法伪代码（对应该模式在指南中的写法，当前执行行高亮）</h2><pre class="code">// LRU：哈希表 + 双向链表（头部最近，尾部最久）
+get(key):
+    若不存在返回 -1；否则把节点移到头部并返回值
+put(key, value):
+    若已存在：更新值，移到头部
+    否则：
+        若已满：删除尾部节点，并同步从哈希表删除
+        新节点插入头部，写入哈希表
+
+// LFU：key -&gt; (值, 频率)，每个频率一个双向链表，维护 minFreq
+get(key):
+    若不存在返回 -1；否则频率 +1，移到新频率桶，必要时更新 minFreq，返回值
+put(key, value):
+    若已存在：更新值，频率 +1
+    否则：
+        若已满：从 minFreq 桶的尾部淘汰一个节点，同步删除哈希表
+        以频率 1 插入；minFreq = 1</pre></div>
+  </div>
+</div>
+</div>
+<script>
+
+const STEPS = [];
+window.DEMOS = ['演示 A：LRU 缓存（哈希表 + 双向链表）', '演示 B：LFU 缓存（按频率分桶）'];
+function listHtml(order, mark, ends){
+  // order: array of {k, v, f}
+  let h = '<div class="ll"><div class="nd sent"><b>'+(ends?ends[0]:'头')+'</b><small>哨兵</small></div><span class="lk">⇄</span>';
+  if (!order.length) h += '<span class="mini">（空）</span><span class="lk">⇄</span>';
+  order.forEach((n,i)=>{
+    const cls = mark && mark[n.k] ? mark[n.k] : '';
+    h += '<div class="nd '+cls+'"><b>'+n.k+' : '+n.v+'</b><small>'+(n.f!==undefined?'频率 '+n.f:'')+'</small></div><span class="lk">⇄</span>';
+  });
+  h += '<div class="nd sent"><b>'+(ends?ends[1]:'尾')+'</b><small>哨兵</small></div></div>';
+  return h;
+}
+function mapHtml(map, mark){
+  let h = '<table class="ht"><tr><th>key</th><th>链表中的节点</th></tr>';
+  const keys = Object.keys(map).map(Number).sort((a,b)=>a-b);
+  if (!keys.length) h += '<tr><td colspan="2" class="empty">（空）</td></tr>';
+  keys.forEach(k=> h += '<tr class="'+(mark&&mark[k]?mark[k]:'')+'"><td>'+k+'</td><td>'+k+' : '+map[k]+'</td></tr>');
+  return h + '</table>';
+}
+// ---------- A LRU ----------
+function renderA(st){
+  let h = '<div class="panel"><h2>双向链表：左边 = 最近使用，右边 = 最久未使用（容量 = 2）</h2>'+listHtml(st.list, st.mark, ['头部','尾部'])+'<div class="mini">淘汰时删除尾部哨兵前面的节点。</div></div>';
+  h += '<div class="panel"><h2>哈希表：key → 链表节点</h2>'+mapHtml(st.map, st.hmark)+'</div>';
+  h += '<div class="vars"><div class="var'+(st.chg?' chg':'')+'"><span>本次操作 =</span>'+st.op+'</div><div class="var'+(st.ret!==undefined?' chg':'')+'"><span>返回 =</span>'+(st.ret===undefined?'—':st.ret)+'</div></div>';
+  return h;
+}
+// ---------- B LFU ----------
+function renderB(st){
+  let h = '<div class="panel"><h2>频率桶：每个频率一个双向链表（左边 = 同频率中最近使用）</h2><div class="bucket">';
+  const freqs = Object.keys(st.buckets).map(Number).sort((a,b)=>a-b);
+  if (!freqs.length) h += '<span class="mini">（空）</span>';
+  freqs.forEach(f=>{
+    h += '<div class="bk'+(f===st.minF?' cur':'')+'"><div class="mini">频率 '+f+(f===st.minF?'（当前最小频率）':'')+'</div><div class="ll">';
+    st.buckets[f].forEach(n=> h += '<div class="nd '+((st.mark&&st.mark[n.k])||'')+'"><b>'+n.k+' : '+n.v+'</b></div>');
+    h += '</div></div>';
+  });
+  h += '</div></div>';
+  h += '<div class="panel"><h2>哈希表：key → (值, 频率)</h2><table class="ht"><tr><th>key</th><th>值</th><th>频率</th></tr>';
+  const keys = Object.keys(st.map).map(Number).sort((a,b)=>a-b);
+  if (!keys.length) h += '<tr><td colspan="3" class="empty">（空）</td></tr>';
+  keys.forEach(k=> h += '<tr class="'+(st.hmark&&st.hmark[k]?st.hmark[k]:'')+'"><td>'+k+'</td><td>'+st.map[k][0]+'</td><td>'+st.map[k][1]+'</td></tr>');
+  h += '</table></div>';
+  h += '<div class="vars"><div class="var"><span>本次操作 =</span>'+st.op+'</div><div class="var'+(st.ret!==undefined?' chg':'')+'"><span>返回 =</span>'+(st.ret===undefined?'—':st.ret)+'</div><div class="var"><span>minFreq =</span>'+(st.minF===null?'—':st.minF)+'</div></div>';
+  return h;
+}
+function pushA(text, lines, st){ STEPS.push({demo:0, text:'<b>演示 A · LRU：</b>'+text, lines, html: renderA(st)}); }
+function pushB(text, lines, st){ STEPS.push({demo:1, text:'<b>演示 B · LFU：</b>'+text, lines: lines.map(x=>x+11), html: renderB(st)}); }
+(function(){
+  // LRU capacity 2
+  const CAP = 2; let list = []; const map = {};
+  const snapL = () => list.map(n=>Object.assign({}, n));
+  const snapM = () => Object.assign({}, map);
+  const base = ex => Object.assign({list: snapL(), map: snapM(), op:'—'}, ex||{});
+  pushA('LRU（最近最少使用）缓存，容量 2：<b>哈希表</b>负责 O(1) 定位节点，<b>双向链表</b>维护使用顺序，最近使用的放在头部。操作序列取自 146 题示例。', [1], base());
+  const moveFront = k => { const i = list.findIndex(n=>n.k===k); const [n] = list.splice(i,1); list.unshift(n); };
+  const ops = [['put',1,1],['put',2,2],['get',1],['put',3,3],['get',2],['put',4,4],['get',1],['get',3],['get',4]];
+  for (const op of ops) {
+    const name = op[0]=== 'put' ? 'put('+op[1]+', '+op[2]+')' : 'get('+op[1]+')';
+    if (op[0] === 'put') {
+      const [,k,v] = op;
+      if (k in map) { map[k] = v; moveFront(k); pushA('<b>'+name+'</b>：key '+k+' 已存在，更新值并移到链表头部。', [4], base({op:name, mark:{[k]:'cur'}, hmark:{[k]:'upd'}})); continue; }
+      pushA('<b>'+name+'</b>：key '+k+' 不在缓存中。'+(list.length >= CAP ? '缓存已满（'+list.length+' = 容量 2），需要先淘汰最久未使用的节点。' : '缓存未满，直接插入。'), [5,6], base({op:name}));
+      if (list.length >= CAP) {
+        const victim = list[list.length-1];
+        list.pop(); delete map[victim.k];
+        pushA('淘汰尾部节点 <b>'+victim.k+' : '+victim.v+'</b>，并同步从哈希表中删除 key '+victim.k+'。', [6,7], base({op:name, mark:{[victim.k]:'dead'}, hmark:{[victim.k]:'miss'}}));
+      }
+      list.unshift({k, v}); map[k] = v;
+      pushA('新建节点 <b>'+k+' : '+v+'</b> 插入链表头部，并写入哈希表。', [8], base({op:name, mark:{[k]:'new'}, hmark:{[k]:'new'}}));
+    } else {
+      const k = op[1];
+      if (k in map) {
+        const v = map[k]; moveFront(k);
+        pushA('<b>'+name+'</b>：哈希表找到 key '+k+'，返回 <b>'+v+'</b>；该节点刚刚被使用，移到链表头部。', [3], base({op:name, ret:v, mark:{[k]:'hit'}, hmark:{[k]:'hit'}}));
+      } else {
+        pushA('<b>'+name+'</b>：哈希表中没有 key '+k+'，返回 <b>−1</b>。', [3], base({op:name, ret:-1}));
+      }
+    }
+  }
+  pushA('操作结束。链表从左到右为 '+list.map(n=>n.k+' : '+n.v).join('，')+'。所有操作都是 O(1)。', [9], base());
+  // LFU capacity 2
+  const buckets = {}; const fm = {}; let minF = null;
+  const snapB = () => { const o = {}; for (const f in buckets) if (buckets[f].length) o[f] = buckets[f].map(n=>Object.assign({}, n)); return o; };
+  const snapF = () => { const o = {}; for (const k in fm) o[k] = fm[k].slice(); return o; };
+  const bb = ex => Object.assign({buckets: snapB(), map: snapF(), minF, op:'—'}, ex||{});
+  const removeFrom = (k) => { const f = fm[k][1]; buckets[f] = buckets[f].filter(n=>n.k!==k); if (!buckets[f].length) delete buckets[f]; };
+  const addFront = (k) => { const f = fm[k][1]; if (!buckets[f]) buckets[f] = []; buckets[f].unshift({k, v: fm[k][0]}); };
+  const bump = (k) => { removeFrom(k); const old = fm[k][1]; fm[k][1] = old + 1; addFront(k); if (minF === old && !buckets[old]) minF = old + 1; };
+  pushB('LFU（最不经常使用）缓存，容量 2：按使用频率分桶，每个桶是一个双向链表；淘汰时从<b>最小频率</b>的桶中删除最久未使用的节点。操作序列取自 460 题示例。', [1], bb());
+  const ops2 = [['put',1,1],['put',2,2],['get',1],['put',3,3],['get',2],['get',3],['put',4,4],['get',1],['get',3],['get',4]];
+  for (const op of ops2) {
+    const name = op[0]=== 'put' ? 'put('+op[1]+', '+op[2]+')' : 'get('+op[1]+')';
+    const k = op[1];
+    if (op[0]==='get') {
+      if (k in fm) { const v = fm[k][0]; const of = fm[k][1]; bump(k); pushB('<b>'+name+'</b>：找到 key '+k+'，返回 <b>'+v+'</b>；频率 '+of+' → '+fm[k][1]+'，把它移到频率 '+fm[k][1]+' 的桶的左边。', [3], bb({op:name, ret:v, mark:{[k]:'hit'}, hmark:{[k]:'hit'}})); }
+      else pushB('<b>'+name+'</b>：key '+k+' 不在缓存中，返回 <b>−1</b>。', [3], bb({op:name, ret:-1}));
+    } else {
+      const v = op[2];
+      if (k in fm) { fm[k][0] = v; bump(k); pushB('<b>'+name+'</b>：key '+k+' 已存在，更新值并增加频率。', [4], bb({op:name, mark:{[k]:'cur'}})); continue; }
+      const size = Object.keys(fm).length;
+      if (size >= CAP) {
+        const bk = buckets[minF]; const victim = bk[bk.length-1];
+        pushB('<b>'+name+'</b>：缓存已满。最小频率是 '+minF+'，在该桶中淘汰最久未使用的 <b>'+victim.k+' : '+victim.v+'</b>，并同步删除哈希表记录。', [6,7], bb({op:name, mark:{[victim.k]:'dead'}, hmark:{[victim.k]:'miss'}}));
+        removeFrom(victim.k); delete fm[victim.k];
+      } else {
+        pushB('<b>'+name+'</b>：key '+k+' 不存在，缓存未满，直接插入。', [5], bb({op:name}));
+      }
+      fm[k] = [v, 1]; addFront(k); minF = 1;
+      pushB('新节点 <b>'+k+' : '+v+'</b> 频率为 1，放入频率 1 的桶；minFreq = 1。', [8], bb({op:name, mark:{[k]:'new'}, hmark:{[k]:'new'}}));
+    }
+  }
+  pushB('操作结束。频率桶与哈希表如上所示，get、put 均为 O(1)。', [9], bb());
+})();
+
+
+(function(){
+  const box=document.getElementById('tabs');
+  if(!box || !window.DEMOS) return;
+  const names = window.DEMOS;
+  box.innerHTML = names.map((n,i)=>'<button type="button" data-i="'+i+'">'+n+'</button>').join('');
+  function mark(){ if(!window.__anim) return; const d=STEPS[__anim.cur].demo||0; [...box.children].forEach((b,i)=>b.classList.toggle('on', i===d)); }
+  [...box.children].forEach(b=>b.onclick=()=>{ document.getElementById('reset').click(); const i=+b.dataset.i; const k=STEPS.findIndex(s=>(s.demo||0)===i); for(let t=0;t<k;t++) document.getElementById('next').click(); mark(); });
+  ['play','prev','next','reset'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('click',()=>setTimeout(mark,0)); });
+  document.addEventListener('keydown',()=>setTimeout(mark,0));
+  setInterval(mark, 250);
+  mark();
+})();
+
+(function(){
+  const $=id=>document.getElementById(id);
+  const N=STEPS.length; let cur=0, timer=null;
+  const DELAY=1000;
+  function render(){
+    const st=STEPS[cur];
+    $('explain').innerHTML=st.text;
+    $('stepno').textContent='第 '+(cur+1)+' / '+N+' 步';
+    $('bar').style.width=((cur+1)/N*100)+'%';
+    $('stage').innerHTML=st.html;
+    document.querySelectorAll('pre.code .ln').forEach(e=>e.classList.toggle('on', st.lines.includes(+e.dataset.l)));
+    $('prev').disabled=cur===0; $('reset').disabled=cur===0 && !timer;
+    $('next').disabled=cur===N-1;
+    $('play').textContent=timer?'⏸ 暂停':'▶ 播放';
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  function play(){
+    if(timer){stop();render();return;}
+    if(cur===N-1) cur=0;
+    timer=setInterval(()=>{ if(cur<N-1){cur++;render();} if(cur===N-1){stop();render();} }, DELAY);
+    render();
+  }
+  $('play').onclick=play;
+  $('prev').onclick=()=>{stop(); if(cur>0)cur--; render();};
+  $('next').onclick=()=>{stop(); if(cur<N-1)cur++; render();};
+  $('reset').onclick=()=>{stop(); cur=0; render();};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}
+    else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click();}
+    else if(e.key===' '){e.preventDefault();play();}
+  });
+  document.querySelectorAll('pre.code').forEach(pre=>{
+    const lines=pre.textContent.replace(/\n$/,'').split('\n');
+    pre.innerHTML=lines.map((l,i)=>'<span class="ln" data-l="'+(i+1)+'"><span class="no">'+(i+1)+'</span>'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');
+  });
+  window.__anim={steps:STEPS.map(s=>({text:s.text,lines:s.lines,check:s.check})),get cur(){return cur;}, delay:DELAY};
+  render();
+})();
+
+
+</script>
+</body>
+</html>

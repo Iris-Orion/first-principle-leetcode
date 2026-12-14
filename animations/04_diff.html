@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一维差分 · 动画演示</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--hi:#fff1c2;--hi-b:#d9a400;--pos:#dff1e3;--pos-b:#3a8a55;--neg:#fbe0dc;--neg-b:#c4473a;--done:#e3eef4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.anim{max-width:960px;margin:0 auto;padding:18px 16px 22px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.4}
+.anim .sub{color:var(--muted);font-size:13.5px;margin:0 0 10px}
+.tag{display:inline-block;background:var(--chip);border-radius:999px;padding:0 9px;font-size:12.5px;margin-right:6px;color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:13.5px;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.example{font-size:14px;margin:6px 0 10px}
+.example code,code.inl{background:var(--chip);padding:1px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.controls button.primary{background:var(--accent);border-color:var(--accent);color:#fff;min-width:76px}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls .prog{margin-left:auto;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
+.bar{height:4px;background:var(--chip);border-radius:2px;overflow:hidden;margin:-4px 0 12px}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.explain{border-left:4px solid var(--accent);background:#fbf6ee;padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 14px;min-height:3.2em}
+.explain b{color:var(--accent)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-width:0}
+.panel h2{font-size:13.5px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.stage{display:flex;flex-direction:column;gap:12px}
+.rowlab{font-size:13px;color:var(--muted);margin:2px 0 4px}
+.arr{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end}
+.col{display:flex;flex-direction:column;align-items:center;gap:2px}
+.idx{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cell{width:44px;height:40px;display:flex;align-items:center;justify-content:center;border:1.5px solid #cfc8ba;border-radius:6px;background:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;transition:background .35s,border-color .35s,transform .35s}
+.cell.sm{width:38px;height:36px;font-size:15px}
+.cell.hi{background:var(--hi);border-color:var(--hi-b);transform:translateY(-2px)}
+.cell.pos{background:var(--pos);border-color:var(--pos-b)}
+.cell.neg{background:var(--neg);border-color:var(--neg-b)}
+.cell.done{background:var(--done);border-color:#7aa6bb}
+.cell.cur{outline:3px solid var(--accent2);outline-offset:1px}
+.cell.range{box-shadow:inset 0 -4px 0 var(--accent)}
+.cell.ptr{border-color:var(--accent2);border-width:2.5px}
+.cell.empty{color:#bbb;background:#faf8f4}
+.cell.extra{background:#f3f0ea;border-style:dashed;color:#666}
+.mark{font-size:11.5px;height:16px;line-height:16px;color:var(--accent);font-weight:600;white-space:nowrap}
+.mark.blue{color:var(--accent2)}
+.grid{display:inline-grid;gap:4px}
+.grid .cell{width:42px;height:38px}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.var{border:1px solid var(--line);border-radius:8px;padding:2px 10px;background:var(--paper);font-size:13.5px}
+.var b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;margin-left:4px}
+.var.hi{background:var(--hi);border-color:var(--hi-b)}
+.stackwrap{display:flex;gap:10px;align-items:flex-end}
+.stack{display:flex;flex-direction:column-reverse;gap:3px;min-height:44px;padding:4px 6px 6px;border:2px solid #b9b1a2;border-top:none;border-radius:0 0 8px 8px;min-width:72px;align-items:stretch}
+.stack .cell{width:auto;min-width:56px;padding:0 8px;height:32px;font-size:14px}
+.stack .empty-note{color:#aaa;font-size:12.5px;text-align:center}
+.toplab{font-size:12px;color:var(--muted);writing-mode:horizontal-tb}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:8px 0;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
+pre.code .ln{display:block;padding:0 10px 0 6px;white-space:pre}
+pre.code .ln .no{display:inline-block;width:2em;color:#6b7385;text-align:right;margin-right:10px;user-select:none}
+pre.code .ln.on{background:#3a3320;box-shadow:inset 3px 0 0 #f0b429}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1.5px solid #cfc8ba;background:#fff}
+.legend .l-hi::before{background:var(--hi);border-color:var(--hi-b)}
+.legend .l-pos::before{background:var(--pos);border-color:var(--pos-b)}
+.legend .l-neg::before{background:var(--neg);border-color:var(--neg-b)}
+.legend .l-done::before{background:var(--done);border-color:#7aa6bb}
+.legend .l-range::before{box-shadow:inset 0 -4px 0 var(--accent)}
+.legend .l-cur::before{outline:2px solid var(--accent2)}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.events{display:flex;flex-wrap:wrap;gap:5px}
+.ev{border:1.5px solid #cfc8ba;border-radius:6px;padding:2px 8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:#fff;transition:background .3s}
+.ev.plus{border-color:var(--pos-b)}
+.ev.minus{border-color:var(--neg-b)}
+.ev.seen{background:#eeeae2;color:#777}
+.ev.hi{background:var(--hi);border-color:var(--hi-b);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="anim" id="app">
+  <h1>一维差分 <span style="font-weight:400;color:var(--muted);font-size:15px">模板 04_diff</span></h1>
+  <p class="sub"><span class="tag">P10 一维差分与扫描线</span>对闭区间 [l, r] 同时加 v：只需 <code class="inl">d[l] += v; d[r+1] -= v;</code>，最后对 d 求前缀和还原。</p>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="example" id="example"></div>
+  <div class="controls">
+    <button type="button" class="primary" id="play">播放</button>
+    <button type="button" id="pause">暂停</button>
+    <button type="button" id="prev">上一步</button>
+    <button type="button" id="next">下一步</button>
+    <button type="button" id="reset">重置</button>
+    <span class="prog" id="prog"></span>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="explain" id="explain" aria-live="polite"></div>
+  <div class="layout">
+    <div class="panel stage" id="stage"></div>
+    <div class="panel"><h2>模板代码（C++，节选，行号为节选内行号）</h2><pre class="code" id="code"></pre></div>
+  </div>
+  <p class="note">快捷键：← 上一步，→ 下一步，空格 播放/暂停。自动播放每步 1 秒。</p>
+</div>
+<script>
+
+function makePlayer(demos){
+  const $=s=>document.querySelector(s);
+  const tabs=$('#tabs'), stage=$('#stage'), code=$('#code'), explain=$('#explain'), prog=$('#prog'), bar=$('#bar');
+  const bPlay=$('#play'), bPause=$('#pause'), bPrev=$('#prev'), bNext=$('#next'), bReset=$('#reset');
+  let di=0, k=0, timer=null;
+  const DELAY=1000;
+  function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+  function renderCode(lines,on){
+    code.innerHTML=lines.map((l,i)=>'<span class="ln'+(on.includes(i+1)?' on':'')+'"><span class="no">'+(i+1)+'</span>'+esc(l)+'</span>').join('');
+  }
+  function render(){
+    const d=demos[di], st=d.steps[k];
+    stage.innerHTML=d.view(st);
+    renderCode(d.code, st.lines||[]);
+    explain.innerHTML='<b>第 '+(k+1)+' 步：</b>'+st.text;
+    prog.textContent='步骤 '+(k+1)+' / '+d.steps.length;
+    bar.style.width=(100*k/(d.steps.length-1))+'%';
+    bPrev.disabled=k===0; bNext.disabled=k===d.steps.length-1;
+    bPlay.disabled=!!timer; bPause.disabled=!timer;
+    [...tabs.children].forEach((b,i)=>b.setAttribute('aria-selected',i===di));
+    document.getElementById('example').innerHTML=d.example;
+  }
+  function pause(){ if(timer){clearInterval(timer);timer=null;} render(); }
+  function play(){
+    const d=demos[di];
+    if(k===d.steps.length-1) k=0;
+    timer=setInterval(()=>{ if(k<demos[di].steps.length-1){k++;render();} else pause(); },DELAY);
+    render();
+  }
+  bPlay.onclick=()=>{if(!timer)play();};
+  bPause.onclick=()=>{pause();};
+  bPrev.onclick=()=>{pause(); if(k>0)k--; render();};
+  bNext.onclick=()=>{pause(); if(k<demos[di].steps.length-1)k++; render();};
+  bReset.onclick=()=>{pause(); k=0; render();};
+  demos.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.textContent=d.name;b.onclick=()=>{pause();di=i;k=0;render();};tabs.appendChild(b);});
+  if(demos.length<2) tabs.style.display='none';
+  document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight')bNext.click(); else if(e.key==='ArrowLeft')bPrev.click(); else if(e.key===' '){e.preventDefault();bPlay.click();} });
+  render();
+  window.__anim={demos, get di(){return di;}, get k(){return k;}, select(i){pause();di=i;k=0;render();}, goto(j){pause();k=j;render();}};
+}
+
+(function(){
+const codeDiff = [
+"struct Diff {",
+"    vector<long long> d;",
+"    explicit Diff(int n) : d(n + 1, 0) {}",
+"    void add(int l, int r, long long v) { d[l] += v; d[r + 1] -= v; }",
+"    vector<long long> restore() {",
+"        vector<long long> a(d.size() - 1);",
+"        long long cur = 0;",
+"        for (size_t i = 0; i < a.size(); ++i) { cur += d[i]; a[i] = cur; }",
+"        return a;",
+"    }",
+"};",
+"",
+"// 驱动：Diff df(5);",
+"// df.add(1, 3, 2); df.add(2, 4, 3); df.add(0, 2, -2);",
+"// auto a = df.restore();  // {-2, 0, 3, 5, 3}"
+];
+const codeScan = [
+"int maxOverlap(vector<pair<int,int>> segs) { // 闭区间",
+"    vector<pair<int,int>> ev;",
+"    for (auto [l, r] : segs) { ev.push_back({l, 1}); ev.push_back({r + 1, -1}); }",
+"    sort(ev.begin(), ev.end());",
+"    int cur = 0, best = 0;",
+"    for (auto [x, delta] : ev) { cur += delta; best = max(best, cur); }",
+"    return best;",
+"}",
+"",
+"// 驱动：maxOverlap({{1,3},{2,5},{4,6}}) == 2"
+];
+
+function arrRow(label, vals, cls, marks, idxStart){
+  let h='<div><div class="rowlab">'+label+'</div><div class="arr">';
+  vals.forEach((v,i)=>{
+    const m = marks && marks[i] ? marks[i] : '';
+    h+='<div class="col"><div class="idx">'+(i+(idxStart||0))+'</div><div class="cell '+(cls[i]||'')+'">'+(v===null?'':v)+'</div><div class="mark">'+m+'</div></div>';
+  });
+  return h+'</div></div>';
+}
+function vars(list){ return '<div class="vars">'+list.map(v=>'<span class="var'+(v.hi?' hi':'')+'">'+v.k+'<b>'+v.v+'</b></span>').join('')+'</div>'; }
+
+// ---------- 演示 A：差分数组 ----------
+function buildDiff(){
+  const n=5, steps=[];
+  let d=new Array(n+1).fill(0), a=new Array(n).fill(null), cur=0;
+  const snap=(o)=>steps.push(Object.assign({d:d.slice(),a:a.slice(),cur, i:null, op:null, phase:'add', marks:{}, dcls:{}, acls:{}},o));
+  snap({lines:[3,13], text:'初始化：n = 5，差分数组 d 开 n+1 = 6 个位置并全部置 0（多开一位，保证 r+1 = n 时也能写入）。'});
+  const ops=[[1,3,2],[2,4,3],[0,2,-2]];
+  ops.forEach(([l,r,v],t)=>{
+    d[l]+=v; d[r+1]-=v;
+    const marks={}; marks[l]=(v>0?'+':'')+v; marks[r+1]=(v>0?'−':'+')+Math.abs(v);
+    const dcls={}; dcls[l]=v>0?'pos':'neg'; dcls[r+1]=v>0?'neg':'pos';
+    const range=[]; for(let x=l;x<=r;x++) range.push(x);
+    snap({lines:[4,14], op:{l,r,v}, marks, dcls, range,
+      text:'第 '+(t+1)+' 次操作：对闭区间 ['+l+', '+r+'] '+(v>0?'加 '+v:'加 '+v+'（即减 '+(-v)+'）')+'。执行 d['+l+'] '+(v>0?'+= ':'−= ')+Math.abs(v)+'，d['+(r+1)+'] '+(v>0?'−= ':'+= ')+Math.abs(v)+'。现在 d = ['+d.join(', ')+']。'});
+  });
+  snap({lines:[7], phase:'restore', text:'所有操作结束，开始还原：cur = 0。还原就是对 d 求前缀和，cur 表示“当前位置正在生效的累加值”。'});
+  for(let i=0;i<n;i++){
+    cur+=d[i]; a[i]=cur;
+    const acls={}; for(let x=0;x<i;x++) acls[x]='done'; acls[i]='hi';
+    const dcls={}; dcls[i]='cur';
+    snap({lines:[8], phase:'restore', i, dcls, acls,
+      text:'i = '+i+'：cur += d['+i+'] = '+d[i]+'，cur 变为 '+cur+'，于是 a['+i+'] = cur = '+cur+'。'});
+  }
+  snap({lines:[9,15], phase:'restore', acls:Object.fromEntries(a.map((_,x)=>[x,'done'])),
+    text:'还原完成：a = ['+a.join(', ')+']，与模板断言 {-2, 0, 3, 5, 3} 一致。可以验证：位置 3 被第 1、2 次操作覆盖，2 + 3 = 5。'});
+  return steps;
+}
+function viewDiff(s){
+  const dcls=s.d.map((_,i)=>s.dcls[i]||'');
+  let h=arrRow('差分数组 d（下标 0…n，共 n+1 个）', s.d, dcls, s.marks);
+  if(s.phase==='add'){
+    const rc={}; if(s.range) s.range.forEach(x=>rc[x]='range');
+    h+=arrRow('原数组的位置 0…4（橙色下划线 = 本次被加的闭区间）', [0,0,0,0,0].map(()=>'·'), rc, {});
+  }
+  const lab = s.phase==='restore' ? '还原结果 a' : '还原结果 a（尚未计算）';
+  h+=arrRow(lab, s.a.map(v=>v===null?'':v), s.a.map((v,i)=>s.acls[i]||(v===null?'empty':'')), {});
+  const vs=[{k:'cur', v:s.cur, hi:s.phase==='restore'}];
+  if(s.i!==null) vs.push({k:'i', v:s.i});
+  if(s.op) vs.push({k:'l, r, v', v:s.op.l+', '+s.op.r+', '+s.op.v, hi:true});
+  h+=vars(vs);
+  h+='<div class="legend"><span class="l-pos">加上的标记</span><span class="l-neg">减去的标记</span><span class="l-cur">当前读取的 d[i]</span><span class="l-done">已还原</span></div>';
+  return h;
+}
+
+// ---------- 演示 B：扫描线 ----------
+function buildScan(){
+  const segs=[[1,3],[2,5],[4,6]], steps=[];
+  let ev=[], cur=0, best=0;
+  const snap=o=>steps.push(Object.assign({ev:ev.map(e=>e.slice()),cur,best,phase:'build',seen:-1,hiEv:-1,x:null},o));
+  snap({lines:[5,10], text:'初始：3 个闭区间 [1, 3]、[2, 5]、[4, 6]，求最多有多少个区间同时覆盖同一个位置。cur = 0，best = 0。'});
+  segs.forEach(([l,r],t)=>{
+    ev.push([l,1]); ev.push([r+1,-1]);
+    snap({lines:[3], hiSeg:t, text:'区间 ['+l+', '+r+'] 拆成两个事件：左端点 ('+l+', +1) 表示进入覆盖；右端点后一位 ('+(r+1)+', −1) 表示离开覆盖（闭区间在 r+1 才结束）。'});
+  });
+  const before=ev.map(e=>e.slice());
+  ev.sort((p,q)=>p[0]-q[0] || p[1]-q[1]);
+  snap({lines:[4], phase:'sorted', before, text:'对事件排序：先按坐标 x 升序；坐标相同时按 delta 升序，所以同一坐标上 −1（结束）排在 +1（开始）前面。排序后：'+ev.map(e=>'('+e[0]+', '+(e[1]>0?'+1':'−1')+')').join(' ')+'。'});
+  for(let t=0;t<ev.length;t++){
+    const [x,delta]=ev[t];
+    cur+=delta; const upd=cur>best; if(upd) best=cur;
+    snap({lines:[6], phase:'scan', seen:t, hiEv:t, x, upd,
+      text:'处理事件 ('+x+', '+(delta>0?'+1':'−1')+')：'+(delta>0?'有一个区间从 '+x+' 开始，':'有一个区间在 '+(x-1)+' 结束，从 '+x+' 起不再覆盖，')+'cur += '+(delta>0?'1':'−1')+' = '+cur+'。'+(upd?'cur > best，best 更新为 '+best+'。':'cur 不大于 best，best 仍为 '+best+'。')});
+  }
+  snap({lines:[7,10], phase:'scan', seen:ev.length-1, text:'扫描结束，返回 best = '+best+'，与模板断言 2 一致：位置 2～3 被 [1,3]、[2,5] 同时覆盖，位置 4～5 被 [2,5]、[4,6] 同时覆盖。'});
+  return steps;
+}
+function viewScan(s){
+  let h='<div><div class="rowlab">区间（闭区间）</div>';
+  [[1,3],[2,5],[4,6]].forEach(([l,r],t)=>{
+    h+='<div class="arr" style="margin-bottom:3px;align-items:center"><span class="idx" style="width:62px">['+l+', '+r+']</span>';
+    for(let x=1;x<=7;x++){
+      let c='cell sm';
+      if(x>=l&&x<=r) c+=' range';
+      if(s.x===x) c+=' cur';
+      if(s.hiSeg===t && x>=l && x<=r) c+=' hi';
+      h+='<div class="cell sm'+(c.includes('range')?' range':'')+(s.x===x?' cur':'')+(s.hiSeg===t&&x>=l&&x<=r?' hi':'')+'">'+(x>=l&&x<=r?'━':'')+'</div>';
+    }
+    h+='</div>';
+  });
+  h+='<div class="arr" style="align-items:center"><span class="idx" style="width:62px">坐标 x</span>';
+  for(let x=1;x<=7;x++) h+='<div class="idx" style="width:38px;text-align:center">'+x+'</div>';
+  h+='</div></div>';
+  const list = s.phase==='build' ? s.ev : s.ev;
+  h+='<div><div class="rowlab">事件列表 ev（坐标, 变化量）'+(s.phase==='build'?'：按生成顺序':'：已排序')+'</div><div class="events">';
+  if(!list.length) h+='<span class="idx">（空）</span>';
+  list.forEach((e,t)=>{
+    let c='ev '+(e[1]>0?'plus':'minus');
+    if(s.phase==='scan' && t<=s.seen) c+=' seen';
+    if(t===s.hiEv) c='ev hi';
+    if(s.phase==='build' && t>=list.length-2) c+=' hi';
+    h+='<span class="'+c+'">('+e[0]+', '+(e[1]>0?'+1':'−1')+')</span>';
+  });
+  h+='</div></div>';
+  h+=vars([{k:'cur（当前覆盖数）',v:s.cur,hi:s.phase==='scan'},{k:'best（最大覆盖数）',v:s.best,hi:!!s.upd}]);
+  h+='<div class="legend"><span class="l-range">区间覆盖的位置</span><span class="l-cur">当前事件的坐标 x</span><span class="l-hi">当前事件 / 当前区间</span></div>';
+  return h;
+}
+
+makePlayer([
+  {name:'演示 A：差分数组 + 前缀和还原', example:'演示例子（取自模板 main）：n = 5，依次执行 <code>add(1, 3, 2)</code>、<code>add(2, 4, 3)</code>、<code>add(0, 2, -2)</code>，最后 <code>restore()</code>，期望结果 [-2, 0, 3, 5, 3]。',
+   code:codeDiff, steps:buildDiff(), view:viewDiff},
+  {name:'演示 B：扫描线 / 事件写法', example:'演示例子（取自模板 main）：闭区间 <code>{1,3}, {2,5}, {4,6}</code>，<code>maxOverlap</code> 期望结果 2。',
+   code:codeScan, steps:buildScan(), view:viewScan}
+]);
+})();
+</script>
+</body>
+</html>

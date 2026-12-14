@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单调队列动画 · 08_monoqueue</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.anim{max-width:980px;margin:0 auto;padding:14px 14px 18px}
+.anim-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:10px}
+.anim-head h1{font-size:20px;margin:0;font-weight:800}
+.anim-head .tag{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:#fff;background:#1f2a40;border-radius:999px;padding:1px 10px}
+.anim-head .sub{color:var(--muted);font-size:13px;flex-basis:100%;margin:0}
+.explain{display:flex;gap:12px;align-items:flex-start;background:#fff7ea;border:1px solid #efdcb8;border-left:5px solid #d99a3d;border-radius:10px;padding:10px 14px;margin:8px 0 12px;min-height:64px}
+.explain .no{flex:none;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:1px}
+.explain .tx{flex:1}
+.explain .op{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 7px;margin-right:6px;background:#efe9dd;color:#4c463a;vertical-align:1px}
+.explain .op.call{background:#e3edf2;color:#1f5f7a}
+.explain .op.in{background:#dff0e3;color:#1f7a4d}
+.explain .op.out{background:#f8dfdc;color:#b0342c}
+.explain .op.mark{background:#f3e6b8;color:#6b5310}
+.explain .op.ans{background:#e6e0f5;color:#4b3a8a}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.panel h2{font-size:14px;margin:0 0 8px;color:#3a4254;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.panel h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.cell{position:relative;min-width:42px;height:44px;border:2px solid #d8d1c2;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;transition:background .35s,border-color .35s,transform .35s,opacity .35s}
+.cell .ix{position:absolute;top:100%;left:0;right:0;text-align:center;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+.cellwrap{display:flex;flex-direction:column;padding-bottom:18px;position:relative}
+.cellwrap .ix{position:absolute;top:46px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
+.cell.win{background:#e3edf2;border-color:#7aa6ba}
+.cell.cur{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,80,42,.22);transform:translateY(-3px)}
+.cell.inq{box-shadow:inset 0 -4px 0 #1f7a4d}
+.cell.gone{opacity:.45;background:#f3f0ea}
+.cell.ansfill{background:#ece7f8;border-color:#8d7cc9}
+.cell.empty{color:#b9b2a3;font-weight:400;border-style:dashed}
+.cell.top{border-color:#1f5f7a;background:#e3edf2}
+.cell.new{background:#dff0e3;border-color:#5aa777}
+.cell.cmp{background:#fff1cf;border-color:#d9a53d}
+.cell.swap{background:#ffe1c2;border-color:#e08a3c}
+.cell.del{background:#f8dfdc;border-color:#c9564d;text-decoration:line-through}
+.cell.pend{background:#fbeed0;border-color:#c9a13b;border-style:dashed}
+.cell .bd{position:absolute;top:-9px;right:-7px;font-size:10px;line-height:1;padding:2px 5px;border-radius:999px;background:#6b5310;color:#fff;font-weight:700;text-decoration:none}
+.lbl{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.deque{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:64px}
+.deque .end{font-size:12px;color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.deque .end.front{background:#1f5f7a}
+.deque .end.back{background:#b4502a}
+.qitem{position:relative;min-width:54px;border:2px solid #cfc7b6;border-radius:10px;background:#fff;text-align:center;padding:4px 6px 3px;transition:all .35s;animation:pop .35s ease}
+.qitem .v{font-size:18px;font-weight:800;line-height:1.2}
+.qitem .j{font-size:11px;color:var(--muted)}
+.qitem.front{border-color:#1f5f7a;background:#e3edf2}
+.qitem.enter{border-color:#5aa777;background:#dff0e3}
+.qitem.leaving{border-color:#c9564d;background:#f8dfdc;opacity:.85;border-style:dashed}
+.qitem.leaving .v{text-decoration:line-through}
+.qitem.cmp{border-color:#d9a53d;background:#fff1cf}
+.ghost{border:2px dashed #c9564d;color:#b0342c;border-radius:10px;padding:4px 8px;font-size:12px;background:#fff5f4;animation:pop .35s ease}
+.qempty{color:var(--muted);font-size:13px;padding:6px 4px}
+@keyframes pop{from{transform:scale(.8);opacity:.2}to{transform:scale(1);opacity:1}}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:6px}
+.chip{display:inline-block;border-radius:999px;padding:0 9px;background:var(--chip);border:1px solid #e0d8c7;font-size:12px;margin:2px 3px 2px 0}
+.chip.hot{background:#f3e6b8;border-color:#e6d28e;color:#6b5310;font-weight:700}
+svg.tree{width:100%;height:auto;display:block;max-height:300px}
+svg.tree text{font-family:inherit;font-variant-numeric:tabular-nums}
+svg.tree .edge{stroke:#bfb6a4;stroke-width:2;transition:stroke .3s}
+svg.tree .edge.hot{stroke:#e08a3c;stroke-width:3.5}
+svg.tree circle{transition:fill .3s,stroke .3s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;vertical-align:-2px;margin-right:4px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;font-size:14px;border:1px solid #cfc7b6;background:#fff;color:var(--ink);border-radius:9px;padding:6px 14px;cursor:pointer;transition:background .2s}
+button:hover:not(:disabled){background:#f1ede4}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#1f2a40;border-color:#1f2a40;color:#fff}
+button.primary:hover:not(:disabled){background:#2c3a55}
+.progress{flex:1;min-width:120px;height:8px;background:#e9e3d6;border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.stepno{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+details.code{margin-top:12px;background:#161b26;color:#e6e9ef;border-radius:12px;padding:8px 12px;font-size:13px}
+details.code summary{cursor:pointer;color:#f0c39a;font-weight:700}
+details.code pre{margin:8px 0 4px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
+details.code .ln{display:block;padding:0 6px;border-radius:4px;white-space:pre}
+details.code .ln.on{background:#3a4663;color:#fff}
+.heapbox{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:#fffefb;transition:border-color .3s}
+.heapbox.active{border-color:#d99a3d;box-shadow:0 0 0 3px rgba(217,154,61,.18)}
+.heapbox h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.heapbox h3 small{font-weight:400;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:72px;text-align:center}
+.mid .med{font-size:22px;font-weight:800;color:var(--accent2)}
+.mid .arrow{font-size:20px;color:#b4502a;min-height:26px}
+.stream{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+@media (max-width:640px){.two{grid-template-columns:1fr}.mid{flex-direction:row;min-width:0}.cell{min-width:36px;height:40px;font-size:15px}}
+</style>
+</head>
+<body>
+<div class="anim" id="anim-08">
+  <div class="anim-head">
+    <span class="tag">08_monoqueue</span>
+    <h1>单调队列：滑动窗口最大值</h1>
+    <p class="sub">对应模式 P17 单调队列 · 演示题目 239. 滑动窗口最大值 · 例子：nums = [9, 5, 3, 6, 2]，k = 3。双端队列里存的是<b>下标</b>，对应的值从队首到队尾单调递减。</p>
+  </div>
+  <div class="explain"><div class="no" id="explain-no"></div><div class="tx" id="explain-tx"></div></div>
+
+  <div class="panel">
+    <h2>数组 nums <small>蓝色底 = 当前窗口 [left, i]；橙色描边 = 当前 i；底部绿条 = 该下标仍在队列中</small></h2>
+    <div class="row" id="arr"></div>
+  </div>
+
+  <div class="panel">
+    <h2>单调队列 q（存下标） <small>左边是队首 front，右边是队尾 back；括号内是 nums[下标]</small></h2>
+    <div class="deque" id="dq"></div>
+    <div class="kv" id="info"></div>
+  </div>
+
+  <div class="panel">
+    <h2>答案 ans <small>ans[left] = 窗口 [left, left+k-1] 的最大值 = nums[队首]</small></h2>
+    <div class="row" id="ans"></div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-play" class="primary" type="button">▶ 播放</button>
+    <button id="btn-pause" type="button">❚❚ 暂停</button>
+    <button id="btn-prev" type="button">◀ 上一步</button>
+    <button id="btn-next" type="button">下一步 ▶</button>
+    <button id="btn-reset" type="button">↺ 重置</button>
+    <div class="progress"><i id="bar"></i></div>
+    <span class="stepno" id="stepno"></span>
+  </div>
+  <div id="code"></div>
+</div>
+<script>
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function highlightCode(line){
+  document.querySelectorAll('details.code .ln').forEach(el => el.classList.toggle('on', !!line && line.indexOf(+el.dataset.l) >= 0));
+}
+function codeBlock(lines, lang){
+  return '<details class="code"><summary>查看模板代码（' + lang + '），当前步骤对应的行会高亮</summary><pre>' + lines.map((l, i) => '<span class="ln" data-l="' + (i + 1) + '">' + esc(l) + '</span>').join('\n') + '</pre></details>';
+}
+function mountPlayer(steps, render, opts){
+  opts = opts || {};
+  const delay = opts.delay || 1000;
+  const $ = (id) => document.getElementById(id);
+  let idx = 0, timer = null;
+  const btnPrev = $('btn-prev'), btnPlay = $('btn-play'), btnPause = $('btn-pause'), btnNext = $('btn-next'), btnReset = $('btn-reset');
+  function show(){
+    render(steps[idx], idx);
+    $('explain-no').textContent = '第 ' + (idx + 1) + ' / ' + steps.length + ' 步';
+    const s = steps[idx];
+    $('explain-tx').innerHTML = (s.tag ? '<span class="op ' + (s.kind || '') + '">' + esc(s.tag) + '</span>' : '') + esc(s.text);
+    $('stepno').textContent = (idx + 1) + ' / ' + steps.length;
+    $('bar').style.width = ((idx + 1) / steps.length * 100) + '%';
+    btnPrev.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+    btnPlay.disabled = idx === steps.length - 1;
+    highlightCode(s.line);
+    window.__animState = { index: idx, total: steps.length, playing: !!timer, text: s.text };
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } btnPlay.textContent = '▶ 播放'; }
+  function play(){
+    if (timer) return;
+    if (idx >= steps.length - 1) idx = 0;
+    timer = setInterval(() => { if (idx < steps.length - 1) { idx++; } if (idx >= steps.length - 1) { stop(); } show(); }, delay);
+    btnPlay.textContent = '▶ 播放中';
+    show();
+  }
+  btnPlay.addEventListener('click', play);
+  btnPause.addEventListener('click', () => { stop(); show(); });
+  btnPrev.addEventListener('click', () => { stop(); if (idx > 0) idx--; show(); });
+  btnNext.addEventListener('click', () => { stop(); if (idx < steps.length - 1) idx++; show(); });
+  btnReset.addEventListener('click', () => { stop(); idx = 0; show(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA|SUMMARY/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft') { btnPrev.click(); }
+    else if (e.key === 'ArrowRight') { btnNext.click(); }
+    else if (e.key === ' ') { e.preventDefault(); if (timer) { stop(); show(); } else play(); }
+  });
+  show();
+  window.__animSteps = steps;
+}
+/* 画二叉堆：heap 为层序数组，base 为起始下标（09_heap.c 为 1，其余 C 版为 0） */
+function treeSVG(heap, base, mark){
+  mark = mark || {};
+  const n = heap.length;
+  const W = 360, R = 17;
+  if (!n) return '<svg class="tree" viewBox="0 0 360 64" role="img" aria-label="空堆"><text x="180" y="38" text-anchor="middle" font-size="14" fill="#8a8170">（空堆）</text></svg>';
+  let maxDepth = 0;
+  const pos = [];
+  for (let k = 0; k < n; k++){
+    const t = k + 1; // 树中的 1 起编号
+    const d = Math.floor(Math.log2(t));
+    const p = t - Math.pow(2, d);
+    const cnt = Math.pow(2, d);
+    maxDepth = Math.max(maxDepth, d);
+    pos.push({ x: (p + 0.5) * W / cnt, y: 28 + d * 64 });
+  }
+  const H = 52 + maxDepth * 64 + (mark.badges ? 8 : 0);
+  let s = '<svg class="tree" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="堆的树形结构">';
+  for (let k = 1; k < n; k++){
+    const pk = Math.floor((k - 1) / 2);
+    const hot = mark.edges && mark.edges.some(e => (e[0] === k && e[1] === pk) || (e[1] === k && e[0] === pk));
+    s += '<line class="edge' + (hot ? ' hot' : '') + '" x1="' + pos[pk].x + '" y1="' + pos[pk].y + '" x2="' + pos[k].x + '" y2="' + pos[k].y + '"/>';
+  }
+  const colors = { top: ['#e3edf2', '#1f5f7a'], new: ['#dff0e3', '#5aa777'], cmp: ['#fff1cf', '#d9a53d'], swap: ['#ffe1c2', '#e08a3c'], del: ['#f8dfdc', '#c9564d'], pend: ['#fbeed0', '#c9a13b'], normal: ['#ffffff', '#cfc7b6'] };
+  for (let k = 0; k < n; k++){
+    const m = (mark.nodes && mark.nodes[k]) || (k === 0 ? 'top' : 'normal');
+    const c = colors[m] || colors.normal;
+    const dash = (m === 'del' || m === 'pend') ? ' stroke-dasharray="4 3"' : '';
+    s += '<circle cx="' + pos[k].x + '" cy="' + pos[k].y + '" r="' + R + '" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="2.5"' + dash + '/>';
+    s += '<text x="' + pos[k].x + '" y="' + (pos[k].y + 5) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + (m === 'del' ? '#b0342c' : '#1d2330') + '"' + (m === 'del' ? ' text-decoration="line-through"' : '') + '>' + esc(heap[k]) + '</text>';
+    s += '<text x="' + (pos[k].x + R + 1) + '" y="' + (pos[k].y - R + 5) + '" font-size="10" fill="#8a8170">[' + (k + base) + ']</text>';
+    if (mark.badges && mark.badges[k]) s += '<text x="' + pos[k].x + '" y="' + (pos[k].y + R + 13) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#8a6a12">' + esc(mark.badges[k]) + '</text>';
+  }
+  s += '</svg>';
+  return s;
+}
+function heapArray(heap, base, mark){
+  mark = mark || {};
+  if (!heap.length) return '<div class="qempty">（空）</div>';
+  return '<div class="row">' + heap.map((v, k) => {
+    const m = (mark.nodes && mark.nodes[k]) || (k === 0 ? 'top' : '');
+    const b = mark.badges && mark.badges[k] ? '<span class="bd">' + esc(mark.badges[k]) + '</span>' : '';
+    return '<div class="cellwrap"><div class="cell ' + m + '">' + esc(v) + b + '</div><div class="ix">[' + (k + base) + ']</div></div>';
+  }).join('') + '</div>';
+}
+
+const CPP_08 = [
+"vector<int> maxSlidingWindow(const vector<int>& nums, int k) {",
+"    int n = nums.size();",
+"    vector<int> ans(n - k + 1);",
+"    deque<int> q;                              // 存下标，对应值单调递减",
+"    for (int i = 0; i < n; ++i) {",
+"        while (!q.empty() && nums[q.back()] <= nums[i]) q.pop_back(); // 右边入：淘汰不可能成为最大值的",
+"        q.push_back(i);",
+"        int left = i - k + 1;",
+"        if (q.front() < left) q.pop_front();   // 左边出：队首离开窗口",
+"        if (left >= 0) ans[left] = nums[q.front()];",
+"    }",
+"    return ans;",
+"}"];
+// 行号（1 起）对应 CPP_08
+const L = { init: [2, 3, 4], loop: [5], popback: [6], push: [7], left: [8], popfront: [9], ans: [10], end: [12] };
+
+function buildMonoqueue(nums, k) {
+  const n = nums.length;
+  const steps = [];
+  let q = [];           // 存下标，q[0] 为队首
+  const ans = new Array(n - k + 1).fill(null);
+  let gone = [];        // 本步刚离开队列的下标（用于显示删除标记）
+  const snap = (o) => steps.push(Object.assign({ nums, k, q: q.slice(), ans: ans.slice(), gone: gone.slice() }, o));
+  const show = (j) => j + "(值 " + nums[j] + ")";
+  snap({ tag: "初始化", kind: "call", text: "nums = [" + nums.join(", ") + "]，k = " + k + "。建立空的单调队列 q（存下标，对应的值从队首到队尾单调递减）和答案数组 ans。", line: L.init, i: null, left: null });
+  for (let i = 0; i < n; ++i) {
+    gone = [];
+    snap({ tag: "i = " + i, kind: "call", text: "进入循环，i = " + i + "，当前元素 nums[" + i + "] = " + nums[i] + "。先处理“右边入”。", line: L.loop, i, left: null });
+    // while (!q.empty() && nums[q.back()] <= nums[i]) q.pop_back();
+    for (;;) {
+      if (!q.length) {
+        snap({ tag: "队尾检查", kind: "", text: "队列为空，while 条件不成立，不再从队尾弹出。", line: L.popback, i, left: null });
+        break;
+      }
+      const b = q[q.length - 1];
+      if (nums[b] <= nums[i]) {
+        snap({ tag: "队尾检查", kind: "mark", text: "队尾是下标 " + show(b) + "，nums[" + b + "] = " + nums[b] + " ≤ nums[" + i + "] = " + nums[i] + "。下标 " + b + " 在 " + i + " 左边且不比它大，之后的窗口里只要有 " + i + " 就轮不到 " + b + " 当最大值，所以从队尾弹出。", line: L.popback, i, left: null, cmpBack: b, leaving: b });
+        q.pop(); gone.push({ j: b, side: "队尾" });
+        snap({ tag: "队尾弹出", kind: "out", text: "pop_back()：下标 " + b + " 已从队尾弹出。" + (q.length ? "队列现在是 " + q.map(show).join("，") + "。" : "队列现在为空。"), line: L.popback, i, left: null });
+        gone = [];
+      } else {
+        snap({ tag: "队尾检查", kind: "", text: "队尾是下标 " + show(b) + "，nums[" + b + "] = " + nums[b] + " > nums[" + i + "] = " + nums[i] + "，while 条件不成立，停止从队尾弹出。队列保持单调递减。", line: L.popback, i, left: null, cmpBack: b });
+        break;
+      }
+    }
+    q.push(i);
+    snap({ tag: "入队", kind: "in", text: "push_back(" + i + ")：下标 " + i + " 从队尾入队。", line: L.push, i, left: null, entered: i });
+    const left = i - k + 1;
+    snap({ tag: "窗口左端", kind: "", text: "left = i - k + 1 = " + i + " - " + k + " + 1 = " + left + (left >= 0 ? "，当前窗口为 [" + left + ", " + i + "]。" : "，此时还不足 " + k + " 个元素，窗口尚未形成。"), line: L.left, i, left });
+    // if (q.front() < left) q.pop_front();
+    const f = q[0];
+    if (f < left) {
+      snap({ tag: "队首检查", kind: "mark", text: "队首下标 " + f + " < left = " + left + "，它已经滑出窗口，从队首弹出。", line: L.popfront, i, left, leaving: f });
+      q.shift(); gone = [{ j: f, side: "队首" }];
+      snap({ tag: "队首弹出", kind: "out", text: "pop_front()：下标 " + f + " 已离开队列。队列现在是 " + q.map(show).join("，") + "。", line: L.popfront, i, left });
+      gone = [];
+    } else {
+      snap({ tag: "队首检查", kind: "", text: "队首下标 " + f + (left < 0 ? " ≥ left = " + left : " ≥ left = " + left + "，仍在窗口内") + "，不需要从队首弹出。", line: L.popfront, i, left });
+    }
+    if (left >= 0) {
+      ans[left] = nums[q[0]];
+      snap({ tag: "记录答案", kind: "ans", text: "left = " + left + " ≥ 0，窗口 [" + left + ", " + i + "] 的最大值就是队首：ans[" + left + "] = nums[" + q[0] + "] = " + nums[q[0]] + "。", line: L.ans, i, left, ansIdx: left });
+    } else {
+      snap({ tag: "记录答案", kind: "", text: "left = " + left + " < 0，窗口尚未形成，不记录答案。", line: L.ans, i, left });
+    }
+  }
+  snap({ tag: "结束", kind: "ans", text: "遍历结束，返回 ans = [" + ans.join(", ") + "]。每个下标至多入队、出队一次，总时间 O(n)。", line: L.end, i: null, left: null });
+  return steps;
+}
+
+const MQ_NUMS = [9, 5, 3, 6, 2], MQ_K = 3;
+const mqSteps = buildMonoqueue(MQ_NUMS, MQ_K);
+
+function renderMono(s) {
+  const nums = s.nums, k = s.k, n = nums.length;
+  const inq = new Set(s.q);
+  const winL = (s.left !== null && s.left >= 0) ? s.left : (s.left !== null ? 0 : null);
+  document.getElementById('arr').innerHTML = nums.map((v, j) => {
+    let cls = 'cell';
+    if (s.i !== null && winL !== null && j >= winL && j <= s.i) cls += ' win';
+    if (inq.has(j)) cls += ' inq';
+    if (j === s.i) cls += ' cur';
+    if (s.i !== null && j < (s.left !== null && s.left > 0 ? s.left : 0) && j < s.i) cls += ' gone';
+    return '<div class="cellwrap"><div class="' + cls + '">' + v + '</div><div class="ix">' + j + '</div></div>';
+  }).join('');
+  let dq = '';
+  const frontGone = s.gone.filter(g => g.side === '队首');
+  const backGone = s.gone.filter(g => g.side === '队尾');
+  dq += '<span class="end front">队首 front ▶</span>';
+  frontGone.forEach(g => { dq += '<div class="ghost">下标 ' + g.j + '（值 ' + nums[g.j] + '）<br>从队首弹出</div>'; });
+  if (!s.q.length) dq += '<span class="qempty">（队列为空）</span>';
+  s.q.forEach((j, p) => {
+    let cls = 'qitem';
+    if (p === 0) cls += ' front';
+    if (s.entered === j) cls += ' enter';
+    if (s.cmpBack === j || s.leaving === j) cls += (s.leaving === j ? ' leaving' : ' cmp');
+    dq += '<div class="' + cls + '"><div class="v">' + nums[j] + '</div><div class="j">下标 ' + j + '</div></div>';
+  });
+  backGone.forEach(g => { dq += '<div class="ghost">下标 ' + g.j + '（值 ' + nums[g.j] + '）<br>从队尾弹出</div>'; });
+  if (s.leaving !== undefined && !s.gone.length) { /* leaving 元素仍在队列中，已用 leaving 样式标记 */ }
+  dq += '<span class="end back">◀ 队尾 back</span>';
+  document.getElementById('dq').innerHTML = dq;
+  document.getElementById('info').innerHTML =
+    '<span>i = <b>' + (s.i === null ? '—' : s.i) + '</b></span>' +
+    '<span>left = <b>' + (s.left === null ? '—' : s.left) + '</b></span>' +
+    '<span>队列长度 = <b>' + s.q.length + '</b></span>' +
+    '<span>队首对应的值 = <b>' + (s.q.length ? nums[s.q[0]] : '—') + '</b></span>';
+  document.getElementById('ans').innerHTML = s.ans.map((v, j) => {
+    const cls = 'cell ' + (v === null ? 'empty' : 'ansfill') + (s.ansIdx === j ? ' cur' : '');
+    return '<div class="cellwrap"><div class="' + cls + '">' + (v === null ? '?' : v) + '</div><div class="ix">ans[' + j + ']</div></div>';
+  }).join('');
+}
+document.getElementById('code').innerHTML = codeBlock(CPP_08, 'C++，08_monoqueue.cpp');
+mountPlayer(mqSteps, renderMono, { delay: 1000 });
+
+</script>
+</body>
+</html>

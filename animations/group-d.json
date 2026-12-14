@@ -1,0 +1,46 @@
+{
+  "group": "d",
+  "note": "steps 为动画总步数（含开头的初始状态），等于页面上「步骤 x / N」中的 N 加 1；自动播放每步 1000 毫秒。",
+  "animations": [
+    {
+      "file": "/workspace/leetcode-guide/animations/12_trie.html",
+      "template": "12_trie",
+      "template_name": "字典树（前缀树）",
+      "patterns": ["P24", "P25"],
+      "pattern_names": ["P24 字典树（前缀树）", "P25 字典树优化 DP 与搜索"],
+      "example": "插入 apple、app、apply；search(apple)=true，search(app)=true，search(ap)=false；startsWith(app)=true，startsWith(b)=false；countPrefix(app)=3，countPrefix(appl)=2（与模板 main 一致）",
+      "steps": 68,
+      "steps_excluding_initial": 67
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/13_xor_trie.html",
+      "template": "13_xor_trie",
+      "template_name": "0-1 字典树（异或字典树）",
+      "patterns": ["P26"],
+      "pattern_names": ["P26 0-1 字典树（异或字典树）"],
+      "example": "依次插入 3、10、5、25、2、8，maxXor(5)=28；再 insert(25, -1) 删除 25，maxXor(5)=15（前 7 个操作与模板 main 一致，删除用于演示 delta=-1 与 cnt>0 判断）",
+      "steps": 73,
+      "steps_excluding_initial": 72
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/14_union_find.html",
+      "template": "14_union_find",
+      "template_name": "并查集（路径压缩 + 集合大小 + 连通块个数）",
+      "patterns": ["P27", "P28"],
+      "pattern_names": ["P27 并查集：连通性、等价类与置换环", "P28 中介并查集"],
+      "example": "6 个元素：merge(0,1)、merge(1,2)、merge(3,4)、merge(2,4)、merge(5,0)（find(0) 沿 0→1→2→4 路径压缩）、merge(5,3)=false、same(5,3)=true、size(0)=6",
+      "steps": 48,
+      "steps_excluding_initial": 47
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/15_weighted_uf.html",
+      "template": "15_weighted_uf",
+      "template_name": "带权并查集（倍数关系）",
+      "patterns": ["P30"],
+      "pattern_names": ["P30 带权并查集"],
+      "example": "变量 a,b,c,d（节点 0..3）：merge(0,1,2) 即 a/b=2，merge(1,2,3) 即 b/c=3，merge(2,3,0.5) 即 c/d=0.5；ratio(0,3)=3，ratio(3,0)=1/3；merge(0,3,2.5)=false（矛盾），merge(0,3,3)=true",
+      "steps": 50,
+      "steps_excluding_initial": 49
+    }
+  ]
+}

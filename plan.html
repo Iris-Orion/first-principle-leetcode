@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7 天计划 · LeetCode 7 天模板化刷题指南</title><style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--core:#b4502a;--code-bg:#161b26;--code-ink:#e6e9ef;--chip:#efe9dd}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.8;-webkit-font-smoothing:antialiased}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1480px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:26px 18px 40px;border-right:1px solid var(--line);background:#f1ede4;font-size:14px}
+nav.toc .brand{font-weight:800;font-size:17px;letter-spacing:.02em;margin-bottom:4px}
+nav.toc .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li a{display:block;padding:4px 8px;border-radius:6px;color:#2b3242}
+nav.toc li a:hover{background:#e6e0d2;text-decoration:none}
+nav.toc li.lv2 a{padding-left:20px;color:#4b5364;font-size:13px}
+nav.toc .grp{margin-top:12px;font-size:11px;letter-spacing:.14em;color:#8a8170;text-transform:uppercase;padding-left:8px}
+main{padding:0 48px 80px;min-width:0}
+.hero{margin:34px 0 30px;padding:44px 46px;border-radius:22px;background:linear-gradient(135deg,#1d2638 0%,#2c3a55 55%,#7a3b27 140%);color:#f8f4ec;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(255,190,120,.28),transparent 70%)}
+.hero .kicker{letter-spacing:.22em;font-size:12px;color:#f0c39a;text-transform:uppercase}
+.hero h1{font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;font-size:44px;line-height:1.25;margin:10px 0 12px;font-weight:800}
+.hero p{max-width:760px;color:#e3dfd6;margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:24px}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:28px;line-height:1.2;color:#fff}
+.stat span{font-size:12px;color:#d6d1c6}
+section{margin:54px 0}
+h2{font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;font-size:30px;margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid var(--ink);letter-spacing:.01em}
+h3{font-size:21px;margin:28px 0 10px}
+h4{font-size:16px;margin:18px 0 6px;color:#333b4c}
+p{margin:8px 0}
+.lead{font-size:17px;color:#333a49}
+.note{background:#fff7ea;border-left:4px solid #d99a3d;padding:10px 16px;border-radius:0 10px 10px 0;color:#4a3d28;margin:14px 0}
+.callout{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:14px 0}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.day{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+.day .dn{display:inline-block;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:1px 12px;font-size:13px;letter-spacing:.06em}
+.day h3{margin:8px 0 6px;font-size:19px}
+.day ul{margin:6px 0;padding-left:20px}
+.day li{margin:2px 0}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f0ebe0;font-weight:700;position:sticky;top:0;white-space:nowrap}
+tbody tr:hover{background:#faf6ee}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;margin:26px 0;overflow:hidden;box-shadow:0 6px 24px -18px rgba(20,25,40,.35)}
+.card>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;padding:18px 24px;background:linear-gradient(90deg,#fbf8f1,#f3eee3);border-bottom:1px solid var(--line)}
+.card .pid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;color:var(--accent);font-size:15px}
+.card h3{margin:0;font-size:23px;font-family:"Songti SC","STSong","Noto Serif CJK SC",serif}
+.card .meta{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.badge{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:var(--chip);color:#4c463a;border:1px solid #e0d8c7;white-space:nowrap}
+.badge.day{background:#1f2a40;color:#fff;border-color:#1f2a40}
+.badge.core{background:#b4502a;color:#fff;border-color:#b4502a}
+.badge.sat{background:#e8eef1;color:#1f5f7a;border-color:#d2dfe5}
+.badge.vip{background:#f3e6b8;color:#6b5310;border-color:#e6d28e}
+.badge.easy{color:#1f7a4d}.badge.medium{color:#a8690c}.badge.hard{color:#b0342c}
+.card .body{padding:8px 24px 22px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;margin:12px 0}
+.kv dt{font-weight:700;color:#3a4254}
+.kv dd{margin:0}
+.code{margin:12px 0;border-radius:12px;overflow:hidden;background:var(--code-bg);border:1px solid #262d3d}
+.code .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#1f2635;color:#b9c1d1;font-size:12px;letter-spacing:.08em}
+.code .bar .lang{font-weight:700;color:#f0c39a}
+.code pre{margin:0;padding:14px 16px;overflow:auto;color:var(--code-ink);font-size:13px;line-height:1.6;tab-size:4}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","Noto Sans Mono CJK SC",monospace}
+:not(pre)>code{background:#efe9dd;padding:1px 5px;border-radius:5px;font-size:.9em;color:#7a3419}
+.k{color:#c792ea}.s{color:#c3e88d}.c{color:#7f8aa3;font-style:italic}.n{color:#f78c6c}.f{color:#82aaff}.p{color:#89ddff}
+.reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0}
+.rep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfaf5}
+.rep .rt{font-weight:700;margin-bottom:4px}
+.rep .src{font-size:12.5px;color:var(--muted);margin-top:6px}
+.sats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sats a{display:inline-block;background:#f4f0e7;border:1px solid #e3dccb;border-radius:8px;padding:1px 8px;font-size:13px;color:#2c3445}
+.sats a.core{background:#b4502a;border-color:#b4502a;color:#fff}
+.pit li{margin:3px 0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filters input,.filters select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid #d8d1c2;border-radius:8px;background:#fff}
+.small{font-size:13px;color:var(--muted)}
+footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.menu-btn{display:none}
+@media (max-width:980px){
+ .layout{grid-template-columns:1fr}
+ nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+ main{padding:0 18px 60px}
+ .hero{padding:28px 22px;border-radius:16px}.hero h1{font-size:30px}
+ .kv{grid-template-columns:1fr}
+}
+@media print{
+ body{background:#fff;font-size:11pt}
+ .layout{display:block}nav.toc{display:none}main{padding:0}
+ .hero{background:#fff!important;color:#000;border:1px solid #999}.hero p,.hero .kicker,.stat span,.stat b{color:#000}
+ .stat{border-color:#999}
+ .card,.day{break-inside:avoid;box-shadow:none}
+ .code{background:#f4f4f4;border-color:#ccc}.code pre{color:#000;white-space:pre-wrap}.code .bar{background:#e8e8e8;color:#000}
+ .k,.s,.n,.f,.p{color:#000}.c{color:#444}
+ a{color:#000}
+ .filters{display:none}
+ th{position:static}
+}
+
+.topnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.topnav a{display:block;padding:6px 10px;border-radius:8px;background:#e9e3d6;color:#2b3242;font-weight:600}
+.topnav a:hover{background:#e0d8c6;text-decoration:none}
+.topnav a.cur{background:#1f2a40;color:#fff}
+nav.toc li.cur > a{background:#1f2a40;color:#fff}
+.entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0}
+.entry{display:block;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--ink)}
+.entry:hover{border-color:#c9bda6;text-decoration:none;box-shadow:0 6px 20px -16px rgba(20,25,40,.5)}
+.entry b{display:block;font-size:18px;margin-bottom:4px;color:var(--accent2)}
+.entry span{font-size:13.5px;color:var(--muted)}
+.animbox{margin:14px 0 6px;border:1px solid #d9d1c0;border-radius:14px;background:#fffdf9;overflow:hidden}
+.animbox .animhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 14px;background:#f3eee3;border-bottom:1px solid var(--line);font-size:13.5px}
+.animbox .animhead b{color:#2b3242}
+.animbox .animhead .sp{margin-left:auto;display:flex;gap:10px}
+.animbox iframe{display:block;width:100%;border:0;height:720px;background:#fffdf9}
+.animnote{font-size:13.5px;color:#3f4757;margin:8px 0 2px}
+.reuse{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:#e8eef1;color:#1f5f7a;border:1px solid #d2dfe5}
+.fresh{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:#e6f2e9;color:#1f7a4d;border:1px solid #c5e0cd}
+.patnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.patnav a{font-size:12.5px;padding:1px 8px;border-radius:8px;background:#f4f0e7;border:1px solid #e3dccb;color:#2c3445}
+details.tplmap{margin:10px 0}
+@media (max-width:980px){.topnav{display:none}}
+@media print{.animbox{display:none}}
+</style></head><body><div class="layout">
+<nav class="toc"><div class="brand"><a href="index.html" style="color:inherit">7 天模板化刷题指南</a></div><div class="sub">灵茶山艾府 · 常用数据结构题单 · 拆分版</div><div class="topnav"><a href="index.html" class="">总览</a><a href="plan.html" class="cur">7 天计划</a><a href="templates.html" class="">算法模板与动画</a><a href="core.html" class="">核心题</a><a href="problems.html" class="">全部题目索引</a><a href="notes.html" class="">编译记录与来源</a></div><ol><li class=""><a href="index.html">总览</a></li><li class="cur"><a href="plan.html">7 天计划</a></li><li class=""><a href="templates.html">算法模板与动画</a></li><li class=""><a href="core.html">核心题</a></li><li class=""><a href="problems.html">全部题目索引</a></li><li class=""><a href="notes.html">编译记录与来源</a></li></ol></nav>
+<main>
+<section id="plan"><h2>7 天计划</h2><div class="days">
+<div class="day"><span class="dn">DAY 1</span><h3>枚举技巧与前缀和家族</h3><p class="small">把“双变量”降成“单变量”，再用前缀和把“子数组”变成“两个前缀”。这一天建立哈希表、前缀和、二维前缀和三个基本工具。</p>
+<div><a class="badge" href="templates.html#P01">P01 枚举右，维护左</a> <a class="badge" href="templates.html#P02">P02 枚举中间</a> <a class="badge" href="templates.html#P03">P03 对角线遍历与斜向前缀和</a> <a class="badge" href="templates.html#P04">P04 一维前缀和 / 前缀异或</a> <a class="badge" href="templates.html#P05">P05 前缀和 + 哈希表</a> <a class="badge" href="templates.html#P06">P06 前缀和 + 有序集合 / 树状数组</a> <a class="badge" href="templates.html#P07">P07 距离和与中位数贪心</a> <a class="badge" href="templates.html#P08">P08 状态压缩前缀和</a> <a class="badge" href="templates.html#P09">P09 二维前缀和</a></div>
+<h4>核心题（12）</h4><ul><li><a href="https://leetcode.cn/problems/two-sum/" target="_blank" rel="noopener">1. 两数之和</a></li><li><a href="https://leetcode.cn/problems/best-time-to-buy-and-sell-stock/" target="_blank" rel="noopener">121. 买卖股票的最佳时机</a></li><li><a href="https://leetcode.cn/problems/minimum-sum-of-mountain-triplets-ii/" target="_blank" rel="noopener">2909. 元素和最小的山形三元组 II</a></li><li><a href="https://leetcode.cn/problems/sort-the-matrix-diagonally/" target="_blank" rel="noopener">1329. 将矩阵按对角线排序</a></li><li><a href="https://leetcode.cn/problems/range-sum-query-immutable/" target="_blank" rel="noopener">303. 区域和检索 - 数组不可变</a></li><li><a href="https://leetcode.cn/problems/maximum-subarray/" target="_blank" rel="noopener">53. 最大子数组和</a></li><li><a href="https://leetcode.cn/problems/subarray-sum-equals-k/" target="_blank" rel="noopener">560. 和为 K 的子数组</a></li><li><a href="https://leetcode.cn/problems/contiguous-array/" target="_blank" rel="noopener">525. 连续数组</a></li><li><a href="https://leetcode.cn/problems/max-sum-of-rectangle-no-larger-than-k/" target="_blank" rel="noopener">363. 矩形区域不超过 K 的最大数值和</a></li><li><a href="https://leetcode.cn/problems/sum-of-absolute-differences-in-a-sorted-array/" target="_blank" rel="noopener">1685. 有序数组中差绝对值之和</a></li><li><a href="https://leetcode.cn/problems/find-the-longest-substring-containing-vowels-in-even-counts/" target="_blank" rel="noopener">1371. 每个元音包含偶数次的最长子字符串</a></li><li><a href="https://leetcode.cn/problems/range-sum-query-2d-immutable/" target="_blank" rel="noopener">304. 二维区域和检索 - 矩阵不可变</a></li></ul>
+<p class="small">对应卫星题约 150 道，建议每天挑做 3–6 道。</p></div>
+<div class="day"><span class="dn">DAY 2</span><h3>差分与栈</h3><p class="small">差分是前缀和的逆运算，解决批量区间修改；栈处理“最近的未解决元素”：邻项消除、括号、表达式。</p>
+<div><a class="badge" href="templates.html#P10">P10 一维差分与扫描线</a> <a class="badge" href="templates.html#P11">P11 二维差分</a> <a class="badge" href="templates.html#P12">P12 栈模拟与栈设计</a> <a class="badge" href="templates.html#P13">P13 邻项消除栈</a> <a class="badge" href="templates.html#P14">P14 括号匹配与括号计数</a> <a class="badge" href="templates.html#P15">P15 表达式解析</a></div>
+<h4>核心题（10）</h4><ul><li><a href="https://leetcode.cn/problems/corporate-flight-bookings/" target="_blank" rel="noopener">1109. 航班预订统计</a></li><li><a href="https://leetcode.cn/problems/merge-intervals/" target="_blank" rel="noopener">56. 合并区间</a></li><li><a href="https://leetcode.cn/problems/increment-submatrices-by-one/" target="_blank" rel="noopener">2536. 子矩阵元素加 1</a></li><li><a href="https://leetcode.cn/problems/min-stack/" target="_blank" rel="noopener">155. 最小栈</a></li><li><a href="https://leetcode.cn/problems/remove-all-adjacent-duplicates-in-string/" target="_blank" rel="noopener">1047. 删除字符串中的所有相邻重复项</a></li><li><a href="https://leetcode.cn/problems/asteroid-collision/" target="_blank" rel="noopener">735. 小行星碰撞</a></li><li><a href="https://leetcode.cn/problems/valid-parentheses/" target="_blank" rel="noopener">20. 有效的括号</a></li><li><a href="https://leetcode.cn/problems/longest-valid-parentheses/" target="_blank" rel="noopener">32. 最长有效括号</a></li><li><a href="https://leetcode.cn/problems/basic-calculator-ii/" target="_blank" rel="noopener">227. 基本计算器 II</a></li><li><a href="https://leetcode.cn/problems/basic-calculator/" target="_blank" rel="noopener">224. 基本计算器</a></li></ul>
+<p class="small">对应卫星题约 103 道，建议每天挑做 3–6 道。</p></div>
+<div class="day"><span class="dn">DAY 3</span><h3>队列、单调队列与堆家族</h3><p class="small">单调队列维护滑动窗口最值；堆家族包含调度模拟、第 K 小、反悔贪心、懒删除和对顶堆。</p>
+<div><a class="badge" href="templates.html#P16">P16 队列、双端队列与对顶栈</a> <a class="badge" href="templates.html#P17">P17 单调队列</a> <a class="badge" href="templates.html#P18">P18 堆：反复取最值与调度模拟</a> <a class="badge" href="templates.html#P19">P19 第 K 小 / 多路归并堆</a> <a class="badge" href="templates.html#P20">P20 堆贪心重排</a> <a class="badge" href="templates.html#P21">P21 反悔堆</a> <a class="badge" href="templates.html#P22">P22 懒删除堆</a> <a class="badge" href="templates.html#P23">P23 对顶堆</a></div>
+<h4>核心题（11）</h4><ul><li><a href="https://leetcode.cn/problems/number-of-recent-calls/" target="_blank" rel="noopener">933. 最近的请求次数</a></li><li><a href="https://leetcode.cn/problems/design-circular-queue/" target="_blank" rel="noopener">622. 设计循环队列</a></li><li><a href="https://leetcode.cn/problems/sliding-window-maximum/" target="_blank" rel="noopener">239. 滑动窗口最大值</a></li><li><a href="https://leetcode.cn/problems/shortest-subarray-with-sum-at-least-k/" target="_blank" rel="noopener">862. 和至少为 K 的最短子数组</a></li><li><a href="https://leetcode.cn/problems/kth-largest-element-in-a-stream/" target="_blank" rel="noopener">703. 数据流中的第 K 大元素</a></li><li><a href="https://leetcode.cn/problems/single-threaded-cpu/" target="_blank" rel="noopener">1834. 单线程 CPU</a></li><li><a href="https://leetcode.cn/problems/merge-k-sorted-lists/" target="_blank" rel="noopener">23. 合并 K 个升序链表</a></li><li><a href="https://leetcode.cn/problems/reorganize-string/" target="_blank" rel="noopener">767. 重构字符串</a></li><li><a href="https://leetcode.cn/problems/course-schedule-iii/" target="_blank" rel="noopener">630. 课程表 III</a></li><li><a href="https://leetcode.cn/problems/stock-price-fluctuation/" target="_blank" rel="noopener">2034. 股票价格波动</a></li><li><a href="https://leetcode.cn/problems/find-median-from-data-stream/" target="_blank" rel="noopener">295. 数据流的中位数</a></li></ul>
+<p class="small">对应卫星题约 118 道，建议每天挑做 3–6 道。</p></div>
+<div class="day"><span class="dn">DAY 4</span><h3>字典树与并查集</h3><p class="small">字典树按字符/二进制位组织字符串和整数；并查集维护连通性，并扩展到中介节点、后继跳转和带权关系。</p>
+<div><a class="badge" href="templates.html#P24">P24 字典树（前缀树）</a> <a class="badge" href="templates.html#P25">P25 字典树优化 DP 与搜索</a> <a class="badge" href="templates.html#P26">P26 0-1 字典树（异或字典树）</a> <a class="badge" href="templates.html#P27">P27 并查集：连通性、等价类与置换环</a> <a class="badge" href="templates.html#P28">P28 中介并查集</a> <a class="badge" href="templates.html#P29">P29 后继并查集（跳过已处理位置）</a> <a class="badge" href="templates.html#P30">P30 带权并查集</a></div>
+<h4>核心题（9）</h4><ul><li><a href="https://leetcode.cn/problems/implement-trie-prefix-tree/" target="_blank" rel="noopener">208. 实现 Trie (前缀树)</a></li><li><a href="https://leetcode.cn/problems/word-search-ii/" target="_blank" rel="noopener">212. 单词搜索 II</a></li><li><a href="https://leetcode.cn/problems/word-break/" target="_blank" rel="noopener">139. 单词拆分</a></li><li><a href="https://leetcode.cn/problems/maximum-xor-of-two-numbers-in-an-array/" target="_blank" rel="noopener">421. 数组中两个数的最大异或值</a></li><li><a href="https://leetcode.cn/problems/redundant-connection/" target="_blank" rel="noopener">684. 冗余连接</a></li><li><a href="https://leetcode.cn/problems/accounts-merge/" target="_blank" rel="noopener">721. 账户合并</a></li><li><a href="https://leetcode.cn/problems/most-stones-removed-with-same-row-or-column/" target="_blank" rel="noopener">947. 移除最多的同行或同列石头</a></li><li><a href="https://leetcode.cn/problems/maximum-segment-sum-after-removals/" target="_blank" rel="noopener">2382. 删除操作后的最大子段和</a></li><li><a href="https://leetcode.cn/problems/evaluate-division/" target="_blank" rel="noopener">399. 除法求值</a></li></ul>
+<p class="small">对应卫星题约 91 道，建议每天挑做 3–6 道。</p></div>
+<div class="day"><span class="dn">DAY 5</span><h3>树状数组、逆序对与线段树</h3><p class="small">动态区间查询：树状数组适合前缀可减的信息，线段树适合任意可合并信息，并支持线段树二分。</p>
+<div><a class="badge" href="templates.html#P31">P31 树状数组：单点改、前缀查、值域计数</a> <a class="badge" href="templates.html#P32">P32 逆序对</a> <a class="badge" href="templates.html#P33">P33 线段树：单点修改、线段树二分与分治合并</a></div>
+<h4>核心题（4）</h4><ul><li><a href="https://leetcode.cn/problems/range-sum-query-mutable/" target="_blank" rel="noopener">307. 区域和检索 - 数组可修改</a></li><li><a href="https://leetcode.cn/problems/distribute-elements-into-two-arrays-ii/" target="_blank" rel="noopener">3072. 将元素分配到两个数组中 II</a></li><li><a href="https://leetcode.cn/problems/count-of-smaller-numbers-after-self/" target="_blank" rel="noopener">315. 计算右侧小于当前元素的个数</a></li><li><a href="https://leetcode.cn/problems/fruits-into-baskets-iii/" target="_blank" rel="noopener">3479. 水果成篮 III</a></li></ul>
+<p class="small">对应卫星题约 50 道，建议每天挑做 3–6 道。</p></div>
+<div class="day"><span class="dn">DAY 6</span><h3>懒标记、ST 表、根号与离线算法</h3><p class="small">区间更新用懒标记；静态 RMQ 用 ST 表；大数据量下用根号分治；询问可重排时用离线。</p>
+<div><a class="badge" href="templates.html#P34">P34 懒标记线段树与扫描线</a> <a class="badge" href="templates.html#P35">P35 动态开点、可持久化线段树与 ST 表</a> <a class="badge" href="templates.html#P36">P36 根号算法：分块、莫队、根号分解</a> <a class="badge" href="templates.html#P37">P37 离线算法</a> <a class="badge" href="templates.html#P38">P38 平衡树、左偏树与分治数对</a></div>
+<h4>核心题（4）</h4><ul><li><a href="https://leetcode.cn/problems/handling-sum-queries-after-update/" target="_blank" rel="noopener">2569. 更新数组后处理求和查询</a></li><li><a href="https://leetcode.cn/problems/my-calendar-i/" target="_blank" rel="noopener">729. 我的日程安排表 I</a></li><li><a href="https://leetcode.cn/problems/number-of-pairs-after-increment/" target="_blank" rel="noopener">3943. 递增后的数对数量</a></li><li><a href="https://leetcode.cn/problems/checking-existence-of-edge-length-limited-paths/" target="_blank" rel="noopener">1697. 检查边长度限制的路径是否存在</a></li></ul>
+<p class="small">对应卫星题约 35 道，建议每天挑做 3–6 道。</p></div>
+<div class="day"><span class="dn">DAY 7</span><h3>数据结构设计、模拟强化与综合复盘</h3><p class="small">补齐 LRU/LFU 等设计题和模拟题；回顾总表，随机抽取卫星题限时练习，检验“看到 pattern 就套模板”。</p>
+<div><a class="badge" href="templates.html#P39">P39 数据结构设计（哈希 + 链表 / 桶）</a> <a class="badge" href="templates.html#P40">P40 模拟与实现强化</a></div>
+<h4>核心题（1）</h4><ul><li><a href="https://leetcode.cn/problems/lru-cache/" target="_blank" rel="noopener">146. LRU 缓存</a></li></ul>
+<p class="small">对应卫星题约 17 道，建议每天挑做 3–6 道。</p></div>
+</div></section>
+<footer>本站由单页指南拆分而来：样式内嵌，动画为 animations/ 下的自包含页面。页面之间通过左侧（窄屏为顶部）导航互相链接。链接仅用于跳转到 leetcode.cn 原题。</footer>
+</main></div>
+
+</body></html>

@@ -1,0 +1,94 @@
+{
+  "group": "B",
+  "note": "步骤数包含开头的初始状态和结尾的结束状态；一个文件含多个演示时，steps 为各演示步骤数之和，demos 列出每个演示。自动播放间隔 1000 毫秒。",
+  "animations": [
+    {
+      "file": "/workspace/leetcode-guide/animations/04_diff.html",
+      "template": "04_diff",
+      "template_name": "一维差分",
+      "patterns": [
+        "P10"
+      ],
+      "example": "演示 A（取自模板 main）：n = 5，add(1, 3, 2)、add(2, 4, 3)、add(0, 2, -2)，restore() 得 [-2, 0, 3, 5, 3]；演示 B 扫描线（取自模板 main）：闭区间 {1,3},{2,5},{4,6}，maxOverlap = 2",
+      "steps": 23,
+      "demos": [
+        {
+          "name": "演示 A：差分数组 + 前缀和还原",
+          "example": "n = 5，add(1, 3, 2)、add(2, 4, 3)、add(0, 2, -2)，restore() = [-2, 0, 3, 5, 3]",
+          "steps": 11
+        },
+        {
+          "name": "演示 B：扫描线 / 事件写法",
+          "example": "闭区间 {1,3},{2,5},{4,6}，maxOverlap = 2",
+          "steps": 12
+        }
+      ]
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/05_diff2d.html",
+      "template": "05_diff2d",
+      "template_name": "二维差分",
+      "patterns": [
+        "P11"
+      ],
+      "example": "取自模板 main：3 × 3 矩阵，add(1, 1, 2, 2, 1)、add(0, 0, 1, 1, 1)，restore() 得 [[1, 1, 0], [1, 2, 1], [0, 1, 1]]",
+      "steps": 20
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/06_stack.html",
+      "template": "06_stack",
+      "template_name": "栈（栈模拟 / 邻项消除 / 括号匹配）",
+      "patterns": [
+        "P12",
+        "P13",
+        "P14"
+      ],
+      "example": "A 邻项消除 \"abbaca\" → \"ca\"；B 带计数邻项消除 \"deeedbbcccbdaa\", k = 3 → \"aa\"；C 有效的括号 \"([{}])\" → true；D 最长有效括号 \")()())\" → 4",
+      "steps": 40,
+      "demos": [
+        {
+          "name": "A 邻项消除（1047 型）",
+          "example": "removeAdjacentDuplicates(\"abbaca\") = \"ca\"（取自模板 main）",
+          "steps": 8
+        },
+        {
+          "name": "B 带计数的邻项消除（1209 型，仅 C++ 模板）",
+          "example": "removeKDuplicates(\"deeedbbcccbdaa\", 3) = \"aa\"（取自模板 main）",
+          "steps": 16
+        },
+        {
+          "name": "C 有效的括号（20）",
+          "example": "isValidParentheses(\"([{}])\") = true（模板 main 用 \"()[]{}\"，此处换成带嵌套的例子）",
+          "steps": 8
+        },
+        {
+          "name": "D 最长有效括号（32）",
+          "example": "longestValidParentheses(\")()())\") = 4（取自模板 main）",
+          "steps": 8
+        }
+      ]
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/07_expr.html",
+      "template": "07_expr",
+      "template_name": "表达式求值栈",
+      "patterns": [
+        "P15"
+      ],
+      "example": "A 基本计算器 II：calculateII(\" 3+5 / 2 \") = 5；B 基本计算器 I：calculateI(\"(1+(4+5+2)-3)+(6+8)\") = 23（均取自模板 main）",
+      "steps": 32,
+      "demos": [
+        {
+          "name": "A 基本计算器 II（227，无括号）",
+          "example": "calculateII(\" 3+5 / 2 \") = 5",
+          "steps": 11
+        },
+        {
+          "name": "B 基本计算器 I（224，含括号）",
+          "example": "calculateI(\"(1+(4+5+2)-3)+(6+8)\") = 23",
+          "steps": 21
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画：后继并查集（模板 22_next_uf）</title>
+<style>
+
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--ok:#2e7d4f;--bad:#b3261e;--hi:#f6c453}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 28px}
+header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:12px}
+header.hd h1{font-size:21px;margin:0;font-weight:800}
+header.hd .tag{font-size:12px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:#4b5364}
+header.hd p{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:5px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent2)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.bar{flex-basis:100%;height:5px;background:var(--chip);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent2);transition:width .3s}
+.desc{border-left:4px solid var(--accent);background:#fff7ea;border-radius:0 10px 10px 0;padding:9px 14px;margin:10px 0;min-height:3.2em}
+.desc b{color:var(--accent)}
+.desc code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.stage{grid-template-columns:1fr}}
+h3.st{font-size:14px;margin:0 0 8px;color:#333b4c}
+.code{background:var(--code-bg);color:var(--code-ink);border-radius:12px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12.5px;line-height:1.65;padding:8px 0}
+.code .ln{display:flex;white-space:pre;padding:0 10px 0 0;width:max-content;min-width:100%}
+.code .ln .no{flex:0 0 34px;text-align:right;padding-right:10px;color:#6b7488;user-select:none}
+.code .ln.on{background:rgba(246,196,83,.22);box-shadow:inset 3px 0 0 var(--hi)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #cfc8b8}
+.log{margin:0;padding-left:0;list-style:none;font-size:13px;max-height:190px;overflow:auto}
+.log li{padding:2px 0;border-bottom:1px dashed var(--line)}
+.log li.cur{font-weight:700;color:var(--accent)}
+.cells{display:flex;flex-wrap:wrap;gap:6px}
+.cell{position:relative;width:52px;text-align:center}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc8b8;border-radius:9px;background:#fff;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;transition:background .3s,border-color .3s,transform .3s}
+.cell .ix{font-size:11px;color:var(--muted);margin-top:2px}
+.cell .mk{font-size:11px;min-height:16px;color:var(--accent2);font-weight:700}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0}
+.kv b{font-variant-numeric:tabular-nums}
+.ret{display:inline-block;border-radius:6px;padding:0 8px;font-weight:700}
+.ret.ok{background:#e3f3e8;color:var(--ok)}
+.ret.bad{background:#fbe5e3;color:var(--bad)}
+footer.ft{font-size:12px;color:var(--muted);margin-top:10px}
+
+.fa-wrap{overflow-x:auto;padding-bottom:4px}
+svg.fa{display:block;width:100%;max-width:900px;height:auto;margin:0 auto}
+.fa .bx{fill:#fff;stroke:#cfc8b8;stroke-width:2}
+.fa .bx.del{fill:#ece9e2;stroke:#b9b2a2;stroke-dasharray:4 3}
+.fa .bx.sent{fill:#f1ede4}
+.fa .bx.cur{stroke:var(--accent);stroke-width:3.5}
+.fa .bx.vis{fill:#e3f3e8;stroke:var(--ok)}
+.fa .bx.found{fill:#fde9c8;stroke:var(--accent)}
+.fa .val{font-size:17px;font-weight:700;text-anchor:middle;fill:#1d2330}
+.fa .bx.del + .val, .fa text.delv{fill:#8d8676}
+.fa .ix{font-size:11px;text-anchor:middle;fill:#5d6575}
+.fa .fl{font-size:11px;text-anchor:middle;fill:#1f5f7a;font-weight:700}
+.fa .self{stroke:#9aa3b2;stroke-width:1.6;fill:none}
+.fa .to{stroke:#1f5f7a;stroke-width:2;fill:none}
+.fa .to.new{stroke:#b4502a;stroke-width:3}
+.fa .path{stroke:#d99a3d;stroke-width:3.5;fill:none;stroke-dasharray:6 4}
+.fa .lbl{font-size:11px;fill:#5d6575}
+.fa marker path, .fa .ah{fill:#1f5f7a}
+.visited{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px}
+.visited .it{min-width:34px;height:30px;line-height:27px;text-align:center;border:2px solid var(--ok);border-radius:7px;background:#e3f3e8;font-weight:700;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd">
+  <h1>后继并查集：跳过已删除的位置</h1>
+  <span class="tag">模板 22_next_uf</span><span class="tag">模式 P29 后继并查集（跳过已处理位置）</span>
+  <p>对应模板自带的测试：NextUF(10)，依次 erase(3)、erase(4)、erase(6)，然后 find(3)、find(6)、find(2)；再从 find(2) 开始遍历 [2, 9] 中仍可用的位置，每访问一个就 erase 它，并跳到 find(x + 1)。fa[x] 表示“≥ x 的下一个仍可用的位置”，位置 10 是哨兵。</p>
+</header>
+
+<div class="panel controls">
+  <button id="btn-play" class="primary" type="button">▶ 播放</button>
+  <button id="btn-pause" type="button">⏸ 暂停</button>
+  <button id="btn-prev" type="button">⏮ 上一步</button>
+  <button id="btn-next" type="button">下一步 ⏭</button>
+  <button id="btn-reset" type="button">↺ 重置</button>
+  <span class="stepno" id="stepno"></span>
+  <div class="bar"><i id="barfill"></i></div>
+</div>
+<div class="desc" id="desc"></div>
+
+<div class="panel">
+    <h3 class="st">位置 0..10 与 fa 指针（上方格子是位置 x，下方小字是 fa[x]）</h3>
+    <div class="fa-wrap"><svg class="fa" id="fa" viewBox="0 0 660 190" role="img" aria-label="后继并查集指针图"></svg></div>
+    <div class="kv" id="avail"></div>
+    <div class="visited" id="vis"></div>
+    <div class="legend">
+      <span><i style="background:#fff"></i>仍可用的位置（find(x) = x）</span>
+      <span><i style="background:#ece9e2;border-style:dashed"></i>已删除的位置</span>
+      <span><i style="background:#e3f3e8;border-color:#2e7d4f"></i>遍历时已访问并删除</span>
+      <span><i style="background:#fde9c8;border-color:#b4502a"></i>find 找到的可用位置</span>
+      <span>蓝色箭头：fa[x] 指向别处；橙色虚线：本次 find 的跳转路径</span>
+    </div>
+  </div>
+  <div class="stage">
+  <div class="code" id="code"></div>
+    <div class="panel" style="margin-top:10px"><h3 class="st">步骤记录</h3><ol class="log" id="log"></ol></div>
+  </div>
+</div>
+<footer class="ft">步骤与 templates/22_next_uf.cpp 中 NextUF 的 find（带路径压缩）、erase 及 main 中的操作序列一致（纯 C 版 22_next_uf.c 逻辑相同）。</footer>
+</div>
+<script>
+var CODE_START = 5;
+var CODE = [
+"struct NextUF {",
+"    vector<int> fa;                           // 0..n，n 作为哨兵",
+"    explicit NextUF(int n) : fa(n + 1) { iota(fa.begin(), fa.end(), 0); }",
+"    int find(int x) { return fa[x] == x ? x : fa[x] = find(fa[x]); }",
+"    void erase(int x) { fa[x] = find(x + 1); } // 删除 x 后，x 指向下一个可用位置",
+"};",
+"",
+"int main() {",
+"    NextUF u(10);",
+"    u.erase(3); u.erase(4); u.erase(6);",
+"    assert(u.find(3) == 5 && u.find(6) == 7 && u.find(2) == 2);",
+"    // 遍历 [2, 9] 中仍可用的位置，每个位置只会被访问一次",
+"    vector<int> vis;",
+"    for (int x = u.find(2); x <= 9; x = u.find(x + 1)) { vis.push_back(x); u.erase(x); }",
+"    assert((vis == vector<int>{2, 5, 7, 8, 9}));"
+];
+
+// ===== 后继并查集模拟：逐步复现 templates/22_next_uf.cpp 的 NextUF =====
+var STEPS = (function(){
+  var n = 10, fa = [], steps = [];
+  var deleted = new Set(), visited = [];
+  for (var i = 0; i <= n; i++) fa.push(i);
+  function snap(o){ steps.push(Object.assign({fa: fa.slice(), deleted: Array.from(deleted), visited: visited.slice(), path: [], cur: [], newEdge: -1, found: -1, phase: ''}, o)); }
+  snap({lines:[7, 13], desc:'构造 <code>NextUF u(10)</code>：fa 有 n + 1 = 11 个位置（0..10），初始化 fa[i] = i。位置 10 是哨兵，表示“后面没有可用位置了”。', brief:'初始化 fa[i] = i，哨兵 10'});
+
+  // find：与代码一致，递归并在返回时做路径压缩；把递归过程拆成可视化步骤
+  function find(x, callerDesc){
+    var path = [x];
+    snap({lines:[8], path: path.slice(), cur:[x], desc: callerDesc + '调用 <code>find(' + x + ')</code>：从位置 ' + x + ' 出发。', brief:'find(' + x + ')：从 ' + x + ' 出发'});
+    var y = x;
+    while (fa[y] !== y) {
+      var nx = fa[y];
+      path.push(nx);
+      snap({lines:[8], path: path.slice(), cur:[y, nx], desc:'fa[' + y + '] = ' + nx + ' ≠ ' + y + '，位置 ' + y + ' 已被删除，沿指针跳到 fa[' + y + '] = ' + nx + '，继续 <code>find(' + nx + ')</code>。', brief:'fa[' + y + '] = ' + nx + '，跳到 ' + nx});
+      y = nx;
+    }
+    var root = y;
+    if (path.length === 1) {
+      snap({lines:[8], path:[x], cur:[x], found:x, desc:'fa[' + x + '] = ' + x + '，位置 ' + x + ' 本身可用，<code>find(' + x + ')</code> 返回 <b>' + x + '</b>。', brief:'fa[' + x + '] = ' + x + '，返回 ' + x});
+    } else {
+      snap({lines:[8], path: path.slice(), cur:[root], found: root, desc:'fa[' + root + '] = ' + root + '，到达可用位置 ' + root + '，递归返回 ' + root + '。', brief:'到达 ' + root + '，开始返回'});
+      for (var k = path.length - 2; k >= 0; k--) {
+        var p = path[k], old = fa[p];
+        fa[p] = root;
+        snap({lines:[8], path: path.slice(), cur:[p], newEdge: p, found: root, desc:'路径压缩：返回时执行 <code>fa[' + p + '] = find(fa[' + p + '])</code>，fa[' + p + '] 由 ' + old + ' 改为 ' + root + '，以后从 ' + p + ' 出发一步就能跳到 ' + root + '。' + (k === 0 ? '<code>find(' + x + ')</code> 返回 <b>' + root + '</b>。' : ''), brief:'路径压缩：fa[' + p + '] = ' + root + (k === 0 ? '，返回 ' + root : '')});
+      }
+    }
+    return root;
+  }
+  function erase(x, line, prefix){
+    snap({lines:[line, 9], cur:[x], desc: prefix + '<code>erase(' + x + ')</code>：删除位置 ' + x + '，需要令 fa[' + x + '] = find(' + (x + 1) + ')，先找 ' + (x + 1) + ' 之后（含）的下一个可用位置。', brief: prefix + 'erase(' + x + ')'});
+    deleted.add(x);
+    var r = find(x + 1, '');
+    var old = fa[x];
+    fa[x] = r;
+    snap({lines:[9], cur:[x, r], newEdge: x, found: r, desc:'<code>erase(' + x + ')</code> 完成：fa[' + x + '] = ' + r + '。此后从 ' + x + ' 出发会直接跳向 ' + r + '。', brief:'fa[' + x + '] = ' + r});
+  }
+  erase(3, 14, '');
+  erase(4, 14, '');
+  erase(6, 14, '');
+  var f3 = find(3, '');
+  var f6 = find(6, '');
+  var f2 = find(2, '');
+  snap({lines:[15], desc:'三次查询结果：find(3) = ' + f3 + '，find(6) = ' + f6 + '，find(2) = ' + f2 + '，与断言一致。', brief:'find(3)=5，find(6)=7，find(2)=2'});
+
+  // 遍历
+  snap({lines:[17, 18], desc:'开始遍历 [2, 9] 中仍可用的位置：循环从 <code>x = find(2)</code> 开始。', brief:'遍历开始：x = find(2)'});
+  var x = find(2, '循环初始化：');
+  var guard = 0;
+  while (x <= 9 && guard++ < 50) {
+    visited.push(x);
+    snap({lines:[18], cur:[x], found:x, desc:'x = ' + x + ' ≤ 9，访问位置 ' + x + '，加入 vis，此时 vis = [' + visited.join(', ') + ']。接着执行 <code>erase(x)</code>。', brief:'访问 ' + x + '，vis = [' + visited.join(', ') + ']'});
+    erase(x, 18, '');
+    var from = x;
+    x = find(x + 1, '循环更新 <code>x = find(x + 1)</code>，即 ');
+    snap({lines:[18], cur:[x], found: x <= 9 ? x : -1, desc:'得到下一个 x = find(' + (from + 1) + ') = ' + x + (x <= 9 ? '，' + x + ' ≤ 9，继续循环。' : '，' + x + ' > 9（到达哨兵），循环结束。'), brief:'x = find(' + (from + 1) + ') = ' + x + (x <= 9 ? '' : ' > 9，结束')});
+  }
+  snap({lines:[19], desc:'遍历结束，vis = [' + visited.join(', ') + ']，与断言 <code>{2, 5, 7, 8, 9}</code> 一致。已删除的位置都被跳过，每个位置至多被跳过一次。', brief:'结束：vis = [2, 5, 7, 8, 9]'});
+  return steps;
+})();
+
+function render(s){
+  var svg = document.getElementById('fa');
+  var N = 11, W = 52, X0 = 30, Y = 62, H = 42;
+  var cx = function(i){ return X0 + i * 56 + W / 2; };
+  var out = '<defs><marker id="ah1" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f5f7a"/></marker><marker id="ah2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b4502a"/></marker></defs>';
+  out += '<text class="lbl" x="4" y="' + (Y - 22) + '">位置 x</text><text class="lbl" x="4" y="' + (Y + H + 62) + '"></text>';
+  // arrows
+  for (var i = 0; i < N; i++) {
+    var t = s.fa[i];
+    if (t === i) {
+      out += '<path class="self" d="M' + (cx(i) - 12) + ',' + (Y + H) + ' C' + (cx(i) - 16) + ',' + (Y + H + 22) + ' ' + (cx(i) + 16) + ',' + (Y + H + 22) + ' ' + (cx(i) + 12) + ',' + (Y + H + 2) + '"/>';
+    } else {
+      var x1 = cx(i), x2 = cx(t), dist = t - i;
+      var depth = Y + H + 18 + dist * 14;
+      var isNew = s.newEdge === i;
+      out += '<path class="to' + (isNew ? ' new' : '') + '" marker-end="url(#' + (isNew ? 'ah2' : 'ah1') + ')" d="M' + x1 + ',' + (Y + H) + ' C' + x1 + ',' + depth + ' ' + x2 + ',' + depth + ' ' + x2 + ',' + (Y + H + 3) + '"><animate attributeName="stroke-dashoffset" from="40" to="0" dur="0.6s"/></path>';
+    }
+  }
+  // path highlight above boxes
+  for (var k = 0; k + 1 < s.path.length; k++) {
+    var a = s.path[k], b = s.path[k + 1];
+    var xa = cx(a), xb = cx(b), top = Y - 8 - (b - a) * 6;
+    out += '<path class="path" d="M' + xa + ',' + (Y - 1) + ' C' + xa + ',' + top + ' ' + xb + ',' + top + ' ' + xb + ',' + (Y - 2) + '"/>';
+  }
+  for (var i = 0; i < N; i++) {
+    var cls = 'bx';
+    var isDel = s.deleted.indexOf(i) >= 0;
+    if (isDel) cls += ' del';
+    if (i === N - 1) cls += ' sent';
+    if (s.visited.indexOf(i) >= 0) cls += ' vis';
+    if (s.found === i) cls += ' found';
+    if (s.cur.indexOf(i) >= 0) cls += ' cur';
+    out += '<rect class="' + cls + '" x="' + (cx(i) - W / 2) + '" y="' + Y + '" width="' + W + '" height="' + H + '" rx="8"/>';
+    out += '<text class="val' + (isDel ? ' delv' : '') + '" x="' + cx(i) + '" y="' + (Y + 28) + '">' + i + '</text>';
+    out += '<text class="ix" x="' + cx(i) + '" y="' + (Y + H + 14) + '">fa=' + s.fa[i] + '</text>';
+    if (i === N - 1) out += '<text class="ix" x="' + cx(i) + '" y="' + (Y - 8) + '">哨兵</text>';
+  }
+  // 计算箭头最低点，动态调整 viewBox 高度，避免长跳转的弧线被裁掉
+  var maxDepth = Y + H + 40;
+  for (var i = 0; i < N; i++) if (s.fa[i] !== i) maxDepth = Math.max(maxDepth, Y + H + 18 + (s.fa[i] - i) * 14 + 8);
+  svg.setAttribute('viewBox', '0 0 660 ' + Math.ceil(maxDepth));
+  svg.innerHTML = out;
+  var avail = [];
+  for (var i = 0; i < N; i++) if (s.deleted.indexOf(i) < 0) avail.push(i);
+  document.getElementById('avail').innerHTML = '<span>仍可用（含哨兵）：<b>' + avail.join(', ') + '</b></span>';
+  var v = document.getElementById('vis');
+  v.innerHTML = '<span>遍历结果 vis：</span>' + (s.visited.length ? s.visited.map(function(x){ return '<span class="it">' + x + '</span>'; }).join('') : '<span style="color:var(--muted)">（尚未开始）</span>');
+}
+
+
+(function(){
+  var STEP_MS = 1000; // 自动播放每步 1.0 秒
+  var i = 0, timer = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var btns = {play:$('btn-play'), pause:$('btn-pause'), prev:$('btn-prev'), next:$('btn-next'), reset:$('btn-reset')};
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function show(){
+    var s = STEPS[i];
+    $('desc').innerHTML = '<b>第 ' + (i+1) + ' 步：</b>' + s.desc;
+    $('stepno').textContent = '步骤 ' + (i+1) + ' / ' + STEPS.length;
+    $('barfill').style.width = ((i+1)/STEPS.length*100) + '%';
+    document.querySelectorAll('.code .ln').forEach(function(el){ el.classList.toggle('on', s.lines.indexOf(+el.dataset.l) >= 0); });
+    render(s, i);
+    var ol = $('log'); ol.innerHTML = '';
+    for (var k = 0; k <= i; k++) { var li = document.createElement('li'); li.innerHTML = (k+1) + '. ' + STEPS[k].brief; if (k===i) li.className='cur'; ol.appendChild(li); }
+    var cur = ol.querySelector('.cur'); if (cur) ol.scrollTop = cur.offsetTop - ol.offsetTop - 60;
+    btns.prev.disabled = i === 0; btns.next.disabled = i === STEPS.length - 1;
+    btns.play.disabled = i === STEPS.length - 1 && !timer;
+    btns.pause.disabled = !timer;
+    document.body.dataset.step = i;
+  }
+  function play(){ if (i >= STEPS.length - 1) i = 0; stop(); timer = setInterval(function(){ if (i < STEPS.length - 1) { i++; show(); } if (i >= STEPS.length - 1) { stop(); show(); } }, STEP_MS); show(); }
+  function pause(){ stop(); show(); }
+  function next(){ stop(); if (i < STEPS.length - 1) i++; show(); }
+  function prev(){ stop(); if (i > 0) i--; show(); }
+  function reset(){ stop(); i = 0; show(); }
+  btns.play.onclick = play; btns.pause.onclick = pause; btns.next.onclick = next; btns.prev.onclick = prev; btns.reset.onclick = reset;
+  document.addEventListener('keydown', function(e){ if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === ' ') { e.preventDefault(); timer ? pause() : play(); } });
+  // 渲染代码并标注行号
+  var code = $('code'); CODE.forEach(function(t, k){ var d = document.createElement('div'); d.className = 'ln'; d.dataset.l = k + CODE_START; d.innerHTML = '<span class="no">' + (k + CODE_START) + '</span><span></span>'; d.lastChild.textContent = t; code.appendChild(d); });
+  window.__anim = { steps: STEPS, get index(){ return i; }, play: play, pause: pause, next: next, prev: prev, reset: reset, stepMs: STEP_MS };
+  show();
+})();
+
+</script>
+</body>
+</html>

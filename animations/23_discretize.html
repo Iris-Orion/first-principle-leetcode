@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画：离散化（模板 23_discretize）</title>
+<style>
+
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--ok:#2e7d4f;--bad:#b3261e;--hi:#f6c453}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 28px}
+header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:12px}
+header.hd h1{font-size:21px;margin:0;font-weight:800}
+header.hd .tag{font-size:12px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:#4b5364}
+header.hd p{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:5px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent2)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.bar{flex-basis:100%;height:5px;background:var(--chip);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent2);transition:width .3s}
+.desc{border-left:4px solid var(--accent);background:#fff7ea;border-radius:0 10px 10px 0;padding:9px 14px;margin:10px 0;min-height:3.2em}
+.desc b{color:var(--accent)}
+.desc code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.stage{grid-template-columns:1fr}}
+h3.st{font-size:14px;margin:0 0 8px;color:#333b4c}
+.code{background:var(--code-bg);color:var(--code-ink);border-radius:12px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12.5px;line-height:1.65;padding:8px 0}
+.code .ln{display:flex;white-space:pre;padding:0 10px 0 0;width:max-content;min-width:100%}
+.code .ln .no{flex:0 0 34px;text-align:right;padding-right:10px;color:#6b7488;user-select:none}
+.code .ln.on{background:rgba(246,196,83,.22);box-shadow:inset 3px 0 0 var(--hi)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #cfc8b8}
+.log{margin:0;padding-left:0;list-style:none;font-size:13px;max-height:190px;overflow:auto}
+.log li{padding:2px 0;border-bottom:1px dashed var(--line)}
+.log li.cur{font-weight:700;color:var(--accent)}
+.cells{display:flex;flex-wrap:wrap;gap:6px}
+.cell{position:relative;width:52px;text-align:center}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc8b8;border-radius:9px;background:#fff;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;transition:background .3s,border-color .3s,transform .3s}
+.cell .ix{font-size:11px;color:var(--muted);margin-top:2px}
+.cell .mk{font-size:11px;min-height:16px;color:var(--accent2);font-weight:700}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0}
+.kv b{font-variant-numeric:tabular-nums}
+.ret{display:inline-block;border-radius:6px;padding:0 8px;font-weight:700}
+.ret.ok{background:#e3f3e8;color:var(--ok)}
+.ret.bad{background:#fbe5e3;color:var(--bad)}
+footer.ft{font-size:12px;color:var(--muted);margin-top:10px}
+
+.rowlab{font-size:12.5px;color:var(--muted);margin:8px 0 3px}
+.cell{width:58px}
+.cell .box.dup{background:#fbe5e3;border-color:var(--bad);text-decoration:line-through;color:#8d4a45}
+.cell .box.keep{background:#e3f3e8;border-color:var(--ok)}
+.cell .box.scan{outline:3px solid var(--hi)}
+.cell .box.mid{background:#fde9c8;border-color:var(--accent)}
+.cell .box.out{background:#f3f1ec;border-style:dashed;color:#b3ac9c}
+.cell .box.lo, .cell .box.hi{}
+.cell .mk .lo{color:var(--accent2)}
+.cell .mk .hi{color:var(--accent)}
+.cell .mk .md{color:#8a5a00}
+.cell .rk{font-size:12px;font-weight:700;color:var(--accent);min-height:17px}
+.orig .cell .box{background:#fff}
+.orig .cell .box.mapped{background:#e8f1f5;border-color:var(--accent2)}
+.map{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.map th,.map td{border:1px solid var(--line);padding:3px 8px;text-align:center}
+.map th{background:var(--chip);font-weight:600}
+.map td.hit{background:#fde9c8;font-weight:700}
+.ptr{font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd">
+  <h1>离散化：排序、去重、二分求排名</h1>
+  <span class="tag">模板 23_discretize</span><span class="tag">模式 P31 树状数组 · P32 逆序对</span>
+  <p>对应模板自带的测试：原值 [100, -5, 100, 7, 42]。先排序，再去掉重复值，得到紧凑的有序表 vals；然后对每个原值用 lower_bound（二分）求 1 开始的排名：rank(x) = vals 中第一个 ≥ x 的下标 + 1。</p>
+</header>
+
+<div class="panel controls">
+  <button id="btn-play" class="primary" type="button">▶ 播放</button>
+  <button id="btn-pause" type="button">⏸ 暂停</button>
+  <button id="btn-prev" type="button">⏮ 上一步</button>
+  <button id="btn-next" type="button">下一步 ⏭</button>
+  <button id="btn-reset" type="button">↺ 重置</button>
+  <span class="stepno" id="stepno"></span>
+  <div class="bar"><i id="barfill"></i></div>
+</div>
+<div class="desc" id="desc"></div>
+
+<div class="stage">
+  <div class="panel">
+    <div class="rowlab">原始数组（离散化前）</div>
+    <div class="cells orig" id="orig"></div>
+    <div class="rowlab" id="worklab">工作数组 vals</div>
+    <div class="cells" id="work"></div>
+    <div class="ptr" id="ptr"></div>
+    <table class="map" id="map"></table>
+    <div class="legend">
+      <span><i style="background:#e3f3e8;border-color:#2e7d4f"></i>去重后保留</span>
+      <span><i style="background:#fbe5e3;border-color:#b3261e"></i>重复，丢弃</span>
+      <span><i style="background:#fde9c8;border-color:#b4502a"></i>二分的 mid</span>
+      <span><i style="background:#fff;outline:2px solid #f6c453"></i>去重扫描到的位置 i</span>
+    </div>
+  </div>
+  <div>
+    <div class="code" id="code"></div>
+    <div class="panel" style="margin-top:10px"><h3 class="st">步骤记录</h3><ol class="log" id="log"></ol></div>
+  </div>
+</div>
+<footer class="ft">排序去重对应 templates/23_discretize.cpp 的构造函数（纯 C 版 23_discretize.c 的 discretize_sort 写出了去重循环）；排名的二分过程按 23_discretize.c 中 discretize_rank 的 lower_bound 循环逐步展示，与 C++ 的 std::lower_bound 结果相同。</footer>
+</div>
+<script>
+var CODE_START = 1;
+var CODE = [
+"// C++  templates/23_discretize.cpp",
+"struct Discretizer {",
+"    vector<long long> vals;",
+"    explicit Discretizer(vector<long long> v) : vals(move(v)) {",
+"        sort(vals.begin(), vals.end());",
+"        vals.erase(unique(vals.begin(), vals.end()), vals.end());",
+"    }",
+"    int rank(long long x) const { return (int)(lower_bound(vals.begin(), vals.end(), x) - vals.begin()) + 1; }",
+"    int size() const { return (int)vals.size(); }",
+"};",
+"",
+"// 纯 C  templates/23_discretize.c",
+"int discretize_sort(long long *v, int n) {",
+"    qsort(v, n, sizeof(long long), cmp_ll);",
+"    int m = 0;",
+"    for (int i = 0; i < n; ++i) if (m == 0 || v[i] != v[m - 1]) v[m++] = v[i];",
+"    return m;",
+"}",
+"int discretize_rank(const long long *vals, int m, long long x) {",
+"    int lo = 0, hi = m;",
+"    while (lo < hi) { int mid = (lo + hi) / 2; if (vals[mid] < x) lo = mid + 1; else hi = mid; }",
+"    return lo + 1;",
+"}"
+];
+
+// ===== 离散化模拟：排序 + 按 23_discretize.c 的去重循环 + 按 discretize_rank 的二分 =====
+var STEPS = (function(){
+  var orig = [100, -5, 100, 7, 42];
+  var steps = [];
+  var work = orig.slice(), n = orig.length, m = null;
+  var kept = [], dropped = [], mapping = {};
+  function snap(o){ steps.push(Object.assign({orig: orig.slice(), work: work.slice(), m: m, kept: kept.slice(), dropped: dropped.slice(), scan: -1, lo: null, hi: null, mid: null, x: null, mapping: Object.assign({}, mapping), showRank: false, phase: ''}, o)); }
+  snap({lines:[4], desc:'输入原值 v = [' + orig.join(', ') + ']，共 ' + n + ' 个数，其中 100 出现了两次。', brief:'输入 [100, -5, 100, 7, 42]'});
+  work = work.slice().sort(function(a, b){ return a - b; });
+  snap({lines:[5, 14], phase:'sorted', desc:'排序：<code>sort(vals.begin(), vals.end())</code>（纯 C 用 <code>qsort</code>）按从小到大排列，得到 [' + work.join(', ') + ']。排序的具体比较过程由标准库完成，这里只展示排序结果。', brief:'排序 → [' + work.join(', ') + ']'});
+  m = 0;
+  snap({lines:[6, 15], desc:'去重开始：<code>m = 0</code>，m 表示已经保留的不同值个数。', brief:'去重：m = 0'});
+  for (var i = 0; i < n; i++) {
+    if (m === 0 || work[i] !== work[m - 1]) {
+      var why = m === 0 ? 'm == 0，第一个值直接保留' : 'v[' + i + '] = ' + work[i] + ' ≠ v[m - 1] = v[' + (m - 1) + '] = ' + work[m - 1] + '，是新值';
+      work[m] = work[i]; m++; kept.push(i);
+      snap({lines:[6, 16], scan:i, desc:'去重 i = ' + i + '：' + why + '，执行 <code>v[m++] = v[i]</code>，保留 ' + work[m - 1] + '，m 变为 ' + m + '。', brief:'i=' + i + '：保留 ' + work[m - 1] + '，m=' + m});
+    } else {
+      dropped.push(i);
+      snap({lines:[6, 16], scan:i, desc:'去重 i = ' + i + '：v[' + i + '] = ' + work[i] + ' 等于 v[m - 1] = ' + work[m - 1] + '，是重复值，跳过，m 不变（仍为 ' + m + '）。', brief:'i=' + i + '：重复值 ' + work[i] + '，跳过'});
+    }
+  }
+  var mm = m;
+  snap({lines:[17], showRank:true, desc:'返回 m = <b>' + mm + '</b>，去重后的 vals = [' + work.slice(0, mm).join(', ') + ']。它的下标 0..' + (mm - 1) + ' 加上 1 就是排名 1..' + mm + '。', brief:'m = ' + mm + '，vals = [' + work.slice(0, mm).join(', ') + ']'});
+  function rank(x){
+    var lo = 0, hi = mm;
+    snap({lines:[8, 20], x:x, lo:lo, hi:hi, showRank:true, desc:'求 <code>rank(' + x + ')</code>：二分查找第一个 ≥ ' + x + ' 的位置。初始 lo = 0，hi = m = ' + mm + '。', brief:'rank(' + x + ')：lo=0，hi=' + mm});
+    while (lo < hi) {
+      var mid = Math.floor((lo + hi) / 2);
+      var less = work[mid] < x;
+      snap({lines:[21], x:x, lo:lo, hi:hi, mid:mid, showRank:true, desc:'lo = ' + lo + ' < hi = ' + hi + '，mid = (lo + hi) / 2 = ' + mid + '，vals[' + mid + '] = ' + work[mid] + '。' + (less ? work[mid] + ' < ' + x + '，答案在右半边，lo = mid + 1 = ' + (mid + 1) + '。' : work[mid] + ' ≥ ' + x + '，mid 可能就是答案，hi = mid = ' + mid + '。'), brief:'mid=' + mid + '，vals[' + mid + ']=' + work[mid] + (less ? ' < ' + x + ' → lo=' + (mid + 1) : ' ≥ ' + x + ' → hi=' + mid)});
+      if (less) lo = mid + 1; else hi = mid;
+    }
+    mapping[x] = lo + 1;
+    snap({lines:[8, 22], x:x, lo:lo, hi:hi, showRank:true, desc:'lo == hi == ' + lo + '，循环结束，返回 lo + 1 = <b>' + (lo + 1) + '</b>。所以 ' + x + ' 的排名是 ' + (lo + 1) + '。', brief:'rank(' + x + ') = ' + (lo + 1)});
+    return lo + 1;
+  }
+  var rs = [-5, 7, 42, 100].map(rank);
+  snap({lines:[8], showRank:true, desc:'映射结果：原数组 [' + orig.join(', ') + '] 离散化后为 [' + orig.map(function(v){ return mapping[v]; }).join(', ') + ']。排名保持了原值的大小顺序，相同的值得到相同的排名，可以直接作为树状数组等结构的下标。', brief:'映射：[' + orig.map(function(v){ return mapping[v]; }).join(', ') + ']'});
+  return steps;
+})();
+
+function render(s){
+  var o = document.getElementById('orig'); o.innerHTML = '';
+  s.orig.forEach(function(v, i){
+    var mapped = s.mapping[v] !== undefined;
+    o.innerHTML += '<div class="cell"><div class="box' + (mapped ? ' mapped' : '') + '">' + v + '</div><div class="ix">下标 ' + i + '</div><div class="rk">' + (mapped ? '→ 排名 ' + s.mapping[v] : '') + '</div></div>';
+  });
+  var w = document.getElementById('work'); w.innerHTML = '';
+  var dedupDone = s.m !== null && s.kept.length + s.dropped.length === s.work.length && s.phase !== 'sorted';
+  document.getElementById('worklab').textContent = s.phase === 'sorted' ? '排序后的 vals' : (s.m === null ? '工作数组 vals（尚未排序）' : '工作数组 vals（前 m 个是去重结果）');
+  s.work.forEach(function(v, i){
+    var cls = 'box';
+    if (s.m !== null && s.phase !== 'sorted') {
+      if (s.kept.indexOf(i) >= 0) cls += ' keep';
+      if (s.dropped.indexOf(i) >= 0) cls += ' dup';
+    }
+    if (s.scan === i) cls += ' scan';
+    if (s.mid === i) cls += ' mid';
+    if (s.showRank && s.m !== null && i >= s.m) cls += ' out';
+    var mk = [];
+    if (s.lo === i) mk.push('<span class="lo">lo</span>');
+    if (s.hi === i) mk.push('<span class="hi">hi</span>');
+    if (s.mid === i) mk.push('<span class="md">mid</span>');
+    var rk = (s.showRank && s.m !== null && i < s.m) ? '排名 ' + (i + 1) : '';
+    var shown = (s.showRank && s.m !== null && i >= s.m) ? '—' : v;
+    w.innerHTML += '<div class="cell"><div class="mk">' + mk.join(' ') + '</div><div class="' + cls + '">' + shown + '</div><div class="ix">下标 ' + i + '</div><div class="rk">' + rk + '</div></div>';
+  });
+  if (s.hi === s.m && s.m !== null) { /* hi 可能等于 m，画在末尾 */ }
+  var ptr = document.getElementById('ptr');
+  var t = [];
+  if (s.m !== null) t.push('m = <b>' + s.m + '</b>');
+  if (s.x !== null) t.push('查询 x = <b>' + s.x + '</b>');
+  if (s.lo !== null) t.push('lo = <b>' + s.lo + '</b>，hi = <b>' + s.hi + '</b>' + (s.hi === s.m ? '（hi = m，位于末尾之后）' : ''));
+  ptr.innerHTML = t.join('　');
+  var mp = document.getElementById('map');
+  var keys = Object.keys(s.mapping).map(Number).sort(function(a, b){ return a - b; });
+  if (!keys.length) { mp.innerHTML = ''; mp.style.display = 'none'; }
+  else {
+    mp.style.display = '';
+    mp.innerHTML = '<tr><th>原值 x</th>' + keys.map(function(k){ return '<td>' + k + '</td>'; }).join('') + '</tr><tr><th>排名 rank(x)</th>' + keys.map(function(k){ return '<td class="' + (s.x === k ? 'hit' : '') + '">' + s.mapping[k] + '</td>'; }).join('') + '</tr>';
+  }
+}
+
+
+(function(){
+  var STEP_MS = 1000; // 自动播放每步 1.0 秒
+  var i = 0, timer = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var btns = {play:$('btn-play'), pause:$('btn-pause'), prev:$('btn-prev'), next:$('btn-next'), reset:$('btn-reset')};
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function show(){
+    var s = STEPS[i];
+    $('desc').innerHTML = '<b>第 ' + (i+1) + ' 步：</b>' + s.desc;
+    $('stepno').textContent = '步骤 ' + (i+1) + ' / ' + STEPS.length;
+    $('barfill').style.width = ((i+1)/STEPS.length*100) + '%';
+    document.querySelectorAll('.code .ln').forEach(function(el){ el.classList.toggle('on', s.lines.indexOf(+el.dataset.l) >= 0); });
+    render(s, i);
+    var ol = $('log'); ol.innerHTML = '';
+    for (var k = 0; k <= i; k++) { var li = document.createElement('li'); li.innerHTML = (k+1) + '. ' + STEPS[k].brief; if (k===i) li.className='cur'; ol.appendChild(li); }
+    var cur = ol.querySelector('.cur'); if (cur) ol.scrollTop = cur.offsetTop - ol.offsetTop - 60;
+    btns.prev.disabled = i === 0; btns.next.disabled = i === STEPS.length - 1;
+    btns.play.disabled = i === STEPS.length - 1 && !timer;
+    btns.pause.disabled = !timer;
+    document.body.dataset.step = i;
+  }
+  function play(){ if (i >= STEPS.length - 1) i = 0; stop(); timer = setInterval(function(){ if (i < STEPS.length - 1) { i++; show(); } if (i >= STEPS.length - 1) { stop(); show(); } }, STEP_MS); show(); }
+  function pause(){ stop(); show(); }
+  function next(){ stop(); if (i < STEPS.length - 1) i++; show(); }
+  function prev(){ stop(); if (i > 0) i--; show(); }
+  function reset(){ stop(); i = 0; show(); }
+  btns.play.onclick = play; btns.pause.onclick = pause; btns.next.onclick = next; btns.prev.onclick = prev; btns.reset.onclick = reset;
+  document.addEventListener('keydown', function(e){ if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === ' ') { e.preventDefault(); timer ? pause() : play(); } });
+  // 渲染代码并标注行号
+  var code = $('code'); CODE.forEach(function(t, k){ var d = document.createElement('div'); d.className = 'ln'; d.dataset.l = k + CODE_START; d.innerHTML = '<span class="no">' + (k + CODE_START) + '</span><span></span>'; d.lastChild.textContent = t; code.appendChild(d); });
+  window.__anim = { steps: STEPS, get index(){ return i; }, play: play, pause: pause, next: next, prev: prev, reset: reset, stepMs: STEP_MS };
+  show();
+})();
+
+</script>
+</body>
+</html>

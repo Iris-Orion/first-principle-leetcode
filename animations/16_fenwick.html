@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>树状数组（Fenwick）动画演示</title>
+<style>
+:root{--bd:#d9dee7;--ink:#1f2937;--mut:#6b7280;--cur:#f59e0b;--curbg:#fef3c7;--acc:#16a34a;--accbg:#dcfce7;--chg:#2563eb;--chgbg:#dbeafe;--rng:#ede9fe;--bad:#9ca3af}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff;line-height:1.55}
+.wrap{max-width:920px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.sub code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
+.phases{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.phases span{font-size:12px;padding:2px 10px;border-radius:999px;background:#f3f4f6;color:var(--mut);border:1px solid transparent}
+.phases span.on{background:#111827;color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+button{font:inherit;font-size:14px;padding:6px 14px;border:1px solid var(--bd);border-radius:8px;background:#f9fafb;cursor:pointer}
+button:hover{background:#eef2ff}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+.speed{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-left:auto}
+.bar{height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:#2563eb;transition:width .25s}
+.explain{border:1px solid var(--bd);border-left:4px solid #2563eb;border-radius:8px;padding:10px 12px;margin-bottom:12px;background:#f8fafc}
+.explain .meta{font-size:12px;color:var(--mut);margin-bottom:2px}
+.explain .txt{font-size:15px}
+.explain .code{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:#374151;background:#fff;border:1px dashed var(--bd);border-radius:6px;padding:4px 8px;white-space:pre-wrap}
+.stage{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;padding:10px;background:#fff}
+svg{display:block;max-width:100%;height:auto;margin:0 auto}
+svg text{font-family:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:#374151;margin:10px 0 0}
+.legend b{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1.5px solid #9ca3af}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.note ul{margin:4px 0 0 18px;padding:0}
+@media (max-width:600px){body{padding:10px}.speed{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>树状数组（Fenwick Tree）动画演示</h1>
+  <p class="sub">对应模板 <code>16_fenwick</code>（.cpp / .c），模式 <b>P31 树状数组：单点改、前缀查、值域计数</b>（也用于 P32 逆序对）。下标 1..n；<code>lowbit(i) = i &amp; -i</code>，<code>t[i]</code> 负责区间 <code>[i - lowbit(i) + 1, i]</code>。</p>
+  <div class="phases" id="phases"></div>
+  <div class="controls">
+    <button id="btnPlay" class="primary">▶ 播放</button>
+    <button id="btnPause">⏸ 暂停</button>
+    <button id="btnPrev">⏮ 上一步</button>
+    <button id="btnNext">下一步 ⏭</button>
+    <button id="btnReset">↺ 重置</button>
+    <label class="speed">速度 <input type="range" id="speed" min="800" max="1200" step="50" value="1000"><span id="speedVal">1.0 秒/步</span></label>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="explain">
+    <div class="meta" id="stepMeta"></div>
+    <div class="txt" id="stepText"></div>
+    <div class="code" id="stepCode"></div>
+  </div>
+  <div class="stage"><svg id="svg" viewBox="0 0 880 480" role="img" aria-label="树状数组动画"></svg></div>
+  <div class="legend">
+    <span><b style="background:#fef3c7;border-color:#f59e0b"></b>当前访问的 t[i]</span>
+    <span><b style="background:#dbeafe;border-color:#2563eb"></b>本步被修改的 t[i]</span>
+    <span><b style="background:#dcfce7;border-color:#16a34a"></b>本次操作已累加 / 已走过的节点</span>
+    <span><b style="background:#ede9fe;border-color:#8b5cf6"></b>t[i] 负责的区间范围</span>
+  </div>
+  <p class="note">演示顺序：
+    <ul>
+      <li>用模板 main 中的数据 a = [1, 3, 5, 7, 9, 11]（n = 6）逐个 <code>add</code> 建树；</li>
+      <li><code>range(1, 3)</code>、<code>range(2, 6)</code>：按 <code>pre(r) - pre(l - 1)</code> 计算，前缀和沿 <code>i &amp;= i - 1</code> 向左跳；</li>
+      <li><code>add(3, -5)</code> 后查询 <code>range(1, 6)</code>；</li>
+      <li>值域树状数组 <code>KthFenwick</code>（n = 5，计数 1→1、3→2、5→1）上用倍增查找 <code>kth(3)</code>。</li>
+    </ul>
+  </p>
+</div>
+<script>
+(function(){
+"use strict";
+var SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text){ var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+function clone(x){ return JSON.parse(JSON.stringify(x)); }
+function lowbit(i){ return i & -i; }
+
+/* ================= 步骤生成：逐行对应模板 ================= */
+var steps = [];
+function runFenwick(){
+  var n = 6, a = [0,1,3,5,7,9,11], orig = [0,1,3,5,7,9,11];
+  var t = new Array(n+1).fill(0);
+  var P1 = "一、建树：逐个 add(i, a[i])";
+  function snap(o){
+    var s = { kind:"fw", n:n, a:a.slice(), orig:orig.slice(), t:t.slice(), tname:"t", phase:o.phase, title:o.title, text:o.text, code:o.code||"",
+      cur:o.cur||0, changed:o.changed||0, acc:(o.acc||[]).slice(), jump:o.jump||null, info:o.info||[], hia:(o.hia||[]).slice(), result:o.result };
+    steps.push(s);
+  }
+  function add(i0, v, why){
+    var i = i0, visited = [];
+    snap({phase:P1, title:"开始 add(" + i0 + ", " + v + ")", text: why + "调用 add(" + i0 + ", " + v + ")：从 i = " + i0 + " 出发，沿 i += lowbit(i) 向右跳，把所有“包含下标 " + i0 + "”的 t[i] 都加上 " + v + "。", code:"void add(int i, long long v) { for (; i <= n; i += i & -i) t[i] += v; }", info:[["操作","add(" + i0 + ", " + v + ")"],["i", i0]]});
+    for (; i <= n; ) {
+      var before = t[i]; t[i] += v; visited.push(i);
+      var lb = lowbit(i), nx = i + lb;
+      snap({phase:P1, title:"add(" + i0 + ", " + v + ")：更新 t[" + i + "]", text:"i = " + i + "：" + "t[" + i + "] 负责区间 [" + (i - lb + 1) + ", " + i + "]（长度 lowbit(" + i + ") = " + lb + "），它包含下标 " + i0 + "，所以 t[" + i + "] = " + before + " + " + (v < 0 ? "(" + v + ")" : v) + " = " + t[i] + "。",
+        code:"t[i] += v;", cur:i, changed:i, acc:visited.slice(0,-1), info:[["i", i],["lowbit(i)", lb],["t[i] 区间","[" + (i-lb+1) + ", " + i + "]"]]});
+      if (nx <= n) {
+        snap({phase:P1, title:"add(" + i0 + ", " + v + ")：i += lowbit(i)", text:"i = i + lowbit(i) = " + i + " + " + lb + " = " + nx + "，跳到下一个包含下标 " + i0 + " 的节点 t[" + nx + "]。", code:"i += i & -i;", cur:nx, acc:visited.slice(), jump:{from:i,to:nx,label:"+" + lb}, info:[["i", i + " → " + nx]]});
+      } else {
+        snap({phase:P1, title:"add(" + i0 + ", " + v + ")：结束", text:"i = i + lowbit(i) = " + i + " + " + lb + " = " + nx + " > n = " + n + "，循环结束。本次 add 更新了 " + visited.map(function(x){return "t["+x+"]";}).join("、") + "。", code:"for (; i <= n; i += i & -i)", acc:visited.slice(), jump:{from:i,to:nx,label:"+" + lb, out:true}, info:[["i", nx + " > n"]]});
+      }
+      i = nx;
+    }
+  }
+  snap({phase:P1, title:"初始状态", text:"数组 a = [1, 3, 5, 7, 9, 11]，下标 1..6。Fenwick f(6) 把 t[1..6] 全部初始化为 0。上方是 t[i] 负责的区间示意：t[i] 存储 a[i - lowbit(i) + 1 .. i] 的和。", code:"explicit Fenwick(int n) : n(n), t(n + 1, 0) {}", info:[["n", n]]});
+  for (var k = 0; k < 6; k++) add(k+1, a[k+1], "建树第 " + (k+1) + " 步：");
+  snap({phase:P1, title:"建树完成", text:"建树完成。此时 t = [" + t.slice(1).join(", ") + "]。例如 t[4] = a[1]+a[2]+a[3]+a[4] = 16，t[6] = a[5]+a[6] = 20。", info:[]});
+
+  var P2 = "二、区间和查询 range(l, r) = pre(r) - pre(l - 1)";
+  function pre(i0, label){
+    var s = 0, i = i0, used = [];
+    if (i0 <= 0) {
+      snap({phase:P2, title:label + "：pre(0) = 0", text: label + "：pre(" + i0 + ") 中 i = " + i0 + " 不满足 i > 0，循环不执行，直接返回 0。", code:"long long pre(int i) const { long long s = 0; for (; i > 0; i &= i - 1) s += t[i]; return s; }", info:[[label, 0]]});
+      return 0;
+    }
+    snap({phase:P2, title:label + "：开始 pre(" + i0 + ")", text: label + "：计算前缀和 pre(" + i0 + ")，即 a[1.."+i0+"] 之和。s = 0，从 i = " + i0 + " 出发，每次累加 t[i] 后执行 i &= i - 1（去掉 i 的最低位 1），向左跳。", code:"long long pre(int i) const { long long s = 0; for (; i > 0; i &= i - 1) s += t[i]; return s; }", cur:i0, info:[["i", i0],["s", 0]]});
+    for (; i > 0; ) {
+      var lb = lowbit(i); s += t[i]; used.push(i);
+      snap({phase:P2, title:label + "：累加 t[" + i + "]", text:"i = " + i + "：t[" + i + "] = " + t[i] + " 正好是区间 [" + (i-lb+1) + ", " + i + "] 的和，s += " + t[i] + " → s = " + s + "。", code:"s += t[i];", cur:i, acc:used.slice(0,-1), hia:range(i-lb+1,i), info:[["i", i],["s", s]]});
+      var nx = i & (i - 1);
+      if (nx > 0) {
+        snap({phase:P2, title:label + "：i &= i - 1", text:"i = i & (i - 1) = " + i + " & " + (i-1) + " = " + nx + "，向左跳到下一段前缀。", code:"i &= i - 1;", cur:nx, acc:used.slice(), jump:{from:i,to:nx,label:"去掉 lowbit"}, info:[["i", i + " → " + nx],["s", s]]});
+      } else {
+        snap({phase:P2, title:label + "：pre(" + i0 + ") = " + s, text:"i = i & (i - 1) = " + i + " & " + (i-1) + " = 0，不再满足 i > 0，循环结束，返回 s = " + s + "。前缀 [" + 1 + ", " + i0 + "] 被拆成了 " + used.map(function(x){return "["+(x-lowbit(x)+1)+", "+x+"]";}).join(" + ") + "。", code:"return s;", acc:used.slice(), jump:{from:i,to:0,label:"→ 0"}, info:[[label, s]]});
+      }
+      i = nx;
+    }
+    return s;
+  }
+  function range(l, r){ var o=[]; for (var x=l;x<=r;x++) o.push(x); return o; }
+  function doRange(l, r){
+    snap({phase:P2, title:"查询 range(" + l + ", " + r + ")", text:"查询区间和 range(" + l + ", " + r + ")：先判断 l > r？" + (l>r?"是":"否") + "，所以返回 pre(" + r + ") - pre(" + (l-1) + ")。", code:"long long range(int l, int r) const { return l > r ? 0 : pre(r) - pre(l - 1); }", hia:range(l,r), info:[["查询区间","[" + l + ", " + r + "]"]]});
+    var A = pre(r, "pre(" + r + ")");
+    var B = pre(l-1, "pre(" + (l-1) + ")");
+    var sum = 0; for (var x=l;x<=r;x++) sum += a[x];
+    snap({phase:P2, title:"range(" + l + ", " + r + ") = " + (A-B), text:"range(" + l + ", " + r + ") = pre(" + r + ") - pre(" + (l-1) + ") = " + A + " - " + B + " = " + (A-B) + "。直接把 a[" + l + ".." + r + "] 相加也是 " + sum + "，结果一致。", code:"return pre(r) - pre(l - 1);", hia:range(l,r), info:[["pre(" + r + ")", A],["pre(" + (l-1) + ")", B],["结果", A-B]], result:A-B});
+    return A-B;
+  }
+  doRange(1, 3);
+  doRange(2, 6);
+
+  var P3 = "三、单点修改 add(3, -5) 后再查询";
+  // reuse add with phase P3
+  var saveP1 = P1; P1 = P3;
+  a[3] = a[3] - 5;
+  add(3, -5, "把 a[3] 从 5 改成 0，即");
+  P1 = saveP1;
+  var P3b = P3;
+  var saveP2 = P2; P2 = P3b;
+  doRange(1, 6);
+  P2 = saveP2;
+}
+
+function runKth(){
+  var P4 = "四、值域树状数组：倍增查找第 k 小";
+  var n = 5, cnt = new Array(n+1).fill(0), hb = 1;
+  function snap(o){ steps.push({kind:"fw", n:n, a:null, t:cnt.slice(), tname:"cnt", phase:P4, title:o.title, text:o.text, code:o.code||"", cur:o.cur||0, changed:o.changed||0, acc:(o.acc||[]).slice(), jump:o.jump||null, info:o.info||[], hia:(o.hia||[]).slice(), kth:{i:o.ki, cand:o.cand, b:o.b, k:o.k, cover:o.cover}}); }
+  snap({title:"值域树状数组 KthFenwick(5)", text:"KthFenwick 在“值域”上维护计数：cnt 的下标就是值（需先离散化）。这里 n = 5，依次加入计数：值 1 出现 1 次、值 3 出现 2 次、值 5 出现 1 次。先计算 hb：不超过 n 的最大 2 的幂。", code:"KthFenwick(int n) : n(n), cnt(n + 1, 0) { hb = 1; while (hb * 2 <= n) hb *= 2; }", info:[["hb", hb]]});
+  while (hb * 2 <= n) { var old = hb; hb *= 2; snap({title:"计算 hb", text:"hb * 2 = " + hb + " <= n = " + n + "，hb = " + hb + "。", code:"while (hb * 2 <= n) hb *= 2;", info:[["hb", old + " → " + hb]]}); }
+  snap({title:"hb = " + hb, text:"hb * 2 = " + (hb*2) + " > n = " + n + "，停止，hb = " + hb + "。倍增查找从最大的步长 hb 开始逐次减半。", code:"while (hb * 2 <= n) hb *= 2;", info:[["hb", hb]]});
+  function kadd(i0, v){
+    var i = i0, vis = [];
+    for (; i <= n;) {
+      var b4 = cnt[i]; cnt[i] += v; vis.push(i);
+      var lb = lowbit(i), nx = i + lb;
+      snap({title:"kf add(" + i0 + ", " + v + ")：更新 cnt[" + i + "]", text:"加入“值 " + i0 + " 出现 " + v + " 次”：i = " + i + "，cnt[" + i + "] = " + b4 + " + " + v + " = " + cnt[i] + "；随后 i += lowbit(i) = " + i + " + " + lb + " = " + nx + (nx <= n ? "。" : " > n，结束。"), code:"void add(int i, int v) { for (; i <= n; i += i & -i) cnt[i] += v; }", cur:i, changed:i, acc:vis.slice(0,-1), info:[["i", i],["下一步 i", nx]]});
+      i = nx;
+    }
+  }
+  kadd(1,1); kadd(3,2); kadd(5,1);
+  // kth
+  var k = 3, i = 0;
+  snap({title:"开始 kth(3)", text:"查找第 k = 3 小的值。i = 0 表示“已经确定前面有 i 个值被跳过”。cnt 中共有 1 + 2 + 1 = 4 个元素，排序后为 1, 3, 3, 5，第 3 小应为 3。", code:"int kth(int k) const { int i = 0; ... }", ki:0, k:k, info:[["i", 0],["k", k]]});
+  for (var b = hb; b; b >>= 1) {
+    var nx2 = i | b;
+    var cover = []; for (var x = i+1; x <= Math.min(nx2, n); x++) cover.push(x);
+    if (nx2 <= n && cnt[nx2] < k) {
+      snap({title:"b = " + b + "：尝试 nx = " + nx2 + "，可以跳", text:"b = " + b + "：nx = i | b = " + i + " | " + b + " = " + nx2 + "。cnt[" + nx2 + "] = " + cnt[nx2] + " 是区间 [" + (i+1) + ", " + nx2 + "] 内的元素个数，" + cnt[nx2] + " < k = " + k + "，说明第 k 小不在这一段里，可以跳过：k -= " + cnt[nx2] + " → k = " + (k - cnt[nx2]) + "，i = " + nx2 + "。", code:"if (nx <= n && cnt[nx] < k) { k -= cnt[nx]; i = nx; }", cur:nx2, ki:nx2, cand:nx2, b:b, k:k-cnt[nx2], cover:cover, info:[["b", b],["nx", nx2],["cnt[nx]", cnt[nx2]],["判断", cnt[nx2] + " < " + k + " 成立"]]});
+      k -= cnt[nx2]; i = nx2;
+    } else {
+      var reason = nx2 > n ? "nx = " + nx2 + " > n = " + n + "，越界" : "cnt[" + nx2 + "] = " + cnt[nx2] + " >= k = " + k + "，第 k 小就在区间 [" + (i+1) + ", " + nx2 + "] 内";
+      snap({title:"b = " + b + "：尝试 nx = " + nx2 + "，不跳", text:"b = " + b + "：nx = i | b = " + i + " | " + b + " = " + nx2 + "。" + reason + "，所以不跳，i 保持为 " + i + "。", code:"if (nx <= n && cnt[nx] < k) { k -= cnt[nx]; i = nx; }", cur: nx2 <= n ? nx2 : 0, ki:i, cand:nx2, b:b, k:k, cover:cover, info:[["b", b],["nx", nx2],["判断","不成立"],["i", i],["k", k]]});
+    }
+  }
+  snap({title:"kth(3) = " + (i+1), text:"b 变为 0，循环结束，返回 i + 1 = " + i + " + 1 = " + (i+1) + "。即第 3 小的值是 " + (i+1) + "。", code:"return i + 1;", cur:i+1, ki:i, k:k, info:[["结果", i+1]], result:i+1});
+}
+runFenwick();
+runKth();
+
+/* ================= 渲染 ================= */
+var svg = document.getElementById("svg");
+var X0 = 150, CW = 100;
+function cx(i){ return X0 + (i - 0.5) * CW; }
+var phaseNames = [];
+steps.forEach(function(s){ if (phaseNames.indexOf(s.phase) < 0) phaseNames.push(s.phase); });
+var phasesEl = document.getElementById("phases");
+phaseNames.forEach(function(p){ var sp = document.createElement("span"); sp.textContent = p; phasesEl.appendChild(sp); });
+
+function draw(st){
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  var n = st.n;
+  // defs arrow
+  var defs = el("defs", {});
+  var mk = el("marker", {id:"arr", viewBox:"0 0 10 10", refX:9, refY:5, markerWidth:7, markerHeight:7, orient:"auto-start-reverse"});
+  mk.appendChild(el("path", {d:"M 0 0 L 10 5 L 0 10 z", fill:"#f59e0b"}));
+  defs.appendChild(mk); svg.appendChild(defs);
+
+  var lbRowY = {1:78, 2:48, 4:18};
+  // coverage ranges
+  svg.appendChild(el("text", {x:16, y:50, "font-size":13, fill:"#6b7280"}, st.tname + "[i] 负责的区间"));
+  for (var i = 1; i <= n; i++) {
+    var lb = lowbit(i), l = i - lb + 1;
+    var y = lbRowY[lb] != null ? lbRowY[lb] : 18;
+    var x1 = cx(l) - CW/2 + 6, x2 = cx(i) + CW/2 - 6;
+    var active = (st.cur === i) || st.changed === i;
+    svg.appendChild(el("rect", {x:x1, y:y, width:x2-x1, height:24, rx:6, fill: active ? "#fef3c7" : "#ede9fe", stroke: active ? "#f59e0b" : "#8b5cf6", "stroke-width": active ? 2.5 : 1.2}));
+    svg.appendChild(el("text", {x:(x1+x2)/2, y:y+16, "font-size":12, "text-anchor":"middle", fill:"#4c1d95"}, st.tname + "[" + i + "] : [" + l + ", " + i + "]"));
+  }
+  // jump arrow
+  if (st.jump) {
+    var fx = cx(st.jump.from), tx = st.jump.to >= 1 && st.jump.to <= n ? cx(st.jump.to) : (st.jump.to > n ? cx(n) + CW/2 + 30 : cx(1) - CW/2 - 30);
+    var ay = 104;
+    svg.appendChild(el("path", {d:"M " + fx + " " + ay + " Q " + ((fx+tx)/2) + " " + (ay - 0) + " " + tx + " " + ay, stroke:"#f59e0b", "stroke-width":2.5, fill:"none", "marker-end":"url(#arr)", "stroke-dasharray":"5 3"}));
+  }
+
+  // array row
+  var yA = 118, hA = 40;
+  if (st.a) {
+    svg.appendChild(el("text", {x:16, y:yA+25, "font-size":13, fill:"#6b7280"}, "数组 a（下标 1..n）"));
+    for (var j = 1; j <= n; j++) {
+      var inq = st.hia.indexOf(j) >= 0;
+      svg.appendChild(el("rect", {x:cx(j)-CW/2+4, y:yA, width:CW-8, height:hA, rx:6, fill: inq ? "#fef9c3" : "#f9fafb", stroke: inq ? "#ca8a04" : "#d1d5db"}));
+      var changedVal = st.a[j] !== st.orig[j];
+      svg.appendChild(el("text", {x:cx(j), y:yA+26, "font-size":18, "font-weight":"600", "text-anchor":"middle", fill: changedVal ? "#2563eb" : "#1f2937"}, String(st.a[j])));
+      svg.appendChild(el("text", {x:cx(j), y:yA+hA+16, "font-size":12, "text-anchor":"middle", fill:"#6b7280"}, "i=" + j));
+    }
+  } else {
+    svg.appendChild(el("text", {x:16, y:yA+25, "font-size":13, fill:"#6b7280"}, "值（cnt 的下标）"));
+    for (var j2 = 1; j2 <= n; j2++) {
+      var cov = st.kth && st.kth.cover && st.kth.cover.indexOf(j2) >= 0;
+      svg.appendChild(el("rect", {x:cx(j2)-CW/2+4, y:yA, width:CW-8, height:hA, rx:6, fill: cov ? "#fef9c3" : "#f9fafb", stroke: cov ? "#ca8a04" : "#d1d5db"}));
+      svg.appendChild(el("text", {x:cx(j2), y:yA+26, "font-size":18, "font-weight":"600", "text-anchor":"middle"}, String(j2)));
+    }
+    if (st.kth && st.kth.cover) svg.appendChild(el("text", {x:16, y:yA+hA+30, "font-size":12, fill:"#a16207"}, "黄色：本次尝试的候选区间"));
+  }
+
+  // t row
+  var yT = 200, hT = 46;
+  svg.appendChild(el("text", {x:16, y:yT+28, "font-size":13, fill:"#6b7280"}, "树状数组 " + st.tname + "[i]"));
+  for (var q = 1; q <= n; q++) {
+    var fill = "#fff", stroke = "#9ca3af", sw = 1.2;
+    if (st.acc.indexOf(q) >= 0) { fill = "#dcfce7"; stroke = "#16a34a"; sw = 2; }
+    if (st.changed === q) { fill = "#dbeafe"; stroke = "#2563eb"; sw = 2.5; }
+    if (st.cur === q) { stroke = "#f59e0b"; sw = 3; if (st.changed !== q) fill = "#fef3c7"; }
+    svg.appendChild(el("rect", {x:cx(q)-CW/2+4, y:yT, width:CW-8, height:hT, rx:6, fill:fill, stroke:stroke, "stroke-width":sw}));
+    svg.appendChild(el("text", {x:cx(q), y:yT+29, "font-size":20, "font-weight":"600", "text-anchor":"middle"}, String(st.t[q])));
+    svg.appendChild(el("text", {x:cx(q), y:yT+hT+16, "font-size":12, "text-anchor":"middle", fill:"#6b7280"}, st.tname + "[" + q + "]  lowbit=" + lowbit(q)));
+  }
+
+  // links: i -> i + lowbit(i)  (add direction), dashed; query direction i -> i - lowbit(i)
+  var yL = 300;
+  svg.appendChild(el("text", {x:16, y:yL+6, "font-size":13, fill:"#6b7280"}, "lowbit 跳跃关系"));
+  var defs2 = el("defs", {});
+  var m2 = el("marker", {id:"arr2", viewBox:"0 0 10 10", refX:9, refY:5, markerWidth:6, markerHeight:6, orient:"auto"});
+  m2.appendChild(el("path", {d:"M 0 0 L 10 5 L 0 10 z", fill:"#94a3b8"})); defs2.appendChild(m2); svg.appendChild(defs2);
+  for (var r = 1; r <= n; r++) {
+    var p = r + lowbit(r);
+    if (p > n) continue;
+    var sx = cx(r), ex = cx(p);
+    var depth = Math.log2(lowbit(p));
+    var bend = 26 + depth * 22;
+    var hot = st.jump && st.jump.from === r && st.jump.to === p;
+    svg.appendChild(el("path", {d:"M " + sx + " " + yL + " Q " + ((sx+ex)/2) + " " + (yL + bend*2) + " " + ex + " " + yL, stroke: hot ? "#f59e0b" : "#94a3b8", "stroke-width": hot ? 3 : 1.5, fill:"none", "marker-end": hot ? "url(#arr)" : "url(#arr2)"}));
+    svg.appendChild(el("circle", {cx:sx, cy:yL, r:3, fill:"#64748b"}));
+    svg.appendChild(el("circle", {cx:ex, cy:yL, r:3, fill:"#64748b"}));
+  }
+  for (var u = 1; u <= n; u++) svg.appendChild(el("text", {x:cx(u), y:yL-8, "font-size":12, "text-anchor":"middle", fill:"#475569"}, String(u)));
+  var lx = cx(n) + CW/2 + 4;
+  svg.appendChild(el("text", {x:16, y:436, "font-size":12, fill:"#6b7280"}, "箭头：add 时 i → i + lowbit(i)（向右跳）；查询前缀和时反方向 i → i - lowbit(i)（即 i &= i - 1，向左跳）。"));
+
+  // info panel
+  var parts = st.info.map(function(kv){ return kv[0] + " = " + kv[1]; });
+  if (st.kth) { parts.push("候选位置 i = " + (st.kth.i == null ? "-" : st.kth.i)); }
+  var px = 16;
+  parts.forEach(function(p){
+    var wdt = p.length * 8 + 18;
+    svg.appendChild(el("rect", {x:px, y:452, width:wdt, height:24, rx:6, fill:"#f3f4f6", stroke:"#e5e7eb"}));
+    svg.appendChild(el("text", {x:px + wdt/2, y:469, "font-size":13, "font-weight":"600", "text-anchor":"middle", fill:"#111827"}, p));
+    px += wdt + 8;
+  });
+}
+
+/* ================= 控件 ================= */
+var idx = 0, timer = null, delay = 1000;
+var btnPlay = document.getElementById("btnPlay"), btnPause = document.getElementById("btnPause"), btnPrev = document.getElementById("btnPrev"), btnNext = document.getElementById("btnNext"), btnReset = document.getElementById("btnReset");
+function render(){
+  var st = steps[idx];
+  draw(st);
+  document.getElementById("stepMeta").textContent = "第 " + (idx + 1) + " / " + steps.length + " 步 · " + st.phase + " · " + st.title;
+  document.getElementById("stepText").textContent = st.text;
+  var c = document.getElementById("stepCode"); c.textContent = st.code; c.style.display = st.code ? "" : "none";
+  document.getElementById("prog").style.width = ((idx + 1) / steps.length * 100) + "%";
+  Array.prototype.forEach.call(phasesEl.children, function(sp, k){ sp.className = phaseNames[k] === st.phase ? "on" : ""; });
+  btnPrev.disabled = idx === 0; btnNext.disabled = idx === steps.length - 1;
+  btnPlay.disabled = !!timer || idx === steps.length - 1; btnPause.disabled = !timer;
+}
+function pause(){ if (timer) { clearInterval(timer); timer = null; } render(); }
+function play(){ if (timer || idx >= steps.length - 1) return; timer = setInterval(function(){ if (idx < steps.length - 1) { idx++; render(); } if (idx >= steps.length - 1) pause(); }, delay); render(); }
+btnPlay.onclick = play; btnPause.onclick = pause;
+btnPrev.onclick = function(){ pause(); if (idx > 0) idx--; render(); };
+btnNext.onclick = function(){ pause(); if (idx < steps.length - 1) idx++; render(); };
+btnReset.onclick = function(){ pause(); idx = 0; render(); };
+document.getElementById("speed").oninput = function(){ delay = +this.value; document.getElementById("speedVal").textContent = (delay/1000).toFixed(2).replace(/0$/,"") + " 秒/步"; if (timer) { clearInterval(timer); timer = null; play(); } };
+render();
+window.__anim = { steps: steps, goto: function(k){ pause(); idx = Math.max(0, Math.min(steps.length-1, k)); render(); }, index: function(){ return idx; } };
+})();
+</script>
+</body>
+</html>

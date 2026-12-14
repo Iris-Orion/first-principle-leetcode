@@ -1,0 +1,297 @@
+{
+ "P01": [
+  {
+   "file": "00_enum_right.html",
+   "label": "模板 00 枚举右端点",
+   "kind": "reuse"
+  }
+ ],
+ "P02": [
+  {
+   "file": "p02_enum_middle.html",
+   "label": "P02 枚举中间",
+   "kind": "new"
+  }
+ ],
+ "P03": [
+  {
+   "file": "p03_diagonal.html",
+   "label": "P03 对角线分组排序",
+   "kind": "new"
+  }
+ ],
+ "P04": [
+  {
+   "file": "01_prefix.html",
+   "label": "模板 01 一维前缀和",
+   "kind": "reuse"
+  }
+ ],
+ "P05": [
+  {
+   "file": "02_prefix_hash.html",
+   "label": "模板 02 前缀和 + 哈希表",
+   "kind": "reuse"
+  }
+ ],
+ "P06": [
+  {
+   "file": "p06_prefix_ordered_set.html",
+   "label": "P06 前缀和 + 有序集合",
+   "kind": "new"
+  }
+ ],
+ "P07": [
+  {
+   "file": "p07_distance_sum.html",
+   "label": "P07 排序 + 前缀和求距离和",
+   "kind": "new"
+  }
+ ],
+ "P08": [
+  {
+   "file": "p08_prefix_mask.html",
+   "label": "P08 前缀掩码 + 哈希表",
+   "kind": "new"
+  }
+ ],
+ "P09": [
+  {
+   "file": "03_prefix2d.html",
+   "label": "模板 03 二维前缀和",
+   "kind": "reuse"
+  }
+ ],
+ "P10": [
+  {
+   "file": "04_diff.html",
+   "label": "模板 04 一维差分与扫描线",
+   "kind": "reuse"
+  }
+ ],
+ "P11": [
+  {
+   "file": "05_diff2d.html",
+   "label": "模板 05 二维差分",
+   "kind": "reuse"
+  }
+ ],
+ "P12": [
+  {
+   "file": "06_stack.html",
+   "label": "模板 06 栈",
+   "kind": "reuse"
+  }
+ ],
+ "P13": [
+  {
+   "file": "06_stack.html",
+   "label": "模板 06 栈",
+   "kind": "reuse"
+  }
+ ],
+ "P14": [
+  {
+   "file": "06_stack.html",
+   "label": "模板 06 栈",
+   "kind": "reuse"
+  }
+ ],
+ "P15": [
+  {
+   "file": "07_expr.html",
+   "label": "模板 07 表达式求值栈",
+   "kind": "reuse"
+  }
+ ],
+ "P16": [
+  {
+   "file": "20_deque.html",
+   "label": "模板 20 循环队列 / 双端队列",
+   "kind": "reuse"
+  }
+ ],
+ "P17": [
+  {
+   "file": "08_monoqueue.html",
+   "label": "模板 08 单调队列",
+   "kind": "reuse"
+  }
+ ],
+ "P18": [
+  {
+   "file": "09_heap.html",
+   "label": "模板 09 二叉堆",
+   "kind": "reuse"
+  }
+ ],
+ "P19": [
+  {
+   "file": "09_heap.html",
+   "label": "模板 09 二叉堆",
+   "kind": "reuse"
+  }
+ ],
+ "P20": [
+  {
+   "file": "09_heap.html",
+   "label": "模板 09 二叉堆",
+   "kind": "reuse"
+  }
+ ],
+ "P21": [
+  {
+   "file": "09_heap.html",
+   "label": "模板 09 二叉堆",
+   "kind": "reuse"
+  }
+ ],
+ "P22": [
+  {
+   "file": "10_lazy_heap.html",
+   "label": "模板 10 懒删除堆",
+   "kind": "reuse"
+  }
+ ],
+ "P23": [
+  {
+   "file": "11_two_heaps.html",
+   "label": "模板 11 对顶堆",
+   "kind": "reuse"
+  }
+ ],
+ "P24": [
+  {
+   "file": "12_trie.html",
+   "label": "模板 12 字典树",
+   "kind": "reuse"
+  }
+ ],
+ "P25": [
+  {
+   "file": "12_trie.html",
+   "label": "模板 12 字典树",
+   "kind": "reuse"
+  }
+ ],
+ "P26": [
+  {
+   "file": "13_xor_trie.html",
+   "label": "模板 13 0-1 字典树",
+   "kind": "reuse"
+  }
+ ],
+ "P27": [
+  {
+   "file": "14_union_find.html",
+   "label": "模板 14 并查集",
+   "kind": "reuse"
+  }
+ ],
+ "P28": [
+  {
+   "file": "14_union_find.html",
+   "label": "模板 14 并查集",
+   "kind": "reuse"
+  }
+ ],
+ "P29": [
+  {
+   "file": "22_next_uf.html",
+   "label": "模板 22 后继并查集",
+   "kind": "reuse"
+  }
+ ],
+ "P30": [
+  {
+   "file": "15_weighted_uf.html",
+   "label": "模板 15 带权并查集",
+   "kind": "reuse"
+  }
+ ],
+ "P31": [
+  {
+   "file": "16_fenwick.html",
+   "label": "模板 16 树状数组",
+   "kind": "reuse"
+  },
+  {
+   "file": "23_discretize.html",
+   "label": "模板 23 离散化",
+   "kind": "reuse"
+  }
+ ],
+ "P32": [
+  {
+   "file": "23_discretize.html",
+   "label": "模板 23 离散化",
+   "kind": "reuse"
+  },
+  {
+   "file": "16_fenwick.html",
+   "label": "模板 16 树状数组",
+   "kind": "reuse"
+  }
+ ],
+ "P33": [
+  {
+   "file": "17_segtree.html",
+   "label": "模板 17 线段树",
+   "kind": "reuse"
+  }
+ ],
+ "P34": [
+  {
+   "file": "18_lazy_segtree.html",
+   "label": "模板 18 懒标记线段树",
+   "kind": "reuse"
+  }
+ ],
+ "P35": [
+  {
+   "file": "19_sparse_table.html",
+   "label": "模板 19 ST 表",
+   "kind": "reuse"
+  },
+  {
+   "file": "p35_dynamic_segtree.html",
+   "label": "P35 动态开点线段树（另含 ST 表演示）",
+   "kind": "new"
+  }
+ ],
+ "P36": [
+  {
+   "file": "21_sqrt_decomp.html",
+   "label": "模板 21 分块",
+   "kind": "reuse"
+  }
+ ],
+ "P37": [
+  {
+   "file": "p37_offline.html",
+   "label": "P37 离线算法",
+   "kind": "new"
+  }
+ ],
+ "P38": [
+  {
+   "file": "p38_balanced_tree.html",
+   "label": "P38 左偏树 / Splay / CDQ 分治",
+   "kind": "new"
+  }
+ ],
+ "P39": [
+  {
+   "file": "p39_lru_lfu.html",
+   "label": "P39 LRU / LFU 缓存",
+   "kind": "new"
+  }
+ ],
+ "P40": [
+  {
+   "file": "p40_simulation.html",
+   "label": "P40 模拟（罗马数字转整数）",
+   "kind": "new"
+  }
+ ]
+}

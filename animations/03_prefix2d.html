@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：二维前缀和</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--cur:#f6d27a;--hit:#bfe3c6;--miss:#f3c9c2;--left:#dbe7f3;--range:#fbe3b8;--new:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6}
+.anim{max-width:1040px;margin:0 auto;padding:16px 18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.35}
+.anim .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.anim .sub code{background:#efe9dd;padding:1px 5px;border-radius:4px;font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid #cfc7b6;background:#f3efe6;color:var(--ink);cursor:pointer}
+.controls button:hover:not(:disabled){background:#e9e2d3}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.controls .stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .35s ease}
+.explain{min-height:3.4em;padding:10px 14px;border-left:4px solid var(--accent);background:#fbf6ec;border-radius:0 10px 10px 0;margin-bottom:14px;font-size:15px}
+.explain b{color:var(--accent)}
+.layout2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.layout2{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff}
+.panel h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.var{border:1px solid var(--line);border-radius:8px;padding:3px 10px;background:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.var span{color:var(--muted);margin-right:4px}
+.var.chg{background:var(--new);border-color:#d9b44a;transition:background .3s}
+.arr{display:flex;flex-wrap:wrap;gap:6px;padding-top:22px}
+.cell{position:relative;width:50px;text-align:center}
+.cell .idx{position:absolute;top:-20px;left:0;right:0;font-size:11px;color:var(--muted)}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc7b6;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.cell .ptr{height:22px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.cell.left .box{background:var(--left);border-color:#8fb0cf}
+.cell.range .box{background:var(--range);border-color:#d2a24a}
+.cell.cur .box{background:var(--cur);border-color:#c79a2c;transform:translateY(-3px)}
+.cell.hit .box{background:var(--hit);border-color:#4f9a63}
+.cell.ans .box{background:var(--hit);border-color:#2f7d48;box-shadow:0 0 0 2px #2f7d48 inset}
+.cell.zero .box{border-style:dashed}
+table.ht{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.ht th,table.ht td{border:1px solid var(--line);padding:3px 8px;text-align:center}
+table.ht th{background:#f3efe6;font-weight:600;color:var(--muted);font-size:12px}
+table.ht td.empty{color:#aaa}
+table.ht tr.look td{background:var(--range)}
+table.ht tr.hit td{background:var(--hit)}
+table.ht tr.miss td{background:var(--miss)}
+table.ht tr.new td{background:var(--new)}
+table.ht tr.upd td{background:var(--new)}
+.htnote{font-size:12px;color:var(--muted);margin-top:6px;min-height:1.4em}
+pre.code{margin:0;background:#161b26;color:#e6e9ef;border-radius:10px;padding:8px 0;font-size:12.5px;line-height:1.55;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+pre.code .ln{display:block;padding:0 10px 0 3.2em;text-indent:-3.2em;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid transparent}
+pre.code .ln .no{display:inline-block;width:2.2em;text-align:right;margin-right:10px;color:#6b7385;user-select:none}
+pre.code .ln.on{background:#2d3a52;border-left-color:#f6d27a}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #b9b1a0;vertical-align:-2px;margin-right:4px}
+.grid{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.grid th{font-size:11px;color:var(--muted);font-weight:500;padding:2px 4px;min-width:22px}
+.grid td{width:42px;height:36px;text-align:center;border:1px solid #cfc7b6;background:#fff;font-size:15px;transition:background .35s ease}
+.grid td.lb{border:none;background:transparent;font-size:11px;color:var(--muted);width:24px}
+.grid td.cur{background:var(--cur)}
+.grid td.left{background:var(--left)}
+.grid td.up{background:#e3dcf3}
+.grid td.diag{background:#f3c9c2}
+.grid td.g{background:var(--range)}
+.grid td.done{background:#f4f1ea}
+.grid td.region{background:var(--range);box-shadow:0 0 0 2px #c79a2c inset}
+.grid td.plus{background:var(--hit)}
+.grid td.minus{background:var(--miss)}
+.grid td.corner{border-style:dashed}
+.grids{display:flex;flex-wrap:wrap;gap:18px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3efe6;border-radius:8px;padding:6px 10px;margin-top:8px;min-height:1.6em}
+</style>
+</head>
+<body>
+<div class="anim">
+<h1>动画演示：二维前缀和</h1>
+<p class="sub">对应模式 <code>P09 二维前缀和</code> · 模板 <code>templates/03_prefix2d.cpp</code> · 演示例子：模板 main 中的 5×5 矩阵，查询 <code>(2,1,4,3)</code>、<code>(1,1,2,2)</code>、<code>(1,2,2,4)</code>。也可用键盘 ← → 切换步骤，空格播放/暂停。</p>
+<div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="prev" type="button">⏮ 上一步</button>
+  <button id="next" type="button">下一步 ⏭</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="stepno" id="stepno"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain"></div>
+<div class="layout2">
+  <div>
+    <div id="stage"></div>
+    <div class="legend"><span><i style="background:#f6d27a"></i>当前计算的 s / g[i][j]</span><span><i style="background:#dbe7f3"></i>左边 s[i+1][j]</span><span><i style="background:#e3dcf3"></i>上边 s[i][j+1]</span><span><i style="background:#f3c9c2"></i>左上 s[i][j]（构建时减去）</span><span><i style="background:#bfe3c6"></i>查询中相加的项</span><span><i style="background:#f3c9c2"></i>查询中相减的项</span><span><i style="background:#fbe3b8"></i>查询的子矩阵</span></div>
+  </div>
+  <div>
+    <div class="panel"><h2>模板代码（C++，当前执行行高亮）</h2><pre class="code">struct Prefix2D {
+    vector&lt;vector&lt;long long&gt;&gt; s;
+    explicit Prefix2D(const vector&lt;vector&lt;int&gt;&gt;&amp; g) {
+        int m = g.size(), n = g[0].size();
+        s.assign(m + 1, vector&lt;long long&gt;(n + 1, 0));
+        for (int i = 0; i &lt; m; ++i)
+            for (int j = 0; j &lt; n; ++j)
+                s[i + 1][j + 1] = s[i + 1][j] + s[i][j + 1] - s[i][j] + g[i][j];
+    }
+    // 闭区间子矩阵 [r1..r2] x [c1..c2]
+    long long sumRegion(int r1, int c1, int r2, int c2) const {
+        return s[r2 + 1][c2 + 1] - s[r1][c2 + 1] - s[r2 + 1][c1] + s[r1][c1];
+    }
+};</pre></div>
+  </div>
+</div>
+</div>
+<script>
+
+// 按模板 Prefix2D 的构造函数与 sumRegion 逐步执行
+const G = [[3,0,1,4,2],[5,6,3,2,1],[1,2,0,1,5],[4,1,0,1,7],[1,0,3,0,5]];
+const QUERIES = [[2,1,4,3],[1,1,2,2],[1,2,2,4]];
+const STEPS = [];
+const m = G.length, n = G[0].length;
+function gridG(o){
+  let h='<table class="grid"><tr><th></th>';
+  for(let j=0;j<n;j++) h+='<th>'+j+'</th>';
+  h+='</tr>';
+  for(let i=0;i<m;i++){
+    h+='<tr><td class="lb">'+i+'</td>';
+    for(let j=0;j<n;j++){
+      let cls='';
+      if(o.q && i>=o.q[0] && i<=o.q[2] && j>=o.q[1] && j<=o.q[3]) cls='region';
+      if(o.gi===i && o.gj===j) cls='cur';
+      h+='<td class="'+cls+'">'+G[i][j]+'</td>';
+    }
+    h+='</tr>';
+  }
+  return h+'</table>';
+}
+function gridS(o){
+  let h='<table class="grid"><tr><th></th>';
+  for(let j=0;j<=n;j++) h+='<th>'+j+'</th>';
+  h+='</tr>';
+  for(let i=0;i<=m;i++){
+    h+='<tr><td class="lb">'+i+'</td>';
+    for(let j=0;j<=n;j++){
+      let cls = o.done[i][j] ? 'done' : '';
+      if(i===0||j===0) cls += ' corner';
+      const key=i+','+j;
+      if(o.marks && o.marks[key]) cls = o.marks[key];
+      h+='<td class="'+cls+'">'+(o.done[i][j]?o.s[i][j]:'')+'</td>';
+    }
+    h+='</tr>';
+  }
+  return h+'</table>';
+}
+function push(text, lines, o){
+  const vars='<div class="vars">'
+   +(o.ij?'<div class="var chg"><span>(i, j) =</span>('+o.ij[0]+', '+o.ij[1]+')</div>':'')
+   +(o.q?'<div class="var"><span>查询 (r1, c1, r2, c2) =</span>('+o.q.join(', ')+')</div>':'')
+   +'<div class="var'+(o.res!==undefined?' chg':'')+'"><span>子矩阵和 =</span>'+(o.res!==undefined?o.res:'—')+'</div>'
+   +'</div>';
+  STEPS.push({text, lines, html: vars
+    +'<div class="grids"><div class="panel"><h2>矩阵 g（行、列下标从 0 开始）</h2>'+gridG(o)+'</div>'
+    +'<div class="panel"><h2>二维前缀和 s（(m+1)×(n+1)，虚线为首行/首列 0）</h2>'+gridS(o)+'</div></div>'
+    +'<div class="formula">'+(o.formula||'&nbsp;')+'</div>'
+    +(o.results && o.results.length ? '<div class="htnote">已完成的查询：'+o.results.join('；')+'</div>' : ''),
+    check:{s:o.s.map(r=>r.slice()), res:o.res===undefined?null:o.res}});
+}
+(function(){
+  const s = Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  const done = Array.from({length:m+1},()=>new Array(n+1).fill(false));
+  for(let i=0;i<=m;i++) done[i][0]=true;
+  for(let j=0;j<=n;j++) done[0][j]=true;
+  const D=()=>done.map(r=>r.slice());
+  push('初始化：<b>s</b> 大小为 (m+1) × (n+1) = '+(m+1)+' × '+(n+1)+'，全部置 0。第 0 行和第 0 列保持 0，表示空的前缀。<b>s[i+1][j+1]</b> 将表示 g 中左上角到 (i, j) 的所有元素之和。', [4,5],
+       {s:s.map(r=>r.slice()), done:D()});
+  for(let i=0;i<m;++i)
+    for(let j=0;j<n;++j){
+      const L=s[i+1][j], U=s[i][j+1], Dd=s[i][j], g=G[i][j];
+      s[i+1][j+1] = L + U - Dd + g;
+      done[i+1][j+1]=true;
+      const marks={}; marks[(i+1)+','+j]='left'; marks[i+','+(j+1)]='up'; marks[i+','+j]='diag'; marks[(i+1)+','+(j+1)]='cur';
+      push('i = '+i+'，j = '+j+'：<b>s[i+1][j+1] = s[i+1][j] + s[i][j+1] − s[i][j] + g[i][j]</b>，即 s['+(i+1)+']['+(j+1)+'] = '+L+' + '+U+' − '+Dd+' + '+g+' = <b>'+s[i+1][j+1]+'</b>。左边矩形 + 上边矩形 − 重复计算的左上角 + 当前元素。', [6,7,8],
+        {s:s.map(r=>r.slice()), done:D(), marks, gi:i, gj:j, ij:[i,j],
+         formula:'s['+(i+1)+']['+(j+1)+'] = s['+(i+1)+']['+j+'] + s['+i+']['+(j+1)+'] − s['+i+']['+j+'] + g['+i+']['+j+'] = '+L+' + '+U+' − '+Dd+' + '+g+' = '+s[i+1][j+1]});
+    }
+  push('二维前缀和构建完成。下面进行 3 次子矩阵查询，每次 O(1)。', [9], {s:s.map(r=>r.slice()), done:D()});
+  const results=[];
+  for(const q of QUERIES){
+    const [r1,c1,r2,c2]=q;
+    push('查询闭区间子矩阵 <b>[r1..r2] × [c1..c2] = ['+r1+'..'+r2+'] × ['+c1+'..'+c2+']</b>（橙色区域）。', [10,11],
+      {s:s.map(r=>r.slice()), done:D(), q});
+    const A=s[r2+1][c2+1], B=s[r1][c2+1], C=s[r2+1][c1], Dd=s[r1][c1];
+    const res = A - B - C + Dd;
+    let brute=0; for(let i=r1;i<=r2;i++) for(let j=c1;j<=c2;j++) brute+=G[i][j];
+    results.push('['+r1+'..'+r2+']×['+c1+'..'+c2+'] → '+res);
+    const marks={};
+    marks[(r2+1)+','+(c2+1)]='plus';
+    marks[r1+','+(c2+1)] = (r1===r2+1 && c2+1===c2+1 && false) ? 'plus' : 'minus';
+    marks[(r2+1)+','+c1]='minus';
+    marks[r1+','+c1]='plus';
+    push('容斥：<b>s[r2+1][c2+1] − s[r1][c2+1] − s[r2+1][c1] + s[r1][c1]</b> = s['+(r2+1)+']['+(c2+1)+'] − s['+r1+']['+(c2+1)+'] − s['+(r2+1)+']['+c1+'] + s['+r1+']['+c1+'] = '+A+' − '+B+' − '+C+' + '+Dd+' = <b>'+res+'</b>。大矩形减去上方多余部分、减去左方多余部分，左上角被减了两次，所以加回来一次。逐格相加验证 = '+brute+'。', [12],
+      {s:s.map(r=>r.slice()), done:D(), q, marks, res, results:results.slice(),
+       formula:'s['+(r2+1)+']['+(c2+1)+'] − s['+r1+']['+(c2+1)+'] − s['+(r2+1)+']['+c1+'] + s['+r1+']['+c1+'] = '+A+' − '+B+' − '+C+' + '+Dd+' = '+res});
+  }
+  push('三次查询全部完成：'+results.join('；')+'，与模板 main 中的断言一致。', [12],
+       {s:s.map(r=>r.slice()), done:D(), results:results.slice()});
+})();
+
+
+(function(){
+  const $=id=>document.getElementById(id);
+  const N=STEPS.length; let cur=0, timer=null;
+  const DELAY=1000;
+  function render(){
+    const st=STEPS[cur];
+    $('explain').innerHTML=st.text;
+    $('stepno').textContent='第 '+(cur+1)+' / '+N+' 步';
+    $('bar').style.width=((cur+1)/N*100)+'%';
+    $('stage').innerHTML=st.html;
+    document.querySelectorAll('pre.code .ln').forEach(e=>e.classList.toggle('on', st.lines.includes(+e.dataset.l)));
+    $('prev').disabled=cur===0; $('reset').disabled=cur===0 && !timer;
+    $('next').disabled=cur===N-1;
+    $('play').textContent=timer?'⏸ 暂停':'▶ 播放';
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  function play(){
+    if(timer){stop();render();return;}
+    if(cur===N-1) cur=0;
+    timer=setInterval(()=>{ if(cur<N-1){cur++;render();} if(cur===N-1){stop();render();} }, DELAY);
+    render();
+  }
+  $('play').onclick=play;
+  $('prev').onclick=()=>{stop(); if(cur>0)cur--; render();};
+  $('next').onclick=()=>{stop(); if(cur<N-1)cur++; render();};
+  $('reset').onclick=()=>{stop(); cur=0; render();};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}
+    else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click();}
+    else if(e.key===' '){e.preventDefault();play();}
+  });
+  document.querySelectorAll('pre.code').forEach(pre=>{
+    const lines=pre.textContent.replace(/\n$/,'').split('\n');
+    pre.innerHTML=lines.map((l,i)=>'<span class="ln" data-l="'+(i+1)+'"><span class="no">'+(i+1)+'</span>'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');
+  });
+  window.__anim={steps:STEPS.map(s=>({text:s.text,lines:s.lines,check:s.check})),get cur(){return cur;}, delay:DELAY};
+  render();
+})();
+
+</script>
+</body>
+</html>

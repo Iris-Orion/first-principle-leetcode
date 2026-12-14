@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>懒标记线段树动画演示</title>
+<style>
+:root{--bd:#d9dee7;--ink:#1f2937;--mut:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff;line-height:1.55}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.sub code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
+.phases{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.phases span{font-size:12px;padding:2px 10px;border-radius:999px;background:#f3f4f6;color:var(--mut)}
+.phases span.on{background:#111827;color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+button{font:inherit;font-size:14px;padding:6px 14px;border:1px solid var(--bd);border-radius:8px;background:#f9fafb;cursor:pointer}
+button:hover{background:#eef2ff}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+.speed{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-left:auto}
+.bar{height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:#2563eb;transition:width .25s}
+.explain{border:1px solid var(--bd);border-left:4px solid #2563eb;border-radius:8px;padding:10px 12px;margin-bottom:12px;background:#f8fafc}
+.explain .meta{font-size:12px;color:var(--mut);margin-bottom:2px}
+.explain .txt{font-size:15px}
+.explain .code{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:#374151;background:#fff;border:1px dashed var(--bd);border-radius:6px;padding:4px 8px;white-space:pre-wrap}
+.stage{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;padding:10px;background:#fff}
+svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:#374151;margin:10px 0 0}
+.legend b{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1.5px solid #9ca3af}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.note ul{margin:4px 0 0 18px;padding:0}
+@media (max-width:600px){body{padding:10px}.speed{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>懒标记线段树（区间加 + 区间求和）动画演示</h1>
+  <p class="sub">对应模板 <code>18_lazy_segtree</code>（.cpp / .c），模式 <b>P34 懒标记线段树与扫描线</b>。下标 0..n-1，节点从 1 开始编号。<code>sum[o]</code> 是节点区间的和，<code>todo[o]</code> 是“整个区间都要加、但还没传给儿子”的懒标记。</p>
+  <div class="phases" id="phases"></div>
+  <div class="controls">
+    <button id="btnPlay" class="primary">▶ 播放</button>
+    <button id="btnPause">⏸ 暂停</button>
+    <button id="btnPrev">⏮ 上一步</button>
+    <button id="btnNext">下一步 ⏭</button>
+    <button id="btnReset">↺ 重置</button>
+    <label class="speed">速度 <input type="range" id="speed" min="800" max="1200" step="50" value="1000"><span id="speedVal">1.0 秒/步</span></label>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="explain">
+    <div class="meta" id="stepMeta"></div>
+    <div class="txt" id="stepText"></div>
+    <div class="code" id="stepCode"></div>
+  </div>
+  <div class="stage"><svg id="svg" viewBox="0 0 900 570" role="img" aria-label="懒标记线段树动画"></svg></div>
+  <div class="legend">
+    <span><b style="background:#fef3c7;border-color:#f59e0b"></b>当前访问的节点</span>
+    <span><b style="background:#dcfce7;border-color:#16a34a"></b>被操作区间完全覆盖的节点（整体 apply 或直接返回 sum）</span>
+    <span><b style="background:#dbeafe;border-color:#2563eb"></b>本步 sum / todo 被修改的节点</span>
+    <span><b style="background:#fae8ff;border-color:#c026d3"></b>正在下传懒标记（spread）的节点</span>
+    <span><b style="background:#fce7f3;border-color:#db2777"></b>节点右上角粉色小标签：todo[o] ≠ 0</span>
+    <span><b style="background:#fef9c3;border-color:#ca8a04"></b>数组上的操作区间</span>
+  </div>
+  <p class="note">演示顺序（使用模板 main 中的数据与操作）：
+    <ul>
+      <li><code>LazySegTree st({1, 2, 3, 4, 5})</code> 建树，<code>ask(0, 4)</code> = 15；</li>
+      <li><code>add(1, 3, 10)</code>：区间加，命中的节点整体 apply 并打上懒标记；</li>
+      <li><code>ask(0, 4)</code> = 45、<code>ask(2, 2)</code> = 13、<code>ask(0, 1)</code> = 13；</li>
+      <li><code>add(0, 4, -1)</code>：整个数组加 -1，只改根节点并记录懒标记；</li>
+      <li>补充一次 <code>ask(1, 1)</code>（模板 main 中没有这一步）：查询必须向下走，从而展示懒标记逐层下传（spread）。</li>
+    </ul>
+  </p>
+</div>
+<script>
+(function(){
+"use strict";
+var SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text){ var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+
+var steps = [];
+var a0 = [1,2,3,4,5], n = a0.length;
+var nodes = {};
+var sum = {}, todo = {};
+var real = a0.slice();   // 仅用于显示“当前实际值”：区间加时同步更新
+(function enumerate(o,l,r,d){ nodes[o] = {o:o,l:l,r:r,depth:d}; if (l===r) return; var m = (l+r)>>1; enumerate(2*o,l,m,d+1); enumerate(2*o+1,m+1,r,d+1); })(1,0,n-1,0);
+function iv(l,r){ return "[" + l + ", " + r + "]"; }
+function nodeName(o){ var nd = nodes[o]; return "节点 " + o + " " + iv(nd.l, nd.r); }
+function sgn(v){ return v < 0 ? "(" + v + ")" : String(v); }
+
+var phase = "";
+function snap(o){
+  steps.push({ real: real.slice(), phase: phase, title:o.title, text:o.text, code:o.code||"", sum:JSON.parse(JSON.stringify(sum)), todo:JSON.parse(JSON.stringify(todo)),
+    cur:o.cur||0, fresh:(o.fresh||[]).slice(), covered:(o.covered||[]).slice(), spreadFrom:o.spreadFrom||0, path:(o.path||[]).slice(),
+    q:(o.q||null), info:(o.info||[]), trace:o.trace||null, result:o.result });
+}
+
+/* ---------- build ---------- */
+phase = "一、建树 build 与 ask(0, 4)";
+function build(o,l,r){
+  todo[o] = 0;
+  if (l === r) { sum[o] = a0[l]; snap({title:"build：叶子 " + nodeName(o), text:"build(o=" + o + ", l=" + l + ", r=" + r + ")：l == r，叶子节点 sum[" + o + "] = a[" + l + "] = " + a0[l] + "。", code:"if (l == r) { sum[o] = a[l]; return; }", cur:o, fresh:[o]}); return; }
+  var m = (l+r)>>1;
+  snap({title:"build：" + nodeName(o), text:"build(o=" + o + ", l=" + l + ", r=" + r + ")：m = (l + r) / 2 = " + m + "，递归建左儿子 " + nodeName(2*o) + " 和右儿子 " + nodeName(2*o+1) + "。", code:"int m = (l + r) / 2;\nbuild(a, 2 * o, l, m); build(a, 2 * o + 1, m + 1, r);", cur:o});
+  build(2*o,l,m); build(2*o+1,m+1,r);
+  sum[o] = sum[2*o] + sum[2*o+1];
+  snap({title:"build：合并 " + nodeName(o), text:"sum[" + o + "] = sum[" + (2*o) + "] + sum[" + (2*o+1) + "] = " + sum[2*o] + " + " + sum[2*o+1] + " = " + sum[o] + "，即区间 " + iv(l,r) + " 的和。", code:"sum[o] = sum[2 * o] + sum[2 * o + 1];", cur:o, fresh:[o]});
+}
+snap({title:"初始状态", text:"数组 a = [1, 2, 3, 4, 5]，下标 0..4。构造函数把 sum、todo 分配好（todo 全部为 0），然后调用 build(a, 1, 0, n - 1)。每个节点框内上方是 sum[o]，右上角粉色标签是 todo[o]（为 0 时不显示）。", code:"explicit LazySegTree(const vector<long long>& a) : n(a.size()), sum(4 * a.size() + 4), todo(4 * a.size() + 4, 0) { build(a, 1, 0, n - 1); }"});
+build(1,0,n-1);
+
+/* ---------- apply / spread ---------- */
+function apply(o,l,r,v){
+  sum[o] += v * (r - l + 1); todo[o] += v;
+}
+function spread(o,l,r,q){
+  if (todo[o] === 0) return;   // 与模板一致：没有标记就不产生步骤
+  var v = todo[o], m = (l+r)>>1;
+  snap({title:"spread：" + nodeName(o) + " 有懒标记 " + v, text:"spread(o=" + o + ")：" + nodeName(o) + " 的 todo[" + o + "] = " + v + " ≠ 0，说明它的整个区间都还欠着“每个元素加 " + v + "”，而接下来要访问它的儿子，所以必须先把标记下传。m = " + m + "。", code:"void spread(int o, int l, int r) {\n    if (todo[o] == 0) return;\n    int m = (l + r) / 2;", cur:o, spreadFrom:o, q:q});
+  var b1 = sum[2*o], bt1 = todo[2*o];
+  apply(2*o, l, m, v);
+  snap({title:"spread：下传给左儿子 " + nodeName(2*o), text:"apply(左儿子 " + (2*o) + ", " + l + ", " + m + ", " + v + ")：sum[" + (2*o) + "] += " + sgn(v) + " × (" + m + " - " + l + " + 1) = " + b1 + " + " + sgn(v*(m-l+1)) + " = " + sum[2*o] + "；todo[" + (2*o) + "] += " + sgn(v) + " → " + bt1 + " + " + sgn(v) + " = " + todo[2*o] + "。", code:"apply(2 * o, l, m, todo[o]);\n// apply: sum[o] += v * (r - l + 1); todo[o] += v;", cur:o, spreadFrom:o, fresh:[2*o], q:q});
+  var b2 = sum[2*o+1], bt2 = todo[2*o+1];
+  apply(2*o+1, m+1, r, v);
+  snap({title:"spread：下传给右儿子 " + nodeName(2*o+1), text:"apply(右儿子 " + (2*o+1) + ", " + (m+1) + ", " + r + ", " + v + ")：sum[" + (2*o+1) + "] += " + sgn(v) + " × (" + r + " - " + (m+1) + " + 1) = " + b2 + " + " + sgn(v*(r-m)) + " = " + sum[2*o+1] + "；todo[" + (2*o+1) + "] += " + sgn(v) + " → " + bt2 + " + " + sgn(v) + " = " + todo[2*o+1] + "。", code:"apply(2 * o + 1, m + 1, r, todo[o]);", cur:o, spreadFrom:o, fresh:[2*o+1], q:q});
+  todo[o] = 0;
+  snap({title:"spread：" + nodeName(o) + " 清空标记", text:"两个儿子都收到了标记，todo[" + o + "] = 0。注意父节点的 sum[" + o + "] 不变，因为它本来就已经包含了这次加法。", code:"    todo[o] = 0;\n}", cur:o, fresh:[o], q:q});
+}
+
+/* ---------- update ---------- */
+function update(o,l,r,ql,qr,v,path){
+  if (ql <= l && r <= qr) {
+    var bs = sum[o], bt = todo[o];
+    apply(o,l,r,v);
+    snap({title:"update：" + nodeName(o) + " 被完全覆盖，整体加 " + v, text:"update(o=" + o + ", " + iv(l,r) + ", ql=" + ql + ", qr=" + qr + ", v=" + v + ")：ql <= l && r <= qr 成立，节点区间 " + iv(l,r) + " 完全在修改区间 " + iv(ql,qr) + " 内。apply：sum[" + o + "] += " + sgn(v) + " × " + (r-l+1) + " = " + bs + " + " + sgn(v*(r-l+1)) + " = " + sum[o] + "，todo[" + o + "] += " + sgn(v) + " → " + bt + " + " + sgn(v) + " = " + todo[o] + "。" + (l === r ? "（叶子没有儿子，标记留着也无妨。）" : "不再向下修改儿子，把“欠账”记在 todo 里，这就是懒标记。"), code:"if (ql <= l && r <= qr) { apply(o, l, r, v); return; }", cur:o, covered:[o], fresh:[o], path:path, q:[ql,qr], trace:["apply", o, sum[o], todo[o]]});
+    return;
+  }
+  var m = (l+r)>>1;
+  var dirs = [];
+  if (ql <= m) dirs.push("左儿子");
+  if (qr > m) dirs.push("右儿子");
+  snap({title:"update：" + nodeName(o) + " 未被完全覆盖", text:"update(o=" + o + ", " + iv(l,r) + ", ql=" + ql + ", qr=" + qr + ", v=" + v + ")：节点区间没有被修改区间完全覆盖，需要向下递归（" + dirs.join("和") + "）。向下之前先 spread(o=" + o + ")，把本节点的懒标记下传给儿子" + (todo[o] === 0 ? "；这里 todo[" + o + "] = 0，spread 直接返回。" : "。"), code:"spread(o, l, r);\nint m = (l + r) / 2;\nif (ql <= m) update(2 * o, l, m, ql, qr, v);\nif (qr > m) update(2 * o + 1, m + 1, r, ql, qr, v);", cur:o, path:path, q:[ql,qr]});
+  spread(o,l,r,[ql,qr]);
+  if (ql <= m) update(2*o, l, m, ql, qr, v, path.concat([o]));
+  if (qr > m) update(2*o+1, m+1, r, ql, qr, v, path.concat([o]));
+  var old = sum[o];
+  sum[o] = sum[2*o] + sum[2*o+1];
+  snap({title:"update：回溯更新 " + nodeName(o), text:"回到 " + nodeName(o) + "：sum[" + o + "] = sum[" + (2*o) + "] + sum[" + (2*o+1) + "] = " + sum[2*o] + " + " + sum[2*o+1] + " = " + sum[o] + (old === sum[o] ? "。" : "（原来是 " + old + "）。"), code:"sum[o] = sum[2 * o] + sum[2 * o + 1];", cur:o, fresh:[o], path:path, q:[ql,qr]});
+}
+function add(l,r,v,desc){
+  for (var ri = l; ri <= r; ri++) real[ri] += v;
+  snap({title:"区间加 add(" + l + ", " + r + ", " + v + ")", text: desc + "add(" + l + ", " + r + ", " + v + ")：把区间 " + iv(l,r) + " 内每个元素加上 " + v + "。调用 update(1, 0, n - 1, " + l + ", " + r + ", " + v + ")。", code:"void add(int l, int r, long long v) { update(1, 0, n - 1, l, r, v); }", q:[l,r], cur:1});
+  update(1,0,n-1,l,r,v,[]);
+}
+
+/* ---------- query ---------- */
+function query(o,l,r,ql,qr,path){
+  if (ql <= l && r <= qr) {
+    snap({title:"query：" + nodeName(o) + " 被完全覆盖", text:"query(o=" + o + ", " + iv(l,r) + ", ql=" + ql + ", qr=" + qr + ")：ql <= l && r <= qr 成立，直接返回 sum[" + o + "] = " + sum[o] + "。sum[" + o + "] 已经包含了本节点及祖先的所有加法，所以即使 todo[" + o + "] = " + todo[o] + " 也不影响结果。", code:"if (ql <= l && r <= qr) return sum[o];", cur:o, covered:[o], path:path, q:[ql,qr], trace:["hit", o, sum[o]], info:[["返回", sum[o]]]});
+    return sum[o];
+  }
+  var m = (l+r)>>1;
+  var side = qr <= m ? "只查左儿子" : (ql > m ? "只查右儿子" : "跨越中点，两边都查");
+  snap({title:"query：" + nodeName(o) + " 未被完全覆盖（" + side + "）", text:"query(o=" + o + ", " + iv(l,r) + ", ql=" + ql + ", qr=" + qr + ")：节点区间没有被查询区间完全覆盖，m = " + m + "，" + side + "。向下之前先 spread(o=" + o + ")" + (todo[o] === 0 ? "；这里 todo[" + o + "] = 0，spread 直接返回。" : "，因为 todo[" + o + "] = " + todo[o] + " ≠ 0。"), code:"spread(o, l, r);\nint m = (l + r) / 2;", cur:o, path:path, q:[ql,qr]});
+  spread(o,l,r,[ql,qr]);
+  if (qr <= m) return query(2*o, l, m, ql, qr, path.concat([o]));
+  if (ql > m) return query(2*o+1, m+1, r, ql, qr, path.concat([o]));
+  var L = query(2*o, l, m, ql, qr, path.concat([o]));
+  var R = query(2*o+1, m+1, r, ql, qr, path.concat([o]));
+  snap({title:"query：" + nodeName(o) + " 合并左右结果", text:"回到 " + nodeName(o) + "：左儿子返回 " + L + "，右儿子返回 " + R + "，相加得 " + (L+R) + "。", code:"return query(2 * o, l, m, ql, qr) + query(2 * o + 1, m + 1, r, ql, qr);", cur:o, path:path, q:[ql,qr], info:[["返回", L+R]]});
+  return L + R;
+}
+function logical(){
+  // 在副本上把所有懒标记彻底下传，再读叶子的 sum，得到每个下标当前的实际值
+  var SRC = null;
+  var S = JSON.parse(JSON.stringify(SRC ? SRC.sum : sum)), T = JSON.parse(JSON.stringify(SRC ? SRC.todo : todo)), res = [];
+  (function push(o,l,r){
+    if (S[o] === undefined) return;
+    if (l === r) { res[l] = S[o]; return; }
+    var m = (l+r)>>1;
+    if (T[o] !== 0) {
+      S[2*o] += T[o] * (m - l + 1); T[2*o] += T[o];
+      S[2*o+1] += T[o] * (r - m); T[2*o+1] += T[o];
+      T[o] = 0;
+    }
+    push(2*o, l, m); push(2*o+1, m+1, r);
+  })(1,0,n-1);
+  return res;
+}
+function ask(l,r,extra){
+  snap({title:"区间求和 ask(" + l + ", " + r + ")", text:(extra||"") + "ask(" + l + ", " + r + ")：查询区间 " + iv(l,r) + " 的和，调用 query(1, 0, n - 1, " + l + ", " + r + ")。", code:"long long ask(int l, int r) { return query(1, 0, n - 1, l, r); }", q:[l,r], cur:1});
+  var v = query(1,0,n-1,l,r,[]);
+  var lg = logical(), s = 0; for (var i=l;i<=r;i++) s += lg[i];
+  snap({title:"ask(" + l + ", " + r + ") = " + v, text:"查询结束，ask(" + l + ", " + r + ") = " + v + "。此时数组的实际值为 [" + lg.join(", ") + "]，其中下标 " + l + ".." + r + " 之和为 " + s + "，结果一致。", q:[l,r], result:v, info:[["结果", v]]});
+  return v;
+}
+
+ask(0,4);
+phase = "二、区间加 add(1, 3, 10)";
+add(1,3,10,"");
+phase = "三、修改后的查询 ask(0, 4)、ask(2, 2)、ask(0, 1)";
+ask(0,4); ask(2,2); ask(0,1);
+phase = "四、整段加 add(0, 4, -1)";
+add(0,4,-1,"");
+ask(0,4);
+phase = "五、补充查询 ask(1, 1)：懒标记下传";
+ask(1,1,"补充演示（模板 main 中没有这次查询）：");
+
+/* ================= 渲染 ================= */
+var svg = document.getElementById("svg");
+var X0 = 60, CW = 156;
+function ax(i){ return X0 + (i + 0.5) * CW; }
+var NW = 100, NH = 42;
+function nx(o){ var nd = nodes[o]; return (ax(nd.l) + ax(nd.r)) / 2; }
+var Y0 = 150, DY = 86;
+function ny(o){ return Y0 + nodes[o].depth * DY; }
+var phaseNames = [];
+steps.forEach(function(s){ if (phaseNames.indexOf(s.phase) < 0) phaseNames.push(s.phase); });
+var phasesEl = document.getElementById("phases");
+phaseNames.forEach(function(p){ var sp = document.createElement("span"); sp.textContent = p; phasesEl.appendChild(sp); });
+
+function logicalOf(st){
+  // 在副本上把所有懒标记彻底下传，再读叶子的 sum，得到每个下标当前的实际值
+  var SRC = st;
+  var S = JSON.parse(JSON.stringify(SRC ? SRC.sum : sum)), T = JSON.parse(JSON.stringify(SRC ? SRC.todo : todo)), res = [];
+  (function push(o,l,r){
+    if (S[o] === undefined) return;
+    if (l === r) { res[l] = S[o]; return; }
+    var m = (l+r)>>1;
+    if (T[o] !== 0) {
+      S[2*o] += T[o] * (m - l + 1); T[2*o] += T[o];
+      S[2*o+1] += T[o] * (r - m); T[2*o+1] += T[o];
+      T[o] = 0;
+    }
+    push(2*o, l, m); push(2*o+1, m+1, r);
+  })(1,0,n-1);
+  return res;
+}
+function draw(st){
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  var lg = st.real;
+  svg.appendChild(el("text", {x:8, y:34, "font-size":13, fill:"#6b7280"}, "初始数组"));
+  svg.appendChild(el("text", {x:8, y:82, "font-size":13, fill:"#6b7280"}, "当前实际值"));
+  for (var i = 0; i < n; i++) {
+    var inq = st.q && i >= st.q[0] && i <= st.q[1];
+    svg.appendChild(el("rect", {x:ax(i)-CW/2+30, y:14, width:CW-60, height:32, rx:6, fill:"#f9fafb", stroke:"#d1d5db"}));
+    svg.appendChild(el("text", {x:ax(i), y:36, "font-size":16, "text-anchor":"middle", fill:"#374151"}, String(a0[i])));
+    var known = lg[i] !== undefined;
+    svg.appendChild(el("rect", {x:ax(i)-CW/2+30, y:60, width:CW-60, height:34, rx:6, fill: inq ? "#fef9c3" : "#fff", stroke: inq ? "#ca8a04" : "#d1d5db", "stroke-width": inq ? 2 : 1.2}));
+    svg.appendChild(el("text", {x:ax(i), y:84, "font-size":18, "font-weight":"600", "text-anchor":"middle", fill: known && lg[i] !== a0[i] ? "#2563eb" : "#1f2937"}, known ? String(lg[i]) : "-"));
+    svg.appendChild(el("text", {x:ax(i), y:108, "font-size":11, "text-anchor":"middle", fill:"#9ca3af"}, "i=" + i));
+  }
+  if (st.q) {
+    var x1 = ax(st.q[0]) - CW/2 + 26, x2 = ax(st.q[1]) + CW/2 - 26;
+    svg.appendChild(el("path", {d:"M " + x1 + " 114 L " + x1 + " 119 L " + x2 + " 119 L " + x2 + " 114", stroke:"#ca8a04", "stroke-width":2, fill:"none"}));
+    svg.appendChild(el("text", {x:(x1+x2)/2, y:134, "font-size":12, "text-anchor":"middle", fill:"#a16207"}, "操作区间 " + iv(st.q[0], st.q[1])));
+  }
+  var defs = el("defs", {});
+  var mk = el("marker", {id:"darr", viewBox:"0 0 10 10", refX:9, refY:5, markerWidth:6, markerHeight:6, orient:"auto"});
+  mk.appendChild(el("path", {d:"M 0 0 L 10 5 L 0 10 z", fill:"#c026d3"})); defs.appendChild(mk); svg.appendChild(defs);
+  Object.keys(nodes).forEach(function(k){
+    var o = +k, nd = nodes[o];
+    if (nd.l === nd.r) return;
+    [2*o, 2*o+1].forEach(function(c){
+      var down = st.spreadFrom === o;
+      svg.appendChild(el("line", {x1:nx(o), y1:ny(o)+NH, x2:nx(c), y2:ny(c) - (down ? 4 : 0), stroke: down ? "#c026d3" : "#94a3b8", "stroke-width": down ? 3 : 1.6, "marker-end": down ? "url(#darr)" : ""}));
+    });
+  });
+  Object.keys(nodes).forEach(function(k){
+    var o = +k, nd = nodes[o];
+    var built = st.sum[o] !== undefined;
+    var fill = built ? "#fff" : "#f3f4f6", stroke = built ? "#9ca3af" : "#d1d5db", sw = 1.4;
+    if (st.path.indexOf(o) >= 0) { stroke = "#64748b"; sw = 2.2; }
+    if (st.covered.indexOf(o) >= 0) { fill = "#dcfce7"; stroke = "#16a34a"; sw = 2.5; }
+    if (st.fresh.indexOf(o) >= 0) { fill = "#dbeafe"; stroke = "#2563eb"; sw = 2.5; }
+    if (st.spreadFrom === o) { fill = "#fae8ff"; stroke = "#c026d3"; sw = 3; }
+    if (st.cur === o) { stroke = "#f59e0b"; sw = 3.5; if (fill === "#fff") fill = "#fef3c7"; }
+    svg.appendChild(el("rect", {x:nx(o)-NW/2, y:ny(o), width:NW, height:NH, rx:8, fill:fill, stroke:stroke, "stroke-width":sw}));
+    svg.appendChild(el("text", {x:nx(o), y:ny(o)-6, "font-size":12, "text-anchor":"middle", fill:"#6b7280"}, "#" + o + "  " + iv(nd.l, nd.r)));
+    svg.appendChild(el("text", {x:nx(o), y:ny(o)+28, "font-size":18, "font-weight":"600", "text-anchor":"middle", fill: built ? "#111827" : "#9ca3af"}, built ? String(st.sum[o]) : "?"));
+    if (built && st.todo[o] !== 0) {
+      var lab = "todo=" + st.todo[o];
+      svg.appendChild(el("rect", {x:nx(o)+NW/2-30, y:ny(o)-12, width:44, height:18, rx:9, fill:"#fce7f3", stroke:"#db2777"}));
+      svg.appendChild(el("text", {x:nx(o)+NW/2-8, y:ny(o)+1, "font-size":11, "text-anchor":"middle", fill:"#9d174d"}, lab));
+    }
+  });
+  var yB = Y0 + 3 * DY + NH + 26;
+  var parts = st.info.map(function(kv){ return kv[0] + " = " + kv[1]; });
+  if (parts.length) svg.appendChild(el("text", {x:8, y:yB, "font-size":14, "font-weight":"600", fill:"#111827"}, parts.join("      ")));
+}
+
+/* ================= 控件 ================= */
+var idx = 0, timer = null, delay = 1000;
+var btnPlay = document.getElementById("btnPlay"), btnPause = document.getElementById("btnPause"), btnPrev = document.getElementById("btnPrev"), btnNext = document.getElementById("btnNext"), btnReset = document.getElementById("btnReset");
+function render(){
+  var st = steps[idx];
+  draw(st);
+  document.getElementById("stepMeta").textContent = "第 " + (idx + 1) + " / " + steps.length + " 步 · " + st.phase + " · " + st.title;
+  document.getElementById("stepText").textContent = st.text;
+  var c = document.getElementById("stepCode"); c.textContent = st.code; c.style.display = st.code ? "" : "none";
+  document.getElementById("prog").style.width = ((idx + 1) / steps.length * 100) + "%";
+  Array.prototype.forEach.call(phasesEl.children, function(sp, k){ sp.className = phaseNames[k] === st.phase ? "on" : ""; });
+  btnPrev.disabled = idx === 0; btnNext.disabled = idx === steps.length - 1;
+  btnPlay.disabled = !!timer || idx === steps.length - 1; btnPause.disabled = !timer;
+}
+function pause(){ if (timer) { clearInterval(timer); timer = null; } render(); }
+function play(){ if (timer || idx >= steps.length - 1) return; timer = setInterval(function(){ if (idx < steps.length - 1) { idx++; render(); } if (idx >= steps.length - 1) pause(); }, delay); render(); }
+btnPlay.onclick = play; btnPause.onclick = pause;
+btnPrev.onclick = function(){ pause(); if (idx > 0) idx--; render(); };
+btnNext.onclick = function(){ pause(); if (idx < steps.length - 1) idx++; render(); };
+btnReset.onclick = function(){ pause(); idx = 0; render(); };
+document.getElementById("speed").oninput = function(){ delay = +this.value; document.getElementById("speedVal").textContent = (delay/1000).toFixed(2).replace(/0$/,"") + " 秒/步"; if (timer) { clearInterval(timer); timer = null; play(); } };
+render();
+window.__anim = { steps: steps, goto: function(k){ pause(); idx = Math.max(0, Math.min(steps.length-1, k)); render(); }, index: function(){ return idx; } };
+})();
+</script>
+</body>
+</html>

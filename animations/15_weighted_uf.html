@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：带权并查集（倍数关系）</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--ok:#2e7d4f;--bad:#b3261e;--new:#e8a33d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 28px}
+header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:6px}
+header.hd h1{font-size:22px;margin:0}
+.pid{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:12px;color:#4b5364}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:12px}
+@media (max-width:820px){.stage{grid-template-columns:1fr}}
+.canvas{overflow:auto}
+svg{display:block;width:100%;height:auto}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.op{font-size:12.5px;padding:2px 9px;border-radius:8px;background:#f1ede4;border:1px solid var(--line);color:#4b5364;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.op.cur{background:var(--accent);border-color:var(--accent);color:#fff}
+.op.done{background:#e3efe6;border-color:#bcd8c4;color:#245c3a}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+button{font:inherit;font-size:14px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:#f1ede4}
+button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+button.primary:hover{background:#184c62}
+button:disabled{opacity:.45;cursor:default}
+.counter{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.explain{border-left:4px solid var(--accent);padding:8px 12px;background:#fbf6ee;border-radius:0 10px 10px 0;min-height:64px}
+.explain .ph{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+.explain p{margin:2px 0 0}
+.side h3{font-size:14px;margin:0 0 6px;color:#3a4152}
+.side .panel+.panel{margin-top:12px}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:8px 6px;font-size:12.5px;line-height:1.55;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre.code div{padding:0 6px;white-space:pre;border-radius:4px}
+pre.code div.hl{background:#3b4a2a;color:#fff6d8;box-shadow:inset 3px 0 0 #e8a33d}
+table.st{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.st th,table.st td{border:1px solid var(--line);padding:2px 6px;text-align:center}
+table.st th{background:#f1ede4;font-weight:600}
+table.st td.chg{background:#fde7c7;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #8a8170;background:#fff}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--chip);padding:0 4px;border-radius:4px}
+.seq{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}
+.seq b{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;min-width:24px;text-align:center;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 5px}
+.seq b.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seq b.done{background:#dbe7ef;border-color:#b6ccda}
+.seq small{display:block;font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd"><h1>动画演示：带权并查集（倍数关系）</h1><span class="pid">P30 带权并查集</span></header>
+<p class="sub">在并查集的父指针上额外维护 dis[x] = value(x) / value(root(x))；合并时计算两个代表元之间的比值，路径压缩时把权值累乘到代表元。</p>
+<div class="ops"><span class="op" data-op="0">merge(0, 1, 2) 即 a/b=2</span><span class="op" data-op="1">merge(1, 2, 3) 即 b/c=3</span><span class="op" data-op="2">merge(2, 3, 0.5) 即 c/d=0.5</span><span class="op" data-op="3">ratio(0, 3)</span><span class="op" data-op="4">ratio(3, 0)</span><span class="op" data-op="5">merge(0, 3, 2.5)</span><span class="op" data-op="6">merge(0, 3, 3)</span></div>
+
+<div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="pause" type="button">❚❚ 暂停</button>
+  <button id="prev" type="button">‹ 上一步</button>
+  <button id="next" type="button">下一步 ›</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="counter" id="counter"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain" aria-live="polite"></div>
+
+<div class="stage">
+  <div class="panel canvas" id="canvas"></div>
+  <div class="side">
+  <div class="panel"><h3>当前状态</h3><div id="state"></div></div>
+  <div class="panel"><h3>操作结果</h3><div id="results" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px"></div></div>
+  </div>
+</div>
+<div class="legend"><span><i style="border-color:#1f5f7a;border-width:3px"></i>代表元（fa[x] = x）</span><span><i style="background:#f6c9a8;border-color:#b4502a"></i>当前访问的节点 / find 走过的路径</span><span>边上的 ×w 是 dis[x] = value(x) / value(fa[x])</span><span>橙色箭头：本次 merge 新挂上的边</span><span>绿色箭头：路径压缩后改指向代表元的边</span></div>
+<div class="panel" style="margin-top:12px"><h3>模板代码 15_weighted_uf.cpp（高亮当前执行的行）</h3><pre class="code">
+<div data-l="6"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">6</span>struct WeightedUF {</div>
+<div data-l="7"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">7</span>    vector&lt;int&gt; fa;</div>
+<div data-l="8"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">8</span>    vector&lt;double&gt; dis;</div>
+<div data-l="9"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">9</span>    explicit WeightedUF(int n) : fa(n), dis(n, 1.0) { iota(fa.begin(), fa.end(), 0); }</div>
+<div data-l="10"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">10</span>    int find(int x) {</div>
+<div data-l="11"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">11</span>        if (fa[x] != x) {</div>
+<div data-l="12"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">12</span>            int p = fa[x];</div>
+<div data-l="13"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">13</span>            int root = find(p);</div>
+<div data-l="14"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">14</span>            dis[x] *= dis[p];       // 必须用递归前保存的父节点 p：find(p) 已经把 fa[p] 改成了 root</div>
+<div data-l="15"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">15</span>            fa[x] = root;</div>
+<div data-l="16"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">16</span>        }</div>
+<div data-l="17"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">17</span>        return fa[x];</div>
+<div data-l="18"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">18</span>    }</div>
+<div data-l="19"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">19</span>    // x、y 在同一集合时返回 value(x) / value(y)</div>
+<div data-l="20"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">20</span>    double ratio(int x, int y) { find(x); find(y); return dis[x] / dis[y]; }</div>
+<div data-l="21"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">21</span>    // 加入信息 value(x) / value(y) = v；返回该信息是否与已知信息一致</div>
+<div data-l="22"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">22</span>    bool merge(int x, int y, double v) {</div>
+<div data-l="23"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">23</span>        int rx = find(x), ry = find(y);</div>
+<div data-l="24"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">24</span>        if (rx == ry) return fabs(dis[x] / dis[y] - v) &lt; 1e-9;</div>
+<div data-l="25"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">25</span>        // v = dis[x]*value(rx) / (dis[y]*value(ry)) =&gt; value(rx)/value(ry) = v * dis[y] / dis[x]</div>
+<div data-l="26"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">26</span>        dis[rx] = v * dis[y] / dis[x];</div>
+<div data-l="27"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">27</span>        fa[rx] = ry;</div>
+<div data-l="28"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">28</span>        return true;</div>
+<div data-l="29"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">29</span>    }</div>
+<div data-l="30"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">30</span>};</div>
+</pre>
+</div>
+<p class="note">动画逐步执行 <code>templates/15_weighted_uf.cpp</code> 的 <code>find</code>（带权路径压缩）、<code>merge</code>、<code>ratio</code>。前两步 <code>a/b = 2</code>、<code>b/c = 3</code> 与模板 <code>main</code> 相同；这里多加入一个变量 d（c/d = 0.5），让链条变成 3 层，从而展示路径压缩时的权值累乘。纯 C 版 <code>15_weighted_uf.c</code> 的 <code>wuf_find</code> 没有单独保存父节点，而是在递归后用 <code>dis[u-&gt;fa[x]]</code>：递归 <code>find(fa[x])</code> 只会修改父节点及其祖先的 fa，不会修改 <code>fa[x]</code> 本身，所以两种写法结果相同。快捷键：← / → 切换步骤，空格播放或暂停。</p>
+</div>
+<script>
+
+// ===== 带权并查集：按 15_weighted_uf.cpp 的 WeightedUF 逐步模拟并记录每一步 =====
+const N = 4;
+const NAME = ['a', 'b', 'c', 'd'];
+const OPS = [
+  {kind:'merge', x:0, y:1, v:2}, {kind:'merge', x:1, y:2, v:3}, {kind:'merge', x:2, y:3, v:0.5},
+  {kind:'ratio', x:0, y:3}, {kind:'ratio', x:3, y:0},
+  {kind:'merge', x:0, y:3, v:2.5}, {kind:'merge', x:0, y:3, v:3},
+];
+const nm = i => NAME[i] + '(' + i + ')';
+const fmt = v => { const r = Math.round(v * 1e6) / 1e6; return String(r); };
+const oplabel = o => o.kind === 'merge' ? 'merge(' + o.x + ', ' + o.y + ', ' + fmt(o.v) + ')' : 'ratio(' + o.x + ', ' + o.y + ')';
+const b = s => '<b>' + s + '</b>';
+const mc = c => '<code>' + c + '</code>';
+const snap = o => JSON.parse(JSON.stringify(o));
+
+function buildSteps(){
+  const fa = Array.from({length: N}, (_, i) => i), dis = Array(N).fill(1);
+  const steps = [], results = [];
+  const base = () => ({ fa: fa.slice(), dis: dis.slice(), results: snap(results) });
+  steps.push(Object.assign({ op: -1, phase: '', text: '初始化 ' + mc('WeightedUF(4)') + '：4 个变量 a、b、c、d 对应节点 0、1、2、3。每个节点自成一个集合，' + mc('fa[i] = i') + '，' + mc('dis[i] = 1.0') + '。约定 ' + mc('dis[x] = value(x) / value(root(x))') + '，边上标注的就是 ' + mc('dis[x]') + '。', cur: [], path: [], lines: [9], call: '' }, base()));
+
+  function find(x, oi, why) {
+    const path = [];
+    function rec(v) {
+      path.push(v);
+      if (fa[v] === v) {
+        steps.push(Object.assign({ op: oi, phase: why, text: mc('find(' + v + ')') + '：' + mc('fa[' + v + '] == ' + v) + '，' + v + ' 是代表元，返回 ' + b(v) + '。', cur: [v], path: path.slice(), root: v, lines: [17], call: 'find(' + x + ')' }, base()));
+        return v;
+      }
+      const p = fa[v];
+      steps.push(Object.assign({ op: oi, phase: why, text: mc('find(' + v + ')') + '：' + mc('fa[' + v + '] = ' + p + ' ≠ ' + v) + '，先保存父节点 ' + mc('p = fa[' + v + '] = ' + p) + '，再递归调用 ' + mc('find(' + p + ')') + '。', cur: [v, p], path: path.slice(), lines: [11, 12, 13], call: 'find(' + x + ')' }, base()));
+      const root = rec(p);
+      const before = dis[v];
+      dis[v] *= dis[p];
+      steps.push(Object.assign({ op: oi, phase: why, text: '递归返回 root = ' + root + '。更新权值 ' + mc('dis[' + v + '] *= dis[' + p + ']') + '：' + fmt(before) + ' × ' + fmt(dis[p]) + ' = ' + b(fmt(dis[v])) + '。' + (fa[p] !== p ? '这里用的是递归前保存的父节点 p = ' + p + '：此时递归已把 fa[' + p + '] 改成了 root = ' + root + '，若改用 fa[' + v + '] 就会取错节点。' : '这里 p = ' + p + ' 本身就是代表元，它的 fa 不会被递归修改。'), cur: [v], path: path.slice(), root, weightChanged: before !== dis[v] ? v : -1, lines: [14], call: 'find(' + x + ')' }, base()));
+      fa[v] = root;
+      steps.push(Object.assign({ op: oi, phase: why, text: '路径压缩 ' + mc('fa[' + v + '] = root') + '：节点 ' + v + ' 直接指向代表元 ' + b(root) + '，此时 dis[' + v + '] = ' + fmt(dis[v]) + ' 表示 value(' + NAME[v] + ') / value(' + NAME[root] + ')。返回 ' + b(root) + '。', cur: [v], path: path.slice(), root, compressed: v === p ? -1 : v, lines: [15], call: 'find(' + x + ')' }, base()));
+      return root;
+    }
+    return rec(x);
+  }
+
+  OPS.forEach((o, oi) => {
+    const lab = oplabel(o);
+    if (o.kind === 'merge') {
+      const rel = 'value(' + NAME[o.x] + ') / value(' + NAME[o.y] + ') = ' + fmt(o.v);
+      steps.push(Object.assign({ op: oi, phase: lab, text: '开始 ' + b(lab) + '：加入信息 ' + mc(rel) + '。先求 ' + mc('rx = find(' + o.x + ')') + '、' + mc('ry = find(' + o.y + ')') + '。', cur: [o.x, o.y], path: [], lines: [23], call: lab }, base()));
+      const rx = find(o.x, oi, lab + ' · find(' + o.x + ')');
+      const ry = find(o.y, oi, lab + ' · find(' + o.y + ')');
+      if (rx === ry) {
+        const q = dis[o.x] / dis[o.y];
+        const ok = Math.abs(q - o.v) < 1e-9;
+        results.push(lab + ' = ' + ok);
+        steps.push(Object.assign({ op: oi, phase: lab, text: mc('rx = ry = ' + rx) + '，' + NAME[o.x] + ' 与 ' + NAME[o.y] + ' 已在同一集合。检查已知信息是否一致：' + mc('dis[' + o.x + '] / dis[' + o.y + '] = ' + fmt(dis[o.x]) + ' / ' + fmt(dis[o.y]) + ' = ' + fmt(q)) + '，新信息给出 ' + fmt(o.v) + '，' + (ok ? '两者相等，信息一致，返回 ' + b('true') + '。' : '两者不等，新信息与已知信息矛盾，返回 ' + b('false') + '。') + '结构不做修改。', cur: [o.x, o.y], path: [], lines: [24], call: lab }, base()));
+        return;
+      }
+      const dx0 = dis[o.x], dy0 = dis[o.y];
+      dis[rx] = o.v * dy0 / dx0;
+      steps.push(Object.assign({ op: oi, phase: lab, text: mc('rx = ' + rx + '，ry = ' + ry) + '，不在同一集合。由 ' + mc('v = dis[x]·value(rx) / (dis[y]·value(ry))') + ' 推出 ' + mc('value(rx) / value(ry) = v · dis[y] / dis[x]') + '，所以 ' + mc('dis[' + rx + '] = ' + fmt(o.v) + ' × ' + fmt(dy0) + ' / ' + fmt(dx0) + ' = ' + fmt(dis[rx])) + '。', cur: [rx], path: [], lines: [26], call: lab }, base()));
+      fa[rx] = ry;
+      results.push(lab + ' = true');
+      steps.push(Object.assign({ op: oi, phase: lab, text: '执行 ' + mc('fa[' + rx + '] = ' + ry) + '：把代表元 ' + rx + ' 挂到 ' + ry + ' 下面，边上的权值 dis[' + rx + '] = ' + fmt(dis[rx]) + '。信息 ' + mc(rel) + ' 已加入，返回 ' + b('true') + '。', cur: [rx, ry], path: [], merged: rx, lines: [27, 28], call: lab }, base()));
+    } else {
+      steps.push(Object.assign({ op: oi, phase: lab, text: '开始 ' + b(lab) + '：若两节点在同一集合，返回 ' + mc('value(' + NAME[o.x] + ') / value(' + NAME[o.y] + ') = dis[' + o.x + '] / dis[' + o.y + ']') + '。先执行 ' + mc('find(' + o.x + ')') + ' 和 ' + mc('find(' + o.y + ')') + '。', cur: [o.x, o.y], path: [], lines: [20], call: lab }, base()));
+      find(o.x, oi, lab + ' · find(' + o.x + ')');
+      find(o.y, oi, lab + ' · find(' + o.y + ')');
+      const r = dis[o.x] / dis[o.y];
+      results.push(lab + ' = ' + fmt(r));
+      steps.push(Object.assign({ op: oi, phase: lab, text: '两次 find 之后，' + mc('dis[' + o.x + '] = ' + fmt(dis[o.x])) + '，' + mc('dis[' + o.y + '] = ' + fmt(dis[o.y])) + '，返回 ' + mc(fmt(dis[o.x]) + ' / ' + fmt(dis[o.y]) + ' = ' + fmt(r)) + '，即 ' + b(NAME[o.x] + ' / ' + NAME[o.y] + ' = ' + fmt(r)) + '。', cur: [o.x, o.y], path: [], lines: [20], call: lab }, base()));
+    }
+  });
+  return steps;
+}
+
+// ===== 绘图 =====
+function draw(st, prev){
+  const fa = st.fa, dis = st.dis, n = fa.length;
+  const kids = Array.from({length: n}, () => []);
+  const roots = [];
+  for (let i = 0; i < n; i++) { if (fa[i] === i) roots.push(i); else kids[fa[i]].push(i); }
+  kids.forEach(k => k.sort((a, c) => a - c));
+  const pos = {};
+  let leaf = 0, maxD = 0;
+  function dfs(u, d){
+    maxD = Math.max(maxD, d);
+    let x;
+    if (!kids[u].length) x = leaf++;
+    else { const xs = kids[u].map(v => dfs(v, d + 1)); x = (xs[0] + xs[xs.length - 1]) / 2; }
+    pos[u] = { x, d };
+    return x;
+  }
+  roots.forEach(r => { dfs(r, 0); leaf += 0.6; });
+  const gx = 96, gy = 84, R = 22;
+  const W = Math.max(520, 40 + leaf * gx), H = 56 + (maxD + 1) * gy + 20;
+  const X = u => 30 + pos[u].x * gx + gx / 2, Y = u => 44 + pos[u].d * gy;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="带权并查集">';
+  s += '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a8170"/></marker><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b4502a"/></marker><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>';
+  const pathEdges = new Set();
+  for (let i = 1; i < (st.path || []).length; i++) pathEdges.add(st.path[i - 1]);
+  for (let u = 0; u < n; u++) {
+    if (fa[u] === u) continue;
+    const p = fa[u];
+    const x1 = X(u), y1 = Y(u) - R, x2 = X(p), y2 = Y(p) + R;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    let col = '#8a8170', sw = 1.8, mk = 'ah';
+    if (pathEdges.has(u)) { col = '#b4502a'; sw = 3; mk = 'ah2'; }
+    const faChanged = prev && prev.fa[u] !== fa[u];
+    if (st.compressed === u || (faChanged && st.merged !== u)) { col = '#2e7d4f'; sw = 3.2; mk = 'ah3'; }
+    if (st.merged === u) { col = '#b4502a'; sw = 3.5; mk = 'ah2'; }
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + (x2 - dx / len * 3) + '" y2="' + (y2 - dy / len * 3) + '" stroke="' + col + '" stroke-width="' + sw + '" marker-end="url(#' + mk + ')"/>';
+    const mx = x1 + dx * 0.38, my = y1 + dy * 0.38;
+    const px = -dy / len, py = dx / len;
+    const chg = prev && (prev.dis[u] !== dis[u] || prev.fa[u] !== fa[u]);
+    s += '<rect x="' + (mx + px * 22 - 4) + '" y="' + (my + py * 22 - 11) + '" width="' + (fmt(dis[u]).length * 8 + 34) + '" height="21" rx="6" fill="' + (chg ? '#fde7c7' : '#f1ede4') + '" stroke="#e4dfd4"/>';
+    s += '<text x="' + (mx + px * 22 + 2) + '" y="' + (my + py * 22 + 4) + '" style="font:700 12px ui-monospace,Menlo,Consolas,monospace;fill:#1f5f7a">×' + fmt(dis[u]) + '</text>';
+  }
+  for (let u = 0; u < n; u++) {
+    const x = X(u), y = Y(u), isRoot = fa[u] === u;
+    let fill = '#fff', stroke = '#8a8170', sw = 2;
+    if ((st.path || []).includes(u)) { fill = '#fbe3d6'; stroke = '#b4502a'; }
+    if ((st.cur || []).includes(u)) { fill = '#f6c9a8'; stroke = '#b4502a'; sw = 3.2; }
+    if (st.weightChanged === u) { fill = '#fde7c7'; }
+    if (isRoot) s += '<circle cx="' + x + '" cy="' + y + '" r="' + (R + 4) + '" fill="none" stroke="#1f5f7a" stroke-width="2"/>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+    s += '<text x="' + x + '" y="' + (y + 1) + '" text-anchor="middle" style="font:700 15px ui-monospace,Menlo,Consolas,monospace;fill:#1d2330">' + NAME[u] + '</text>';
+    s += '<text x="' + x + '" y="' + (y + 14) + '" text-anchor="middle" style="font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:#5d6575">' + u + '</text>';
+    if (isRoot) s += '<text x="' + x + '" y="' + (y - R - 10) + '" text-anchor="middle" style="font:12px sans-serif;fill:#1f5f7a">代表元</text>';
+  }
+  s += '</svg>';
+  document.getElementById('canvas').innerHTML = s;
+  let t = '<table class="st"><tr><th>节点</th>' + fa.map((_, i) => '<th>' + NAME[i] + '(' + i + ')</th>').join('') + '</tr>';
+  t += '<tr><th>fa</th>' + fa.map((v, i) => '<td class="' + (prev && prev.fa[i] !== v ? 'chg' : '') + '">' + v + '</td>').join('') + '</tr>';
+  t += '<tr><th>dis</th>' + dis.map((v, i) => '<td class="' + (prev && prev.dis[i] !== v ? 'chg' : '') + '">' + fmt(v) + '</td>').join('') + '</tr></table>';
+  if (st.call) t += '<div style="font-size:13px;margin-top:6px">当前调用：<code>' + st.call + '</code></div>';
+  document.getElementById('state').innerHTML = t;
+  document.getElementById('results').innerHTML = st.results.length ? st.results.map(r => '<div>' + r + '</div>').join('') : '<div style="color:#5d6575">（尚无）</div>';
+}
+
+window.ANIM = { steps: buildSteps(), draw: draw };
+</script>
+<script>
+// 通用播放器：steps[0] 为初始状态，steps[k] 为第 k 步之后的状态
+(function(){
+  const S = window.ANIM.steps, N = S.length - 1;
+  let idx = 0, timer = null;
+  const $ = id => document.getElementById(id);
+  const DELAY = 1000; // 自动播放每步约 1 秒
+  function render(){
+    const st = S[idx];
+    window.ANIM.draw(st, idx > 0 ? S[idx-1] : null);
+    $('explain').innerHTML = '<div class="ph">' + (idx === 0 ? '初始状态' : '第 ' + idx + ' 步 · ' + esc(st.phase || '')) + '</div><p>' + st.text + '</p>';
+    $('counter').textContent = '步骤 ' + idx + ' / ' + N;
+    $('bar').style.width = (N ? idx / N * 100 : 0) + '%';
+    $('prev').disabled = idx === 0;
+    $('next').disabled = idx === N;
+    document.querySelectorAll('.op').forEach(el => {
+      const o = +el.dataset.op;
+      el.classList.toggle('cur', st.op === o);
+      el.classList.toggle('done', st.op > o);
+    });
+    document.querySelectorAll('pre.code div').forEach(el => el.classList.remove('hl'));
+    (st.lines || []).forEach(l => { const el = document.querySelector('pre.code div[data-l="' + l + '"]'); if (el) el.classList.add('hl'); });
+  }
+  function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+  function pause(){ if (timer) { clearInterval(timer); timer = null; } }
+  function play(){
+    if (idx === N) idx = 0;
+    render();
+    timer = setInterval(() => { if (idx < N) { idx++; render(); } if (idx === N) pause(); }, DELAY);
+  }
+  $('play').onclick = () => { if (!timer) play(); };
+  $('pause').onclick = () => pause();
+  $('prev').onclick = () => { pause(); if (idx > 0) { idx--; render(); } };
+  $('next').onclick = () => { pause(); if (idx < N) { idx++; render(); } };
+  $('reset').onclick = () => { pause(); idx = 0; render(); };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') $('next').click();
+    else if (e.key === 'ArrowLeft') $('prev').click();
+    else if (e.key === ' ') { e.preventDefault(); timer ? pause() : play(); }
+  });
+  window.ANIM.goto = i => { pause(); idx = Math.max(0, Math.min(N, i)); render(); };
+  window.ANIM.count = N;
+  render();
+})();
+</script>
+</body>
+</html>

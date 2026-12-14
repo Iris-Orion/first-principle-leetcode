@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二维差分 · 动画演示</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--hi:#fff1c2;--hi-b:#d9a400;--pos:#dff1e3;--pos-b:#3a8a55;--neg:#fbe0dc;--neg-b:#c4473a;--done:#e3eef4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.anim{max-width:960px;margin:0 auto;padding:18px 16px 22px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.4}
+.anim .sub{color:var(--muted);font-size:13.5px;margin:0 0 10px}
+.tag{display:inline-block;background:var(--chip);border-radius:999px;padding:0 9px;font-size:12.5px;margin-right:6px;color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:13.5px;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.example{font-size:14px;margin:6px 0 10px}
+.example code,code.inl{background:var(--chip);padding:1px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.controls button.primary{background:var(--accent);border-color:var(--accent);color:#fff;min-width:76px}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls .prog{margin-left:auto;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
+.bar{height:4px;background:var(--chip);border-radius:2px;overflow:hidden;margin:-4px 0 12px}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.explain{border-left:4px solid var(--accent);background:#fbf6ee;padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 14px;min-height:3.2em}
+.explain b{color:var(--accent)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-width:0}
+.panel h2{font-size:13.5px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.stage{display:flex;flex-direction:column;gap:12px}
+.rowlab{font-size:13px;color:var(--muted);margin:2px 0 4px}
+.arr{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end}
+.col{display:flex;flex-direction:column;align-items:center;gap:2px}
+.idx{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cell{width:44px;height:40px;display:flex;align-items:center;justify-content:center;border:1.5px solid #cfc8ba;border-radius:6px;background:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;transition:background .35s,border-color .35s,transform .35s}
+.cell.sm{width:38px;height:36px;font-size:15px}
+.cell.hi{background:var(--hi);border-color:var(--hi-b);transform:translateY(-2px)}
+.cell.pos{background:var(--pos);border-color:var(--pos-b)}
+.cell.neg{background:var(--neg);border-color:var(--neg-b)}
+.cell.done{background:var(--done);border-color:#7aa6bb}
+.cell.cur{outline:3px solid var(--accent2);outline-offset:1px}
+.cell.range{box-shadow:inset 0 -4px 0 var(--accent)}
+.cell.ptr{border-color:var(--accent2);border-width:2.5px}
+.cell.empty{color:#bbb;background:#faf8f4}
+.cell.extra{background:#f3f0ea;border-style:dashed;color:#666}
+.mark{font-size:11.5px;height:16px;line-height:16px;color:var(--accent);font-weight:600;white-space:nowrap}
+.mark.blue{color:var(--accent2)}
+.grid{display:inline-grid;gap:4px}
+.grid .cell{width:42px;height:38px}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.var{border:1px solid var(--line);border-radius:8px;padding:2px 10px;background:var(--paper);font-size:13.5px}
+.var b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;margin-left:4px}
+.var.hi{background:var(--hi);border-color:var(--hi-b)}
+.stackwrap{display:flex;gap:10px;align-items:flex-end}
+.stack{display:flex;flex-direction:column-reverse;gap:3px;min-height:44px;padding:4px 6px 6px;border:2px solid #b9b1a2;border-top:none;border-radius:0 0 8px 8px;min-width:72px;align-items:stretch}
+.stack .cell{width:auto;min-width:56px;padding:0 8px;height:32px;font-size:14px}
+.stack .empty-note{color:#aaa;font-size:12.5px;text-align:center}
+.toplab{font-size:12px;color:var(--muted);writing-mode:horizontal-tb}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:8px 0;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
+pre.code .ln{display:block;padding:0 10px 0 6px;white-space:pre}
+pre.code .ln .no{display:inline-block;width:2em;color:#6b7385;text-align:right;margin-right:10px;user-select:none}
+pre.code .ln.on{background:#3a3320;box-shadow:inset 3px 0 0 #f0b429}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1.5px solid #cfc8ba;background:#fff}
+.legend .l-hi::before{background:var(--hi);border-color:var(--hi-b)}
+.legend .l-pos::before{background:var(--pos);border-color:var(--pos-b)}
+.legend .l-neg::before{background:var(--neg);border-color:var(--neg-b)}
+.legend .l-done::before{background:var(--done);border-color:#7aa6bb}
+.legend .l-range::before{box-shadow:inset 0 -4px 0 var(--accent)}
+.legend .l-cur::before{outline:2px solid var(--accent2)}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.events{display:flex;flex-wrap:wrap;gap:5px}
+.ev{border:1.5px solid #cfc8ba;border-radius:6px;padding:2px 8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:#fff;transition:background .3s}
+.ev.plus{border-color:var(--pos-b)}
+.ev.minus{border-color:var(--neg-b)}
+.ev.seen{background:#eeeae2;color:#777}
+.ev.hi{background:var(--hi);border-color:var(--hi-b);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="anim" id="app">
+  <h1>二维差分 <span style="font-weight:400;color:var(--muted);font-size:15px">模板 05_diff2d</span></h1>
+  <p class="sub"><span class="tag">P11 二维差分</span>子矩阵 [r1..r2] × [c1..c2] 加 v：在四个角打标记，最后用二维前缀和还原。</p>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="example" id="example"></div>
+  <div class="controls">
+    <button type="button" class="primary" id="play">播放</button>
+    <button type="button" id="pause">暂停</button>
+    <button type="button" id="prev">上一步</button>
+    <button type="button" id="next">下一步</button>
+    <button type="button" id="reset">重置</button>
+    <span class="prog" id="prog"></span>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="explain" id="explain" aria-live="polite"></div>
+  <div class="layout">
+    <div class="panel stage" id="stage"></div>
+    <div class="panel"><h2>模板代码（C++，节选，行号为节选内行号）</h2><pre class="code" id="code"></pre></div>
+  </div>
+  <p class="note">快捷键：← 上一步，→ 下一步，空格 播放/暂停。自动播放每步 1 秒。</p>
+</div>
+<script>
+
+function makePlayer(demos){
+  const $=s=>document.querySelector(s);
+  const tabs=$('#tabs'), stage=$('#stage'), code=$('#code'), explain=$('#explain'), prog=$('#prog'), bar=$('#bar');
+  const bPlay=$('#play'), bPause=$('#pause'), bPrev=$('#prev'), bNext=$('#next'), bReset=$('#reset');
+  let di=0, k=0, timer=null;
+  const DELAY=1000;
+  function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+  function renderCode(lines,on){
+    code.innerHTML=lines.map((l,i)=>'<span class="ln'+(on.includes(i+1)?' on':'')+'"><span class="no">'+(i+1)+'</span>'+esc(l)+'</span>').join('');
+  }
+  function render(){
+    const d=demos[di], st=d.steps[k];
+    stage.innerHTML=d.view(st);
+    renderCode(d.code, st.lines||[]);
+    explain.innerHTML='<b>第 '+(k+1)+' 步：</b>'+st.text;
+    prog.textContent='步骤 '+(k+1)+' / '+d.steps.length;
+    bar.style.width=(100*k/(d.steps.length-1))+'%';
+    bPrev.disabled=k===0; bNext.disabled=k===d.steps.length-1;
+    bPlay.disabled=!!timer; bPause.disabled=!timer;
+    [...tabs.children].forEach((b,i)=>b.setAttribute('aria-selected',i===di));
+    document.getElementById('example').innerHTML=d.example;
+  }
+  function pause(){ if(timer){clearInterval(timer);timer=null;} render(); }
+  function play(){
+    const d=demos[di];
+    if(k===d.steps.length-1) k=0;
+    timer=setInterval(()=>{ if(k<demos[di].steps.length-1){k++;render();} else pause(); },DELAY);
+    render();
+  }
+  bPlay.onclick=()=>{if(!timer)play();};
+  bPause.onclick=()=>{pause();};
+  bPrev.onclick=()=>{pause(); if(k>0)k--; render();};
+  bNext.onclick=()=>{pause(); if(k<demos[di].steps.length-1)k++; render();};
+  bReset.onclick=()=>{pause(); k=0; render();};
+  demos.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.textContent=d.name;b.onclick=()=>{pause();di=i;k=0;render();};tabs.appendChild(b);});
+  if(demos.length<2) tabs.style.display='none';
+  document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight')bNext.click(); else if(e.key==='ArrowLeft')bPrev.click(); else if(e.key===' '){e.preventDefault();bPlay.click();} });
+  render();
+  window.__anim={demos, get di(){return di;}, get k(){return k;}, select(i){pause();di=i;k=0;render();}, goto(j){pause();k=j;render();}};
+}
+
+(function(){
+const code = [
+"struct Diff2D {",
+"    int m, n;",
+"    vector<vector<long long>> d;",
+"    Diff2D(int m, int n) : m(m), n(n), d(m + 2, vector<long long>(n + 2, 0)) {}",
+"    void add(int r1, int c1, int r2, int c2, long long v) {",
+"        d[r1][c1] += v; d[r1][c2 + 1] -= v; d[r2 + 1][c1] -= v; d[r2 + 1][c2 + 1] += v;",
+"    }",
+"    vector<vector<long long>> restore() {",
+"        vector<vector<long long>> a(m, vector<long long>(n));",
+"        for (int i = 0; i < m; ++i)",
+"            for (int j = 0; j < n; ++j) {",
+"                long long up = i ? d[i - 1][j] : 0, lf = j ? d[i][j - 1] : 0, ul = (i && j) ? d[i - 1][j - 1] : 0;",
+"                d[i][j] += up + lf - ul;",
+"                a[i][j] = d[i][j];",
+"            }",
+"        return a;",
+"    }",
+"};",
+"// 驱动：Diff2D f(3, 3); f.add(1, 1, 2, 2, 1); f.add(0, 0, 1, 1, 1);",
+"// auto a = f.restore();  // {{1,1,0},{1,2,1},{0,1,1}}"
+];
+const m=3,n=3,R=m+2,C=n+2;
+function build(){
+  const steps=[];
+  let d=Array.from({length:R},()=>new Array(C).fill(0));
+  let a=Array.from({length:m},()=>new Array(n).fill(null));
+  const snap=o=>steps.push(Object.assign({d:d.map(r=>r.slice()),a:a.map(r=>r.slice()),phase:'add',marks:{},cls:{},acls:{},rect:null,refs:[]},o));
+  snap({lines:[4,19], text:'初始化：m = n = 3，差分矩阵 d 开 (m+2) × (n+2) = 5 × 5 并全部置 0。多开一行一列，保证 r2+1、c2+1 不会越界。'});
+  const ops=[[1,1,2,2,1],[0,0,1,1,1]];
+  const cornerText=[
+    (r1,c1,r2,c2,v)=>'左上角 d['+r1+']['+c1+'] += '+v+'：从 ('+r1+', '+c1+') 开始，向右、向下的区域都加上 '+v+'。',
+    (r1,c1,r2,c2,v)=>'右上角外侧 d['+r1+']['+(c2+1)+'] −= '+v+'：从第 '+(c2+1)+' 列开始抵消，使加 '+v+' 的效果在第 '+c2+' 列之后停止。',
+    (r1,c1,r2,c2,v)=>'左下角外侧 d['+(r2+1)+']['+c1+'] −= '+v+'：从第 '+(r2+1)+' 行开始抵消，使加 '+v+' 的效果在第 '+r2+' 行之后停止。',
+    (r1,c1,r2,c2,v)=>'右下角外侧 d['+(r2+1)+']['+(c2+1)+'] += '+v+'：右下方被上面两个 −'+v+' 重复抵消了一次，这里补回 '+v+'。'
+  ];
+  ops.forEach(([r1,c1,r2,c2,v],t)=>{
+    const corners=[[r1,c1,v],[r1,c2+1,-v],[r2+1,c1,-v],[r2+1,c2+1,v]];
+    corners.forEach(([r,c,dv],q)=>{
+      d[r][c]+=dv;
+      const marks={}; marks[r+','+c]=(dv>0?'+':'−')+Math.abs(dv);
+      const cls={}; cls[r+','+c]=dv>0?'pos':'neg';
+      snap({lines:[6,t===0?19:19], rect:{r1,c1,r2,c2}, marks, cls,
+        text:'第 '+(t+1)+' 次操作：子矩阵 ['+r1+'..'+r2+'] × ['+c1+'..'+c2+'] 加 '+v+'。'+cornerText[q](r1,c1,r2,c2,v)+'此时该格 d['+r+']['+c+'] = '+d[r][c]+'。'});
+    });
+  });
+  snap({lines:[9,10,11,20], phase:'restore', text:'两次操作都已记录完毕，开始还原：按行优先顺序遍历 i = 0…'+(m-1)+'、j = 0…'+(n-1)+'，在 d 上原地做二维前缀和。'});
+  for(let i=0;i<m;i++) for(let j=0;j<n;j++){
+    const up=i?d[i-1][j]:0, lf=j?d[i][j-1]:0, ul=(i&&j)?d[i-1][j-1]:0;
+    const before=d[i][j];
+    d[i][j]+=up+lf-ul; a[i][j]=d[i][j];
+    const cls={[i+','+j]:'hi'};
+    const refs=[];
+    if(i){cls[(i-1)+','+j]='done'; refs.push('up');
+      // mark ref cells with outline via cls 'ref'
+      cls[(i-1)+','+j]='ref';}
+    if(j) cls[i+','+(j-1)]='ref';
+    if(i&&j) cls[(i-1)+','+(j-1)]='ref';
+    const acls={}; for(let x=0;x<m;x++) for(let y=0;y<n;y++) if(a[x][y]!==null) acls[x+','+y]='done'; acls[i+','+j]='hi';
+    const bnd=[];
+    if(!i) bnd.push('i = 0，上方 up 取 0');
+    if(!j) bnd.push('j = 0，左方 lf 取 0');
+    if(!(i&&j)) bnd.push('左上 ul 取 0');
+    snap({lines:[12,13,14], phase:'restore', cur:[i,j], cls, acls, up, lf, ul,
+      text:'(i, j) = ('+i+', '+j+')：up = '+(i?'d['+(i-1)+']['+j+'] = ':'')+up+'，lf = '+(j?'d['+i+']['+(j-1)+'] = ':'')+lf+'，ul = '+((i&&j)?'d['+(i-1)+']['+(j-1)+'] = ':'')+ul+(bnd.length?'（'+bnd.join('；')+'）':'')+'。d['+i+']['+j+'] = '+before+' + '+up+' + '+lf+' − '+ul+' = '+d[i][j]+'，并写入 a['+i+']['+j+']。'});
+  }
+  snap({lines:[16,20], phase:'restore', acls:Object.fromEntries([0,1,2].flatMap(x=>[0,1,2].map(y=>[x+','+y,'done']))),
+    text:'还原完成：a = [[1, 1, 0], [1, 2, 1], [0, 1, 1]]，与模板断言一致。中心 (1, 1) 同时被两个子矩阵覆盖，所以是 2。'});
+  return steps;
+}
+function grid(vals, cls, marks, rows, cols, opt){
+  opt=opt||{};
+  let h='<div class="grid" style="grid-template-columns:22px repeat('+cols+', 42px)">';
+  h+='<div></div>'; for(let j=0;j<cols;j++) h+='<div class="idx" style="text-align:center">'+j+'</div>';
+  for(let i=0;i<rows;i++){
+    h+='<div class="idx" style="align-self:center;text-align:right;padding-right:4px">'+i+'</div>';
+    for(let j=0;j<cols;j++){
+      let c='cell '+(cls[i+','+j]||'');
+      if(opt.extra && (i>=m||j>=n)) c+=' extra';
+      if(vals[i][j]===null) c+=' empty';
+      if(opt.rect && i>=opt.rect.r1&&i<=opt.rect.r2&&j>=opt.rect.c1&&j<=opt.rect.c2) c+=' range';
+      const mk=marks[i+','+j];
+      h+='<div class="'+c+'" style="position:relative">'+(vals[i][j]===null?'':vals[i][j])+(mk?'<span style="position:absolute;top:-9px;right:-4px;font-size:11px;background:#fff;border:1px solid #d9a400;border-radius:4px;padding:0 3px;line-height:14px">'+mk+'</span>':'')+'</div>';
+    }
+  }
+  return h+'</div>';
+}
+function view(s){
+  const cls=Object.assign({},s.cls);
+  let h='<style>.cell.ref{outline:2px dashed var(--accent2);outline-offset:-4px}</style>';
+  h+='<div><div class="rowlab">差分矩阵 d（'+(m+2)+' × '+(n+2)+'，虚线格是多开的一行一列'+(s.phase==='add'?'；橙色下划线 = 本次子矩阵':'')+'）</div>';
+  h+=grid(s.d,cls,s.marks,R,C,{extra:true,rect:s.rect});
+  h+='</div>';
+  h+='<div><div class="rowlab">还原结果 a（'+(s.phase==='restore'?'':'尚未计算')+'）</div>'+grid(s.a,s.acls,{},m,n,{})+'</div>';
+  const vs=[];
+  if(s.cur) vs.push({k:'i, j', v:s.cur[0]+', '+s.cur[1], hi:true},{k:'up',v:s.up},{k:'lf',v:s.lf},{k:'ul',v:s.ul});
+  if(s.rect) vs.push({k:'r1, c1, r2, c2', v:[s.rect.r1,s.rect.c1,s.rect.r2,s.rect.c2].join(', '), hi:true});
+  if(vs.length) h+='<div class="vars">'+vs.map(v=>'<span class="var'+(v.hi?' hi':'')+'">'+v.k+'<b>'+v.v+'</b></span>').join('')+'</div>';
+  h+='<div class="legend"><span class="l-pos">+v 标记</span><span class="l-neg">−v 标记</span><span class="l-hi">当前格子</span><span class="l-cur">参与计算的 up / lf / ul（蓝色虚线框）</span><span class="l-done">已还原</span></div>';
+  return h;
+}
+makePlayer([{name:'二维差分', example:'演示例子（取自模板 main）：3 × 3 矩阵，依次执行 <code>add(1, 1, 2, 2, 1)</code>、<code>add(0, 0, 1, 1, 1)</code>，最后 <code>restore()</code>，期望结果 [[1, 1, 0], [1, 2, 1], [0, 1, 1]]。', code, steps:build(), view}]);
+})();
+</script>
+</body>
+</html>

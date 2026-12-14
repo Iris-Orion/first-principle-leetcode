@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ST 表（Sparse Table）动画演示</title>
+<style>
+:root{--bd:#d9dee7;--ink:#1f2937;--mut:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff;line-height:1.55}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.sub code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
+.phases{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.phases span{font-size:12px;padding:2px 10px;border-radius:999px;background:#f3f4f6;color:var(--mut)}
+.phases span.on{background:#111827;color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+button{font:inherit;font-size:14px;padding:6px 14px;border:1px solid var(--bd);border-radius:8px;background:#f9fafb;cursor:pointer}
+button:hover{background:#eef2ff}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+.speed{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-left:auto}
+.bar{height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:#2563eb;transition:width .25s}
+.explain{border:1px solid var(--bd);border-left:4px solid #2563eb;border-radius:8px;padding:10px 12px;margin-bottom:12px;background:#f8fafc}
+.explain .meta{font-size:12px;color:var(--mut);margin-bottom:2px}
+.explain .txt{font-size:15px}
+.explain .code{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:#374151;background:#fff;border:1px dashed var(--bd);border-radius:6px;padding:4px 8px;white-space:pre-wrap}
+.stage{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;padding:10px;background:#fff}
+svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:#374151;margin:10px 0 0}
+.legend b{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1.5px solid #9ca3af}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.note ul{margin:4px 0 0 18px;padding:0}
+@media (max-width:600px){body{padding:10px}.speed{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ST 表（Sparse Table，静态区间最大值）动画演示</h1>
+  <p class="sub">对应模板 <code>19_sparse_table</code>（.cpp / .c），模式 <b>P35 动态开点、可持久化线段树与 ST 表</b>。<code>st[i][j]</code> = 从下标 j 开始、长度为 2<sup>i</sup> 的区间 [j, j + 2<sup>i</sup> - 1] 的最大值。预处理 O(n log n)，查询 O(1)。</p>
+  <div class="phases" id="phases"></div>
+  <div class="controls">
+    <button id="btnPlay" class="primary">▶ 播放</button>
+    <button id="btnPause">⏸ 暂停</button>
+    <button id="btnPrev">⏮ 上一步</button>
+    <button id="btnNext">下一步 ⏭</button>
+    <button id="btnReset">↺ 重置</button>
+    <label class="speed">速度 <input type="range" id="speed" min="800" max="1200" step="50" value="1000"><span id="speedVal">1.0 秒/步</span></label>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="explain">
+    <div class="meta" id="stepMeta"></div>
+    <div class="txt" id="stepText"></div>
+    <div class="code" id="stepCode"></div>
+  </div>
+  <div class="stage"><svg id="svg" viewBox="0 0 900 520" role="img" aria-label="ST 表动画"></svg></div>
+  <div class="legend">
+    <span><b style="background:#dbeafe;border-color:#2563eb"></b>正在计算 / 查询用到的 ST 表格子</span>
+    <span><b style="background:#ffedd5;border-color:#ea580c"></b>计算时引用的上一行两个格子</span>
+    <span><b style="background:#fef9c3;border-color:#ca8a04"></b>数组上的查询区间 [l, r]</span>
+    <span><b style="background:#dbeafe;border-color:#2563eb"></b>蓝色横条：从 l 开始、长度 2<sup>k</sup> 的区间</span>
+    <span><b style="background:#dcfce7;border-color:#16a34a"></b>绿色横条：以 r 结尾、长度 2<sup>k</sup> 的区间</span>
+    <span><b style="background:#ede9fe;border-color:#8b5cf6"></b>紫色：两个区间的重叠部分</span>
+  </div>
+  <p class="note">演示顺序（使用模板 main 中的数据与查询）：
+    <ul>
+      <li>对 a = [3, 1, 4, 1, 5, 9, 2, 6]（n = 8）预处理 ST 表：第 i 行由第 i-1 行的两个相邻区间合并而来；</li>
+      <li><code>query(0, 4)</code>、<code>query(1, 3)</code>、<code>query(6, 7)</code>、<code>query(2, 2)</code>：取 k = floor(log2(r - l + 1))，用 [l, l + 2<sup>k</sup> - 1] 和 [r - 2<sup>k</sup> + 1, r] 两个可重叠的区间覆盖 [l, r]，答案为两者最大值的较大者。</li>
+    </ul>
+  </p>
+</div>
+<script>
+(function(){
+"use strict";
+var SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text){ var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+
+var a = [3,1,4,1,5,9,2,6], n = a.length;
+var w = 32 - Math.clz32(n);        // 对应 C++ 的 32 - __builtin_clz(n)
+var st = []; for (var i = 0; i < w; i++) { st.push(new Array(n).fill(null)); }
+var steps = [];
+var phase = "";
+function iv(l,r){ return "[" + l + ", " + r + "]"; }
+function snap(o){
+  steps.push({ phase:phase, title:o.title, text:o.text, code:o.code||"", st:JSON.parse(JSON.stringify(st)),
+    cur:o.cur||null, refs:(o.refs||[]).slice(), blocks:(o.blocks||[]).slice(), q:o.q||null, cover:o.cover||null, info:o.info||[], result:o.result });
+}
+
+/* ---------- 预处理 ---------- */
+phase = "一、预处理：建 ST 表";
+snap({title:"初始状态", text:"数组 a = [3, 1, 4, 1, 5, 9, 2, 6]，n = " + n + "。计算行数 w = 32 - __builtin_clz(n) = " + w + "（纯 C 版本用 while ((1 << w) <= n) ++w; 得到同样的 " + w + "），即 i = 0.." + (w-1) + "，对应区间长度 1、2、4、8。st 分配为 w 行 n 列。", code:"int n = a.size(), w = 32 - __builtin_clz(n);\nst.assign(w, vector<int>(n));", info:[["n", n],["w", w]]});
+for (var j = 0; j < n; j++) st[0][j] = a[j];
+snap({title:"第 0 行：st[0] = a", text:"st[0] = a：长度为 2^0 = 1 的区间就是单个元素，所以 st[0][j] = a[j]。", code:"st[0] = a;", blocks:[{row:0, j0:0, j1:n-1, color:"fresh"}]});
+for (var i2 = 1; i2 < w; i2++) {
+  var half = 1 << (i2 - 1), len = 1 << i2;
+  for (var j2 = 0; j2 + len <= n; j2++) {
+    var x = st[i2-1][j2], y = st[i2-1][j2 + half];
+    st[i2][j2] = Math.max(x, y);
+    snap({title:"第 " + i2 + " 行：计算 st[" + i2 + "][" + j2 + "]", text:"i = " + i2 + "，j = " + j2 + "：st[" + i2 + "][" + j2 + "] 表示区间 " + iv(j2, j2 + len - 1) + "（长度 " + len + "）的最大值。它由上一行两个长度 " + half + " 的区间拼成：st[" + (i2-1) + "][" + j2 + "] = " + x + "（区间 " + iv(j2, j2 + half - 1) + "）和 st[" + (i2-1) + "][" + (j2 + half) + "] = " + y + "（区间 " + iv(j2 + half, j2 + len - 1) + "）。取 max(" + x + ", " + y + ") = " + st[i2][j2] + "。",
+      code:"st[i][j] = max(st[i - 1][j], st[i - 1][j + (1 << (i - 1))]);", cur:{i:i2, j:j2}, refs:[{i:i2-1, j:j2}, {i:i2-1, j:j2+half}],
+      blocks:[{row:i2-1, j0:j2, j1:j2+half-1, color:"ref", label:"st[" + (i2-1) + "][" + j2 + "]=" + x}, {row:i2-1, j0:j2+half, j1:j2+len-1, color:"ref", label:"st[" + (i2-1) + "][" + (j2+half) + "]=" + y}, {row:i2, j0:j2, j1:j2+len-1, color:"fresh", label:"区间 " + iv(j2, j2+len-1)}],
+      info:[["i", i2],["j", j2]]});
+  }
+}
+snap({title:"预处理完成", text:"ST 表建好了。第 i 行只填到 j + 2^i <= n 的位置，超出数组的格子（图中“·”）不会被使用。"});
+
+/* ---------- 查询 ---------- */
+phase = "二、O(1) 查询 query(l, r)";
+function query(l, r) {
+  var len = r - l + 1;
+  var k = 31 - Math.clz32(len);    // 对应 31 - __builtin_clz(r - l + 1)
+  var p = 1 << k;
+  snap({title:"查询 query(" + l + ", " + r + ")", text:"查询闭区间 " + iv(l, r) + " 的最大值。区间长度 len = r - l + 1 = " + len + "，k = 31 - __builtin_clz(len) = " + k + "，即满足 2^k <= len 的最大 k，2^k = " + p + "。（纯 C 版本用 while ((1 << (k + 1)) <= len) ++k; 得到相同的 k。）", code:"int k = 31 - __builtin_clz(r - l + 1);", q:[l,r], info:[["len", len],["k", k],["2^k", p]]});
+  var jA = l, jB = r - p + 1;
+  var A = st[k][jA], B = st[k][jB];
+  var overlapL = jB, overlapR = jA + p - 1;
+  snap({title:"query(" + l + ", " + r + ")：取两个长度为 " + p + " 的区间", text:"第一个区间从 l = " + l + " 开始：st[" + k + "][" + jA + "] = " + A + "，覆盖 " + iv(jA, jA + p - 1) + "。第二个区间以 r = " + r + " 结尾，起点 r - 2^k + 1 = " + r + " - " + p + " + 1 = " + jB + "：st[" + k + "][" + jB + "] = " + B + "，覆盖 " + iv(jB, r) + "。" + (jA === jB ? "两个区间相同。" : "两个区间在 " + iv(overlapL, overlapR) + " 重叠；因为 2 × 2^k >= len，它们合起来正好覆盖 " + iv(l, r) + "。max 允许重复计算重叠部分，所以结果不受影响。"),
+    code:"return max(st[k][l], st[k][r - (1 << k) + 1]);", q:[l,r], refs:[{i:k, j:jA}, {i:k, j:jB}],
+    blocks:[{row:k, j0:jA, j1:jA+p-1, color:"A", label:"st[" + k + "][" + jA + "] = " + A}, {row:k, j0:jB, j1:r, color:"B", label:"st[" + k + "][" + jB + "] = " + B}],
+    cover:{k:k, p:p, jA:jA, jB:jB, l:l, r:r}, info:[["st[" + k + "][" + jA + "]", A],["st[" + k + "][" + jB + "]", B]]});
+  var v = Math.max(A, B);
+  var brute = Math.max.apply(null, a.slice(l, r+1));
+  snap({title:"query(" + l + ", " + r + ") = " + v, text:"答案 = max(" + A + ", " + B + ") = " + v + "。直接看 a[" + l + ".." + r + "] = [" + a.slice(l, r+1).join(", ") + "]，最大值是 " + brute + "，结果一致。", code:"return max(st[k][l], st[k][r - (1 << k) + 1]);", q:[l,r],
+    blocks:[{row:k, j0:jA, j1:jA+p-1, color:"A", label:"st[" + k + "][" + jA + "] = " + A}, {row:k, j0:jB, j1:r, color:"B", label:"st[" + k + "][" + jB + "] = " + B}], refs:[{i:k, j:jA}, {i:k, j:jB}], cover:{k:k, p:p, jA:jA, jB:jB, l:l, r:r}, result:v, info:[["结果", v]]});
+  return v;
+}
+query(0,4); query(1,3); query(6,7); query(2,2);
+
+/* ================= 渲染 ================= */
+var svg = document.getElementById("svg");
+var X0 = 150, CW = 86;
+function ax(j){ return X0 + (j + 0.5) * CW; }
+var phaseNames = [];
+steps.forEach(function(s){ if (phaseNames.indexOf(s.phase) < 0) phaseNames.push(s.phase); });
+var phasesEl = document.getElementById("phases");
+phaseNames.forEach(function(p){ var sp = document.createElement("span"); sp.textContent = p; phasesEl.appendChild(sp); });
+var COL = { fresh:{f:"#dbeafe", s:"#2563eb"}, ref:{f:"#ffedd5", s:"#ea580c"}, A:{f:"#dbeafe", s:"#2563eb"}, B:{f:"#dcfce7", s:"#16a34a"} };
+
+function draw(st_){
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  // array
+  var yA = 14;
+  svg.appendChild(el("text", {x:12, y:yA+24, "font-size":13, fill:"#6b7280"}, "数组 a"));
+  for (var j = 0; j < n; j++) {
+    var inq = st_.q && j >= st_.q[0] && j <= st_.q[1];
+    svg.appendChild(el("rect", {x:ax(j)-CW/2+4, y:yA, width:CW-8, height:36, rx:6, fill: inq ? "#fef9c3" : "#f9fafb", stroke: inq ? "#ca8a04" : "#d1d5db", "stroke-width": inq ? 2 : 1.2}));
+    svg.appendChild(el("text", {x:ax(j), y:yA+25, "font-size":18, "font-weight":"600", "text-anchor":"middle"}, String(a[j])));
+    svg.appendChild(el("text", {x:ax(j), y:yA+52, "font-size":12, "text-anchor":"middle", fill:"#6b7280"}, "j=" + j));
+  }
+  // blocks: interval bars under array, stacked
+  var yBlk = 76, hB = 20;
+  var rowsUsed = st_.blocks.length;
+  st_.blocks.forEach(function(b, bi){
+    var c = COL[b.color];
+    var x1 = ax(b.j0)-CW/2+6, x2 = ax(b.j1)+CW/2-6;
+    var y = yBlk + bi * (hB + 4);
+    svg.appendChild(el("rect", {x:x1, y:y, width:x2-x1, height:hB, rx:5, fill:c.f, stroke:c.s, "stroke-width":1.8}));
+    svg.appendChild(el("text", {x:(x1+x2)/2, y:y+14.5, "font-size":12, "text-anchor":"middle", fill:"#1f2937"}, (b.label ? b.label + "  " : "") + iv(b.j0, b.j1)));
+  });
+  var yT = yBlk + Math.max(rowsUsed, 3) * (hB + 4) + 30;
+  // table
+  svg.appendChild(el("text", {x:12, y:yT + 27, "font-size":13, fill:"#6b7280"}, "ST 表"));
+  svg.appendChild(el("text", {x:12, y:yT + 45, "font-size":13, fill:"#6b7280"}, "st[i][j]"));
+  var RH = 44;
+  for (var i = 0; i < w; i++) {
+    var y = yT + i * RH;
+    svg.appendChild(el("text", {x:X0 - 12, y:y+27, "font-size":13, "text-anchor":"end", fill:"#374151"}, "i=" + i + "（长度 " + (1<<i) + "）"));
+    for (var jj = 0; jj < n; jj++) {
+      var valid = jj + (1 << i) <= n;
+      var v = st_.st[i][jj];
+      var fill = "#fff", stroke = "#d1d5db", sw = 1.2;
+      if (!valid) { fill = "#f9fafb"; }
+      var isRef = st_.refs.some(function(r){ return r.i === i && r.j === jj; });
+      if (isRef) { fill = st_.cover ? (st_.refs[0].j === jj && st_.refs[1].j !== jj ? "#dbeafe" : (st_.refs[1].j === jj ? "#dcfce7" : "#dbeafe")) : "#ffedd5"; stroke = st_.cover ? (st_.refs[1].j === jj && st_.refs[0].j !== jj ? "#16a34a" : "#2563eb") : "#ea580c"; sw = 2.5; }
+      if (st_.cur && st_.cur.i === i && st_.cur.j === jj) { fill = "#dbeafe"; stroke = "#2563eb"; sw = 3; }
+      svg.appendChild(el("rect", {x:ax(jj)-CW/2+4, y:y+3, width:CW-8, height:RH-6, rx:6, fill:fill, stroke:stroke, "stroke-width":sw, "stroke-dasharray": valid ? "" : "3 3"}));
+      svg.appendChild(el("text", {x:ax(jj), y:y+29, "font-size":18, "font-weight":"600", "text-anchor":"middle", fill: valid ? "#111827" : "#cbd5e1"}, v == null ? (valid ? "" : "·") : String(v)));
+    }
+  }
+  // overlap indication: shade the overlapped part of the query on the array row
+  if (st_.cover) {
+    var cv = st_.cover;
+    if (cv.jA !== cv.jB) {
+      for (var oj = cv.jB; oj <= cv.jA + cv.p - 1; oj++) {
+        svg.appendChild(el("rect", {x:ax(oj)-CW/2+4, y:yA + 38, width:CW-8, height:5, rx:2, fill:"#8b5cf6"}));
+      }
+      svg.appendChild(el("text", {x:ax(cv.jB)-CW/2+4, y:yA + 66, "font-size":11, fill:"#6d28d9"}, ""));
+    }
+  }
+  var yO = yT + w * RH + 24;
+  var chips = [];
+  if (st_.cover) {
+    var cv2 = st_.cover;
+    chips.push("区间一 " + iv(cv2.jA, cv2.jA + cv2.p - 1));
+    chips.push("区间二 " + iv(cv2.jB, cv2.r));
+    chips.push(cv2.jA === cv2.jB ? "两个区间相同" : "重叠部分 " + iv(cv2.jB, cv2.jA + cv2.p - 1));
+  }
+  st_.info.forEach(function(kv){ chips.push(kv[0] + " = " + kv[1]); });
+  var px = 12;
+  chips.forEach(function(p, ci){
+    var wdt = p.length * 8 + 18;
+    var purple = st_.cover && p.indexOf("重叠") === 0;
+    svg.appendChild(el("rect", {x:px, y:yO - 16, width:wdt, height:24, rx:6, fill: purple ? "#ede9fe" : "#f3f4f6", stroke: purple ? "#8b5cf6" : "#e5e7eb"}));
+    svg.appendChild(el("text", {x:px + wdt/2, y:yO + 1, "font-size":13, "font-weight":"600", "text-anchor":"middle", fill:"#111827"}, p));
+    px += wdt + 8;
+  });
+}
+
+/* ================= 控件 ================= */
+var idx = 0, timer = null, delay = 1000;
+var btnPlay = document.getElementById("btnPlay"), btnPause = document.getElementById("btnPause"), btnPrev = document.getElementById("btnPrev"), btnNext = document.getElementById("btnNext"), btnReset = document.getElementById("btnReset");
+function render(){
+  var st_ = steps[idx];
+  draw(st_);
+  document.getElementById("stepMeta").textContent = "第 " + (idx + 1) + " / " + steps.length + " 步 · " + st_.phase + " · " + st_.title;
+  document.getElementById("stepText").textContent = st_.text;
+  var c = document.getElementById("stepCode"); c.textContent = st_.code; c.style.display = st_.code ? "" : "none";
+  document.getElementById("prog").style.width = ((idx + 1) / steps.length * 100) + "%";
+  Array.prototype.forEach.call(phasesEl.children, function(sp, k){ sp.className = phaseNames[k] === st_.phase ? "on" : ""; });
+  btnPrev.disabled = idx === 0; btnNext.disabled = idx === steps.length - 1;
+  btnPlay.disabled = !!timer || idx === steps.length - 1; btnPause.disabled = !timer;
+}
+function pause(){ if (timer) { clearInterval(timer); timer = null; } render(); }
+function play(){ if (timer || idx >= steps.length - 1) return; timer = setInterval(function(){ if (idx < steps.length - 1) { idx++; render(); } if (idx >= steps.length - 1) pause(); }, delay); render(); }
+btnPlay.onclick = play; btnPause.onclick = pause;
+btnPrev.onclick = function(){ pause(); if (idx > 0) idx--; render(); };
+btnNext.onclick = function(){ pause(); if (idx < steps.length - 1) idx++; render(); };
+btnReset.onclick = function(){ pause(); idx = 0; render(); };
+document.getElementById("speed").oninput = function(){ delay = +this.value; document.getElementById("speedVal").textContent = (delay/1000).toFixed(2).replace(/0$/,"") + " 秒/步"; if (timer) { clearInterval(timer); timer = null; play(); } };
+render();
+window.__anim = { steps: steps, goto: function(k){ pause(); idx = Math.max(0, Math.min(steps.length-1, k)); render(); }, index: function(){ return idx; } };
+})();
+</script>
+</body>
+</html>

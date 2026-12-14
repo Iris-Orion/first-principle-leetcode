@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>线段树（Segment Tree）动画演示</title>
+<style>
+:root{--bd:#d9dee7;--ink:#1f2937;--mut:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff;line-height:1.55}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.sub code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
+.phases{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.phases span{font-size:12px;padding:2px 10px;border-radius:999px;background:#f3f4f6;color:var(--mut)}
+.phases span.on{background:#111827;color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+button{font:inherit;font-size:14px;padding:6px 14px;border:1px solid var(--bd);border-radius:8px;background:#f9fafb;cursor:pointer}
+button:hover{background:#eef2ff}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+.speed{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-left:auto}
+.bar{height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;margin-bottom:10px}
+.bar i{display:block;height:100%;background:#2563eb;transition:width .25s}
+.explain{border:1px solid var(--bd);border-left:4px solid #2563eb;border-radius:8px;padding:10px 12px;margin-bottom:12px;background:#f8fafc}
+.explain .meta{font-size:12px;color:var(--mut);margin-bottom:2px}
+.explain .txt{font-size:15px}
+.explain .code{margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:#374151;background:#fff;border:1px dashed var(--bd);border-radius:6px;padding:4px 8px;white-space:pre-wrap}
+.stage{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;padding:10px;background:#fff}
+svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:#374151;margin:10px 0 0}
+.legend b{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1.5px solid #9ca3af}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.note ul{margin:4px 0 0 18px;padding:0}
+@media (max-width:600px){body{padding:10px}.speed{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>线段树（Segment Tree，维护区间最大值）动画演示</h1>
+  <p class="sub">对应模板 <code>17_segtree</code>（.cpp / .c），模式 <b>P33 线段树：单点修改、线段树二分与分治合并</b>。下标 0..n-1，节点从 1 开始编号，左儿子 2o、右儿子 2o+1，<code>m = (l + r) / 2</code>，合并操作 <code>merge = max</code>。</p>
+  <div class="phases" id="phases"></div>
+  <div class="controls">
+    <button id="btnPlay" class="primary">▶ 播放</button>
+    <button id="btnPause">⏸ 暂停</button>
+    <button id="btnPrev">⏮ 上一步</button>
+    <button id="btnNext">下一步 ⏭</button>
+    <button id="btnReset">↺ 重置</button>
+    <label class="speed">速度 <input type="range" id="speed" min="800" max="1200" step="50" value="1000"><span id="speedVal">1.0 秒/步</span></label>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="explain">
+    <div class="meta" id="stepMeta"></div>
+    <div class="txt" id="stepText"></div>
+    <div class="code" id="stepCode"></div>
+  </div>
+  <div class="stage"><svg id="svg" viewBox="0 0 900 560" role="img" aria-label="线段树动画"></svg></div>
+  <div class="legend">
+    <span><b style="background:#fef3c7;border-color:#f59e0b"></b>当前访问的节点</span>
+    <span><b style="background:#dcfce7;border-color:#16a34a"></b>被查询区间完全覆盖、直接返回 t[o] 的节点</span>
+    <span><b style="background:#dbeafe;border-color:#2563eb"></b>本步刚写入 / 更新的节点</span>
+    <span><b style="background:#e0f2fe;border-color:#0284c7"></b>线段树二分中的当前搜索区间 [l, r]</span>
+    <span><b style="background:#fef9c3;border-color:#ca8a04"></b>数组上的查询区间 / 被修改位置</span>
+    <span><b style="background:#f3f4f6;border-color:#d1d5db"></b>灰色虚线：尚未建立的节点</span>
+  </div>
+  <p class="note">演示顺序（使用模板 main 中的数据与操作）：
+    <ul>
+      <li><code>SegTree st({1, 5, 3, 9, 2, 7})</code>：递归建树；</li>
+      <li><code>ask(4, 5)</code>：区间查询，展示“完全覆盖直接返回、否则递归左右儿子再 merge”；</li>
+      <li><code>set(3, 0)</code>：单点赋值，只更新根到叶子路径上的节点；</li>
+      <li>修改后的 <code>ask(2, 4)</code>；</li>
+      <li>线段树二分 <code>firstPrefixMaxAtLeast(7)</code> 与 <code>firstPrefixMaxAtLeast(8)</code>。</li>
+    </ul>
+  </p>
+</div>
+<script>
+(function(){
+"use strict";
+var SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text){ var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+
+var steps = [];
+var a = [1,5,3,9,2,7], n = a.length;
+var nodes = {};   // o -> {o,l,r,depth}
+var t = {};       // o -> value (undefined = 未建立)
+(function enumerate(o,l,r,d){ nodes[o] = {o:o,l:l,r:r,depth:d}; if (l===r) return; var m = (l+r)>>1; enumerate(2*o,l,m,d+1); enumerate(2*o+1,m+1,r,d+1); })(1,0,n-1,0);
+function iv(l,r){ return "[" + l + ", " + r + "]"; }
+function nodeName(o){ var nd = nodes[o]; return "节点 " + o + " " + iv(nd.l, nd.r); }
+
+var phase = "";
+function snap(o){
+  steps.push({ phase: phase, title:o.title, text:o.text, code:o.code||"", arr:a.slice(), t:JSON.parse(JSON.stringify(t)),
+    cur:o.cur||0, fresh:(o.fresh||[]).slice(), covered:(o.covered||[]).slice(), path:(o.path||[]).slice(),
+    q:(o.q||null), modIdx:(o.modIdx==null?null:o.modIdx), search:(o.search||null), answer:(o.answer==null?null:o.answer),
+    stack:(o.stack||[]).slice(), info:(o.info||[]), trace:o.trace||null, result:o.result });
+}
+
+/* ---------- build ---------- */
+phase = "一、建树 build";
+function build(o,l,r){
+  if (l === r) {
+    t[o] = a[l];
+    snap({title:"build：叶子 " + nodeName(o), text:"进入 build(o=" + o + ", l=" + l + ", r=" + r + ")。l == r，这是叶子节点，t[" + o + "] = a[" + l + "] = " + a[l] + "，返回。", code:"if (l == r) { t[o] = a[l]; return; }", cur:o, fresh:[o], trace:["build", o, t[o]]});
+    return;
+  }
+  var m = (l+r)>>1;
+  snap({title:"build：" + nodeName(o), text:"进入 build(o=" + o + ", l=" + l + ", r=" + r + ")。l != r，取中点 m = (l + r) / 2 = " + m + "，先递归建左儿子 build(2o=" + (2*o) + ", " + l + ", " + m + ")，再递归建右儿子 build(2o+1=" + (2*o+1) + ", " + (m+1) + ", " + r + ")。", code:"int m = (l + r) / 2;\nbuild(a, 2 * o, l, m); build(a, 2 * o + 1, m + 1, r);", cur:o});
+  build(2*o,l,m); build(2*o+1,m+1,r);
+  t[o] = Math.max(t[2*o], t[2*o+1]);
+  snap({title:"build：合并 " + nodeName(o), text:"左右儿子都建好了：t[" + (2*o) + "] = " + t[2*o] + "，t[" + (2*o+1) + "] = " + t[2*o+1] + "。t[" + o + "] = merge(t[" + (2*o) + "], t[" + (2*o+1) + "]) = max(" + t[2*o] + ", " + t[2*o+1] + ") = " + t[o] + "，即区间 " + iv(l,r) + " 的最大值。", code:"t[o] = merge(t[2 * o], t[2 * o + 1]);   // merge(x, y) = max(x, y)", cur:o, fresh:[o], trace:["build", o, t[o]]});
+}
+snap({title:"初始状态", text:"数组 a = [1, 5, 3, 9, 2, 7]，下标 0..5。构造函数调用 build(a, 1, 0, n - 1) = build(a, 1, 0, 5)，从根节点 1 开始递归建树。图中每个方框是一个节点，框上方标注它负责的区间，框内是 t[o]。", code:"explicit SegTree(const vector<long long>& a) : n(a.size()), t(4 * a.size() + 4) { build(a, 1, 0, n - 1); }"});
+build(1,0,n-1);
+snap({title:"建树完成", text:"建树完成。根节点 t[1] = " + t[1] + " 是整个数组的最大值。每个节点保存的都是它负责区间的最大值。"});
+
+/* ---------- query ---------- */
+function query(o,l,r,ql,qr,stack){
+  var nd = nodes[o];
+  if (ql <= l && r <= qr) {
+    snap({title:"query：" + nodeName(o) + " 被完全覆盖", text:"进入 query(o=" + o + ", l=" + l + ", r=" + r + ", ql=" + ql + ", qr=" + qr + ")。判断 ql <= l && r <= qr：" + ql + " <= " + l + " 且 " + r + " <= " + qr + "，成立。节点区间 " + iv(l,r) + " 完全落在查询区间 " + iv(ql,qr) + " 内，直接返回 t[" + o + "] = " + t[o] + "，不再向下。", code:"if (ql <= l && r <= qr) return t[o];", cur:o, covered:[o], path:stack, q:[ql,qr], trace:["hit", o, t[o]], info:[["返回", t[o]]]});
+    return t[o];
+  }
+  var m = (l+r)>>1;
+  if (qr <= m) {
+    snap({title:"query：" + nodeName(o) + " 只递归左儿子", text:"进入 query(o=" + o + ", l=" + l + ", r=" + r + ", ql=" + ql + ", qr=" + qr + ")。节点区间没有被完全覆盖。m = " + m + "，qr = " + qr + " <= m，查询区间全部在左半边，只递归左儿子 query(2o=" + (2*o) + ", " + l + ", " + m + ", " + ql + ", " + qr + ")。", code:"int m = (l + r) / 2;\nif (qr <= m) return query(2 * o, l, m, ql, qr);", cur:o, path:stack, q:[ql,qr]});
+    return query(2*o,l,m,ql,qr,stack.concat([o]));
+  }
+  if (ql > m) {
+    snap({title:"query：" + nodeName(o) + " 只递归右儿子", text:"进入 query(o=" + o + ", l=" + l + ", r=" + r + ", ql=" + ql + ", qr=" + qr + ")。节点区间没有被完全覆盖。m = " + m + "，ql = " + ql + " > m，查询区间全部在右半边，只递归右儿子 query(2o+1=" + (2*o+1) + ", " + (m+1) + ", " + r + ", " + ql + ", " + qr + ")。", code:"if (ql > m) return query(2 * o + 1, m + 1, r, ql, qr);", cur:o, path:stack, q:[ql,qr]});
+    return query(2*o+1,m+1,r,ql,qr,stack.concat([o]));
+  }
+  snap({title:"query：" + nodeName(o) + " 跨越中点，两边都查", text:"进入 query(o=" + o + ", l=" + l + ", r=" + r + ", ql=" + ql + ", qr=" + qr + ")。节点区间没有被完全覆盖。m = " + m + "，qr = " + qr + " > m 且 ql = " + ql + " <= m，查询区间跨越中点，需要分别查询左右儿子，再把两个结果 merge。", code:"return merge(query(2 * o, l, m, ql, qr), query(2 * o + 1, m + 1, r, ql, qr));", cur:o, path:stack, q:[ql,qr]});
+  var L = query(2*o,l,m,ql,qr,stack.concat([o]));
+  var R = query(2*o+1,m+1,r,ql,qr,stack.concat([o]));
+  var v = Math.max(L,R);
+  snap({title:"query：" + nodeName(o) + " 合并左右结果", text:"回到 " + nodeName(o) + "：左儿子返回 " + L + "，右儿子返回 " + R + "，merge(" + L + ", " + R + ") = max(" + L + ", " + R + ") = " + v + "，作为本节点的返回值。", code:"return merge(query(2 * o, l, m, ql, qr), query(2 * o + 1, m + 1, r, ql, qr));", cur:o, path:stack, q:[ql,qr], trace:["merge", o, v], info:[["返回", v]]});
+  return v;
+}
+function ask(ql,qr){
+  snap({title:"查询 ask(" + ql + ", " + qr + ")", text:"查询闭区间 " + iv(ql,qr) + " 的最大值：ask(" + ql + ", " + qr + ") 判断 l > r？" + (ql>qr?"是":"否") + "，于是调用 query(1, 0, n - 1, " + ql + ", " + qr + ")。", code:"long long ask(int l, int r) const { return l > r ? NEG : query(1, 0, n - 1, l, r); }", q:[ql,qr], cur:1});
+  var v = query(1,0,n-1,ql,qr,[]);
+  var brute = Math.max.apply(null, a.slice(ql, qr+1));
+  snap({title:"ask(" + ql + ", " + qr + ") = " + v, text:"查询结束，ask(" + ql + ", " + qr + ") = " + v + "。直接看 a[" + ql + ".." + qr + "] = [" + a.slice(ql,qr+1).join(", ") + "]，最大值是 " + brute + "，结果一致。", q:[ql,qr], result:v, info:[["结果", v]]});
+  return v;
+}
+phase = "二、区间查询 ask(4, 5)";
+ask(4,5);
+
+/* ---------- update ---------- */
+phase = "三、单点修改 set(3, 0)";
+function update(o,l,r,i,v,path){
+  if (l === r) {
+    var old = t[o]; t[o] = v;
+    snap({title:"update：到达叶子 " + nodeName(o), text:"进入 update(o=" + o + ", l=" + l + ", r=" + r + ", i=" + i + ", v=" + v + ")。l == r，到达叶子，t[" + o + "] = " + old + " 改为 v = " + v + "，返回。", code:"if (l == r) { t[o] = v; return; }", cur:o, fresh:[o], path:path, modIdx:i, trace:["update", o, t[o]]});
+    return;
+  }
+  var m = (l+r)>>1;
+  if (i <= m) {
+    snap({title:"update：" + nodeName(o) + " 走向左儿子", text:"进入 update(o=" + o + ", l=" + l + ", r=" + r + ", i=" + i + ", v=" + v + ")。l != r，m = " + m + "，i = " + i + " <= m，下标 " + i + " 在左半边，递归 update(2o=" + (2*o) + ", " + l + ", " + m + ", " + i + ", " + v + ")。", code:"int m = (l + r) / 2;\nif (i <= m) update(2 * o, l, m, i, v); else update(2 * o + 1, m + 1, r, i, v);", cur:o, path:path, modIdx:i});
+    update(2*o,l,m,i,v,path.concat([o]));
+  } else {
+    snap({title:"update：" + nodeName(o) + " 走向右儿子", text:"进入 update(o=" + o + ", l=" + l + ", r=" + r + ", i=" + i + ", v=" + v + ")。l != r，m = " + m + "，i = " + i + " > m，下标 " + i + " 在右半边，递归 update(2o+1=" + (2*o+1) + ", " + (m+1) + ", " + r + ", " + i + ", " + v + ")。", code:"int m = (l + r) / 2;\nif (i <= m) update(2 * o, l, m, i, v); else update(2 * o + 1, m + 1, r, i, v);", cur:o, path:path, modIdx:i});
+    update(2*o+1,m+1,r,i,v,path.concat([o]));
+  }
+  var old2 = t[o];
+  t[o] = Math.max(t[2*o], t[2*o+1]);
+  snap({title:"update：回溯更新 " + nodeName(o), text:"儿子已经更新完毕，回溯到 " + nodeName(o) + "：t[" + o + "] = merge(t[" + (2*o) + "], t[" + (2*o+1) + "]) = max(" + t[2*o] + ", " + t[2*o+1] + ") = " + t[o] + (old2 === t[o] ? "（值没有变化）。" : "（原来是 " + old2 + "）。"), code:"t[o] = merge(t[2 * o], t[2 * o + 1]);", cur:o, fresh:[o], path:path, modIdx:i, trace:["update", o, t[o]]});
+}
+snap({title:"单点修改 set(3, 0)", text:"把下标 3 的元素赋值为 0：a[3] 由 " + a[3] + " 变为 0。set(3, 0) 调用 update(1, 0, n - 1, 3, 0)，只沿着根到叶子的一条路径向下，再回溯更新。", code:"void set(int i, long long v) { update(1, 0, n - 1, i, v); }", modIdx:3, cur:1});
+a[3] = 0;
+update(1,0,n-1,3,0,[]);
+snap({title:"set(3, 0) 完成", text:"修改完成，数组变为 [" + a.join(", ") + "]。只有根到叶子路径上的节点（以及叶子本身）被重新计算，其余节点不变。", modIdx:3});
+
+phase = "四、修改后的查询 ask(2, 4)";
+ask(2,4);
+
+/* ---------- segment tree binary search ---------- */
+function bs(x){
+  phase = "五、线段树二分 firstPrefixMaxAtLeast";
+  if (t[1] < x) {
+    snap({title:"firstPrefixMaxAtLeast(" + x + ") = -1", text:"调用 firstPrefixMaxAtLeast(" + x + ")。先判断 t[1] = " + t[1] + " < x = " + x + "：成立，整个数组的最大值都小于 " + x + "，不存在这样的 i，直接返回 -1。", code:"if (t[1] < x) return -1;", cur:1, result:-1, info:[["结果", -1]]});
+    return -1;
+  }
+  var o = 1, l = 0, r = n - 1;
+  snap({title:"开始 firstPrefixMaxAtLeast(" + x + ")", text:"调用 firstPrefixMaxAtLeast(" + x + ")：找最左边的 i，使得前缀 [0, i] 的最大值 >= " + x + "。t[1] = " + t[1] + " >= " + x + "，存在答案。o = 1，l = 0，r = " + (n-1) + "。", code:"int o = 1, l = 0, r = n - 1;", cur:1, search:[l,r]});
+  while (l < r) {
+    var m = (l+r)>>1;
+    if (t[2*o] >= x) {
+      snap({title:"二分：左儿子 t[" + (2*o) + "] = " + t[2*o] + " >= " + x + "，走左边", text:"l = " + l + " < r = " + r + "，m = (l + r) / 2 = " + m + "。左儿子是 " + nodeName(2*o) + "，t[" + (2*o) + "] = " + t[2*o] + " >= x = " + x + "，说明答案在左半边：o = 2o = " + (2*o) + "，r = m = " + m + "。", code:"int m = (l + r) / 2;\nif (t[2 * o] >= x) { o = 2 * o; r = m; }", cur:2*o, search:[l,m], info:[["l", l],["r", r + " → " + m],["o", o + " → " + 2*o]]});
+      o = 2*o; r = m;
+    } else {
+      snap({title:"二分：左儿子 t[" + (2*o) + "] = " + t[2*o] + " < " + x + "，走右边", text:"l = " + l + " < r = " + r + "，m = (l + r) / 2 = " + m + "。左儿子是 " + nodeName(2*o) + "，t[" + (2*o) + "] = " + t[2*o] + " < x = " + x + "，左半边的最大值都不够，答案在右半边：o = 2o+1 = " + (2*o+1) + "，l = m + 1 = " + (m+1) + "。", code:"else { o = 2 * o + 1; l = m + 1; }", cur:2*o+1, search:[m+1,r], info:[["l", l + " → " + (m+1)],["r", r],["o", o + " → " + (2*o+1)]]});
+      o = 2*o+1; l = m+1;
+    }
+  }
+  snap({title:"firstPrefixMaxAtLeast(" + x + ") = " + l, text:"l = " + l + " == r = " + r + "，循环结束，返回 l = " + l + "。验证：前缀 [0, " + l + "] = [" + a.slice(0,l+1).join(", ") + "] 的最大值是 " + Math.max.apply(null, a.slice(0,l+1)) + " >= " + x + (l > 0 ? "，而前缀 [0, " + (l-1) + "] 的最大值是 " + Math.max.apply(null, a.slice(0,l)) + " < " + x : "") + "。", code:"return l;", cur:o, search:[l,r], answer:l, result:l, info:[["结果", l]]});
+  return l;
+}
+bs(7);
+bs(8);
+
+/* ================= 渲染 ================= */
+var svg = document.getElementById("svg");
+var X0 = 60, CW = 130;
+function ax(i){ return X0 + (i + 0.5) * CW; }   // 数组下标 i 的中心（0-based）
+var NW = 92, NH = 44;
+function nx(o){ var nd = nodes[o]; return (ax(nd.l) + ax(nd.r)) / 2; }
+var Y0 = 118, DY = 84;
+function ny(o){ return Y0 + nodes[o].depth * DY; }
+var phaseNames = [];
+steps.forEach(function(s){ if (phaseNames.indexOf(s.phase) < 0) phaseNames.push(s.phase); });
+var phasesEl = document.getElementById("phases");
+phaseNames.forEach(function(p){ var sp = document.createElement("span"); sp.textContent = p; phasesEl.appendChild(sp); });
+
+function draw(st){
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  // array row
+  svg.appendChild(el("text", {x:8, y:40, "font-size":13, fill:"#6b7280"}, "数组 a"));
+  for (var i = 0; i < n; i++) {
+    var inq = st.q && i >= st.q[0] && i <= st.q[1];
+    var mod = st.modIdx === i;
+    var ans = st.answer === i;
+    var fill = "#f9fafb", stroke = "#d1d5db", sw = 1.2;
+    if (inq) { fill = "#fef9c3"; stroke = "#ca8a04"; sw = 2; }
+    if (mod) { fill = "#dbeafe"; stroke = "#2563eb"; sw = 2.5; }
+    if (ans) { fill = "#dcfce7"; stroke = "#16a34a"; sw = 2.5; }
+    svg.appendChild(el("rect", {x:ax(i)-CW/2+8, y:18, width:CW-16, height:40, rx:6, fill:fill, stroke:stroke, "stroke-width":sw}));
+    svg.appendChild(el("text", {x:ax(i), y:45, "font-size":19, "font-weight":"600", "text-anchor":"middle", fill: st.arr[i] !== [1,5,3,9,2,7][i] ? "#2563eb" : "#1f2937"}, String(st.arr[i])));
+    svg.appendChild(el("text", {x:ax(i), y:74, "font-size":12, "text-anchor":"middle", fill:"#6b7280"}, "i=" + i + (ans ? "  ← 答案" : "")));
+  }
+  if (st.q) {
+    var x1 = ax(st.q[0]) - CW/2 + 4, x2 = ax(st.q[1]) + CW/2 - 4;
+    svg.appendChild(el("path", {d:"M " + x1 + " 84 L " + x1 + " 90 L " + x2 + " 90 L " + x2 + " 84", stroke:"#ca8a04", "stroke-width":2, fill:"none"}));
+    svg.appendChild(el("text", {x:(x1+x2)/2, y:104, "font-size":12, "text-anchor":"middle", fill:"#a16207"}, "查询区间 " + iv(st.q[0], st.q[1])));
+  }
+  // edges
+  Object.keys(nodes).forEach(function(k){
+    var o = +k, nd = nodes[o];
+    if (nd.l === nd.r) return;
+    [2*o, 2*o+1].forEach(function(c){
+      var built = st.t[c] !== undefined && st.t[o] !== undefined || st.t[c] !== undefined;
+      svg.appendChild(el("line", {x1:nx(o), y1:ny(o)+NH, x2:nx(c), y2:ny(c), stroke: built ? "#94a3b8" : "#e5e7eb", "stroke-width": built ? 1.8 : 1.2, "stroke-dasharray": built ? "" : "4 3"}));
+    });
+  });
+  // nodes
+  Object.keys(nodes).forEach(function(k){
+    var o = +k, nd = nodes[o];
+    var built = st.t[o] !== undefined;
+    var fill = built ? "#fff" : "#f3f4f6", stroke = built ? "#9ca3af" : "#d1d5db", sw = 1.4, dash = built ? "" : "4 3";
+    if (st.path.indexOf(o) >= 0) { stroke = "#64748b"; sw = 2.2; }
+    if (st.covered.indexOf(o) >= 0) { fill = "#dcfce7"; stroke = "#16a34a"; sw = 2.5; }
+    if (st.fresh.indexOf(o) >= 0) { fill = "#dbeafe"; stroke = "#2563eb"; sw = 2.5; }
+    if (st.cur === o) { stroke = "#f59e0b"; sw = 3.5; if (st.fresh.indexOf(o) < 0 && st.covered.indexOf(o) < 0) fill = "#fef3c7"; }
+    var inSearch = st.search && nd.l >= st.search[0] && nd.r <= st.search[1] && st.cur !== o;
+    if (st.search && o === 1) {}
+    svg.appendChild(el("rect", {x:nx(o)-NW/2, y:ny(o), width:NW, height:NH, rx:8, fill:fill, stroke:stroke, "stroke-width":sw, "stroke-dasharray":dash}));
+    svg.appendChild(el("text", {x:nx(o), y:ny(o)-6, "font-size":12, "text-anchor":"middle", fill:"#6b7280"}, "#" + o + "  " + iv(nd.l, nd.r)));
+    svg.appendChild(el("text", {x:nx(o), y:ny(o)+29, "font-size":19, "font-weight":"600", "text-anchor":"middle", fill: built ? "#111827" : "#9ca3af"}, built ? String(st.t[o]) : "?"));
+  });
+  // search interval bracket under leaves
+  var yB = Y0 + 3 * DY + NH + 22;
+  if (st.search) {
+    var sx1 = ax(st.search[0]) - CW/2 + 10, sx2 = ax(st.search[1]) + CW/2 - 10;
+    svg.appendChild(el("rect", {x:sx1, y:yB, width:sx2-sx1, height:24, rx:6, fill:"#e0f2fe", stroke:"#0284c7", "stroke-width":2}));
+    svg.appendChild(el("text", {x:(sx1+sx2)/2, y:yB+17, "font-size":13, "text-anchor":"middle", fill:"#075985"}, "当前搜索区间 [l, r] = " + iv(st.search[0], st.search[1])));
+  }
+  var parts = st.info.map(function(kv){ return kv[0] + " = " + kv[1]; });
+  var px = 8;
+  parts.forEach(function(p){
+    var wdt = p.length * 8 + 18;
+    svg.appendChild(el("rect", {x:px, y:yB + 40, width:wdt, height:24, rx:6, fill:"#f3f4f6", stroke:"#e5e7eb"}));
+    svg.appendChild(el("text", {x:px + wdt/2, y:yB + 57, "font-size":13, "font-weight":"600", "text-anchor":"middle", fill:"#111827"}, p));
+    px += wdt + 8;
+  });
+}
+
+/* ================= 控件 ================= */
+var idx = 0, timer = null, delay = 1000;
+var btnPlay = document.getElementById("btnPlay"), btnPause = document.getElementById("btnPause"), btnPrev = document.getElementById("btnPrev"), btnNext = document.getElementById("btnNext"), btnReset = document.getElementById("btnReset");
+function render(){
+  var st = steps[idx];
+  draw(st);
+  document.getElementById("stepMeta").textContent = "第 " + (idx + 1) + " / " + steps.length + " 步 · " + st.phase + " · " + st.title;
+  document.getElementById("stepText").textContent = st.text;
+  var c = document.getElementById("stepCode"); c.textContent = st.code; c.style.display = st.code ? "" : "none";
+  document.getElementById("prog").style.width = ((idx + 1) / steps.length * 100) + "%";
+  Array.prototype.forEach.call(phasesEl.children, function(sp, k){ sp.className = phaseNames[k] === st.phase ? "on" : ""; });
+  btnPrev.disabled = idx === 0; btnNext.disabled = idx === steps.length - 1;
+  btnPlay.disabled = !!timer || idx === steps.length - 1; btnPause.disabled = !timer;
+}
+function pause(){ if (timer) { clearInterval(timer); timer = null; } render(); }
+function play(){ if (timer || idx >= steps.length - 1) return; timer = setInterval(function(){ if (idx < steps.length - 1) { idx++; render(); } if (idx >= steps.length - 1) pause(); }, delay); render(); }
+btnPlay.onclick = play; btnPause.onclick = pause;
+btnPrev.onclick = function(){ pause(); if (idx > 0) idx--; render(); };
+btnNext.onclick = function(){ pause(); if (idx < steps.length - 1) idx++; render(); };
+btnReset.onclick = function(){ pause(); idx = 0; render(); };
+document.getElementById("speed").oninput = function(){ delay = +this.value; document.getElementById("speedVal").textContent = (delay/1000).toFixed(2).replace(/0$/,"") + " 秒/步"; if (timer) { clearInterval(timer); timer = null; play(); } };
+render();
+window.__anim = { steps: steps, goto: function(k){ pause(); idx = Math.max(0, Math.min(steps.length-1, k)); render(); }, index: function(){ return idx; } };
+})();
+</script>
+</body>
+</html>

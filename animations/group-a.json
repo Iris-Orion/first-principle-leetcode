@@ -1,0 +1,179 @@
+{
+  "group": "a",
+  "note": "steps 为动画总步数（含初始状态步），与页面上「第 x / N 步」的 N 一致。",
+  "animations": [
+    {
+      "file": "/workspace/leetcode-guide/animations/00_enum_right.html",
+      "template": "00_enum_right",
+      "template_name": "枚举右端点，维护左边（两数之和型：枚举 j，在左侧哈希表中找 complement）",
+      "patterns": [
+        "P01"
+      ],
+      "pattern_names": [
+        "P01 枚举右，维护左"
+      ],
+      "example": {
+        "function": "twoSumEnumRight",
+        "nums": [
+          3,
+          1,
+          3,
+          5
+        ],
+        "target": 8,
+        "result": [
+          2,
+          3
+        ]
+      },
+      "steps": 13
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/01_prefix.html",
+      "template": "01_prefix",
+      "template_name": "一维前缀和（左闭右开）：sum(nums[l..r]) = s[r+1] - s[l]",
+      "patterns": [
+        "P04"
+      ],
+      "related_patterns": [
+        "P07"
+      ],
+      "pattern_names": [
+        "P04 一维前缀和 / 前缀异或"
+      ],
+      "example": {
+        "function": "buildPrefix + rangeSum",
+        "nums": [
+          -2,
+          0,
+          3,
+          -5,
+          2,
+          -1
+        ],
+        "queries": [
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            0,
+            5
+          ]
+        ],
+        "results": [
+          1,
+          -1,
+          -3
+        ]
+      },
+      "steps": 15
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/02_prefix_hash.html",
+      "template": "02_prefix_hash",
+      "template_name": "前缀和 + 哈希表（枚举右端点，维护左侧前缀和）",
+      "patterns": [
+        "P05"
+      ],
+      "related_patterns": [
+        "P08"
+      ],
+      "pattern_names": [
+        "P05 前缀和 + 哈希表"
+      ],
+      "example": {
+        "function": "subarraySumEqualsK（560. 和为 K 的子数组）",
+        "nums": [
+          1,
+          -1,
+          0
+        ],
+        "k": 0,
+        "result": 3
+      },
+      "steps": 16
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/03_prefix2d.html",
+      "template": "03_prefix2d",
+      "template_name": "二维前缀和。s[i+1][j+1] = 左上角到 (i,j) 的元素和",
+      "patterns": [
+        "P09"
+      ],
+      "pattern_names": [
+        "P09 二维前缀和"
+      ],
+      "example": {
+        "function": "Prefix2D 构造 + sumRegion",
+        "matrix": [
+          [
+            3,
+            0,
+            1,
+            4,
+            2
+          ],
+          [
+            5,
+            6,
+            3,
+            2,
+            1
+          ],
+          [
+            1,
+            2,
+            0,
+            1,
+            5
+          ],
+          [
+            4,
+            1,
+            0,
+            1,
+            7
+          ],
+          [
+            1,
+            0,
+            3,
+            0,
+            5
+          ]
+        ],
+        "queries_r1_c1_r2_c2": [
+          [
+            2,
+            1,
+            4,
+            3
+          ],
+          [
+            1,
+            1,
+            2,
+            2
+          ],
+          [
+            1,
+            2,
+            2,
+            4
+          ]
+        ],
+        "results": [
+          8,
+          11,
+          12
+        ]
+      },
+      "steps": 34
+    }
+  ]
+}

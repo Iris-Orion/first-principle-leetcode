@@ -1,0 +1,236 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>编译记录与来源 · LeetCode 7 天模板化刷题指南</title><style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--core:#b4502a;--code-bg:#161b26;--code-ink:#e6e9ef;--chip:#efe9dd}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.8;-webkit-font-smoothing:antialiased}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1480px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:26px 18px 40px;border-right:1px solid var(--line);background:#f1ede4;font-size:14px}
+nav.toc .brand{font-weight:800;font-size:17px;letter-spacing:.02em;margin-bottom:4px}
+nav.toc .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li a{display:block;padding:4px 8px;border-radius:6px;color:#2b3242}
+nav.toc li a:hover{background:#e6e0d2;text-decoration:none}
+nav.toc li.lv2 a{padding-left:20px;color:#4b5364;font-size:13px}
+nav.toc .grp{margin-top:12px;font-size:11px;letter-spacing:.14em;color:#8a8170;text-transform:uppercase;padding-left:8px}
+main{padding:0 48px 80px;min-width:0}
+.hero{margin:34px 0 30px;padding:44px 46px;border-radius:22px;background:linear-gradient(135deg,#1d2638 0%,#2c3a55 55%,#7a3b27 140%);color:#f8f4ec;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(255,190,120,.28),transparent 70%)}
+.hero .kicker{letter-spacing:.22em;font-size:12px;color:#f0c39a;text-transform:uppercase}
+.hero h1{font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;font-size:44px;line-height:1.25;margin:10px 0 12px;font-weight:800}
+.hero p{max-width:760px;color:#e3dfd6;margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:24px}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:28px;line-height:1.2;color:#fff}
+.stat span{font-size:12px;color:#d6d1c6}
+section{margin:54px 0}
+h2{font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;font-size:30px;margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid var(--ink);letter-spacing:.01em}
+h3{font-size:21px;margin:28px 0 10px}
+h4{font-size:16px;margin:18px 0 6px;color:#333b4c}
+p{margin:8px 0}
+.lead{font-size:17px;color:#333a49}
+.note{background:#fff7ea;border-left:4px solid #d99a3d;padding:10px 16px;border-radius:0 10px 10px 0;color:#4a3d28;margin:14px 0}
+.callout{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:14px 0}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.day{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+.day .dn{display:inline-block;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:1px 12px;font-size:13px;letter-spacing:.06em}
+.day h3{margin:8px 0 6px;font-size:19px}
+.day ul{margin:6px 0;padding-left:20px}
+.day li{margin:2px 0}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f0ebe0;font-weight:700;position:sticky;top:0;white-space:nowrap}
+tbody tr:hover{background:#faf6ee}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;margin:26px 0;overflow:hidden;box-shadow:0 6px 24px -18px rgba(20,25,40,.35)}
+.card>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 14px;padding:18px 24px;background:linear-gradient(90deg,#fbf8f1,#f3eee3);border-bottom:1px solid var(--line)}
+.card .pid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;color:var(--accent);font-size:15px}
+.card h3{margin:0;font-size:23px;font-family:"Songti SC","STSong","Noto Serif CJK SC",serif}
+.card .meta{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.badge{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:var(--chip);color:#4c463a;border:1px solid #e0d8c7;white-space:nowrap}
+.badge.day{background:#1f2a40;color:#fff;border-color:#1f2a40}
+.badge.core{background:#b4502a;color:#fff;border-color:#b4502a}
+.badge.sat{background:#e8eef1;color:#1f5f7a;border-color:#d2dfe5}
+.badge.vip{background:#f3e6b8;color:#6b5310;border-color:#e6d28e}
+.badge.easy{color:#1f7a4d}.badge.medium{color:#a8690c}.badge.hard{color:#b0342c}
+.card .body{padding:8px 24px 22px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;margin:12px 0}
+.kv dt{font-weight:700;color:#3a4254}
+.kv dd{margin:0}
+.code{margin:12px 0;border-radius:12px;overflow:hidden;background:var(--code-bg);border:1px solid #262d3d}
+.code .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#1f2635;color:#b9c1d1;font-size:12px;letter-spacing:.08em}
+.code .bar .lang{font-weight:700;color:#f0c39a}
+.code pre{margin:0;padding:14px 16px;overflow:auto;color:var(--code-ink);font-size:13px;line-height:1.6;tab-size:4}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono","Noto Sans Mono CJK SC",monospace}
+:not(pre)>code{background:#efe9dd;padding:1px 5px;border-radius:5px;font-size:.9em;color:#7a3419}
+.k{color:#c792ea}.s{color:#c3e88d}.c{color:#7f8aa3;font-style:italic}.n{color:#f78c6c}.f{color:#82aaff}.p{color:#89ddff}
+.reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0}
+.rep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfaf5}
+.rep .rt{font-weight:700;margin-bottom:4px}
+.rep .src{font-size:12.5px;color:var(--muted);margin-top:6px}
+.sats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sats a{display:inline-block;background:#f4f0e7;border:1px solid #e3dccb;border-radius:8px;padding:1px 8px;font-size:13px;color:#2c3445}
+.sats a.core{background:#b4502a;border-color:#b4502a;color:#fff}
+.pit li{margin:3px 0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filters input,.filters select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid #d8d1c2;border-radius:8px;background:#fff}
+.small{font-size:13px;color:var(--muted)}
+footer{margin-top:60px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.menu-btn{display:none}
+@media (max-width:980px){
+ .layout{grid-template-columns:1fr}
+ nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+ main{padding:0 18px 60px}
+ .hero{padding:28px 22px;border-radius:16px}.hero h1{font-size:30px}
+ .kv{grid-template-columns:1fr}
+}
+@media print{
+ body{background:#fff;font-size:11pt}
+ .layout{display:block}nav.toc{display:none}main{padding:0}
+ .hero{background:#fff!important;color:#000;border:1px solid #999}.hero p,.hero .kicker,.stat span,.stat b{color:#000}
+ .stat{border-color:#999}
+ .card,.day{break-inside:avoid;box-shadow:none}
+ .code{background:#f4f4f4;border-color:#ccc}.code pre{color:#000;white-space:pre-wrap}.code .bar{background:#e8e8e8;color:#000}
+ .k,.s,.n,.f,.p{color:#000}.c{color:#444}
+ a{color:#000}
+ .filters{display:none}
+ th{position:static}
+}
+
+.topnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.topnav a{display:block;padding:6px 10px;border-radius:8px;background:#e9e3d6;color:#2b3242;font-weight:600}
+.topnav a:hover{background:#e0d8c6;text-decoration:none}
+.topnav a.cur{background:#1f2a40;color:#fff}
+nav.toc li.cur > a{background:#1f2a40;color:#fff}
+.entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0}
+.entry{display:block;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--ink)}
+.entry:hover{border-color:#c9bda6;text-decoration:none;box-shadow:0 6px 20px -16px rgba(20,25,40,.5)}
+.entry b{display:block;font-size:18px;margin-bottom:4px;color:var(--accent2)}
+.entry span{font-size:13.5px;color:var(--muted)}
+.animbox{margin:14px 0 6px;border:1px solid #d9d1c0;border-radius:14px;background:#fffdf9;overflow:hidden}
+.animbox .animhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 14px;background:#f3eee3;border-bottom:1px solid var(--line);font-size:13.5px}
+.animbox .animhead b{color:#2b3242}
+.animbox .animhead .sp{margin-left:auto;display:flex;gap:10px}
+.animbox iframe{display:block;width:100%;border:0;height:720px;background:#fffdf9}
+.animnote{font-size:13.5px;color:#3f4757;margin:8px 0 2px}
+.reuse{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:#e8eef1;color:#1f5f7a;border:1px solid #d2dfe5}
+.fresh{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:#e6f2e9;color:#1f7a4d;border:1px solid #c5e0cd}
+.patnav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.patnav a{font-size:12.5px;padding:1px 8px;border-radius:8px;background:#f4f0e7;border:1px solid #e3dccb;color:#2c3445}
+details.tplmap{margin:10px 0}
+@media (max-width:980px){.topnav{display:none}}
+@media print{.animbox{display:none}}
+</style></head><body><div class="layout">
+<nav class="toc"><div class="brand"><a href="index.html" style="color:inherit">7 天模板化刷题指南</a></div><div class="sub">灵茶山艾府 · 常用数据结构题单 · 拆分版</div><div class="topnav"><a href="index.html" class="">总览</a><a href="plan.html" class="">7 天计划</a><a href="templates.html" class="">算法模板与动画</a><a href="core.html" class="">核心题</a><a href="problems.html" class="">全部题目索引</a><a href="notes.html" class="cur">编译记录与来源</a></div><ol><li class=""><a href="index.html">总览</a></li><li class=""><a href="plan.html">7 天计划</a></li><li class=""><a href="templates.html">算法模板与动画</a></li><li class=""><a href="core.html">核心题</a></li><li class=""><a href="problems.html">全部题目索引</a></li><li class="cur"><a href="notes.html">编译记录与来源</a></li></ol></nav>
+<main>
+<section id="compile"><h2>编译验证记录</h2>
+<p>所有模板都附带小型驱动和断言，编译后实际运行，断言全部通过才记为通过。C++ 使用 g++ 14.2（-std=c++17），纯 C 使用 gcc 14.2（-std=c99）。</p>
+<div class="tablewrap"><table><thead><tr><th>文件</th><th>编译命令</th><th>编译</th><th>运行 / 断言</th><th>警告</th></tr></thead><tbody>
+<tr><td><code>00_enum_right.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 00_enum_right.c OK</td><td class="small">无</td></tr>
+<tr><td><code>00_enum_right.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 00_enum_right.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>01_prefix.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 01_prefix.c OK</td><td class="small">无</td></tr>
+<tr><td><code>01_prefix.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 01_prefix.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>02_prefix_hash.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 02_prefix_hash.c OK</td><td class="small">无</td></tr>
+<tr><td><code>02_prefix_hash.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 02_prefix_hash.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>03_prefix2d.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 03_prefix2d.c OK</td><td class="small">无</td></tr>
+<tr><td><code>03_prefix2d.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 03_prefix2d.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>04_diff.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 04_diff.c OK</td><td class="small">无</td></tr>
+<tr><td><code>04_diff.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 04_diff.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>05_diff2d.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 05_diff2d.c OK</td><td class="small">无</td></tr>
+<tr><td><code>05_diff2d.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 05_diff2d.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>06_stack.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 06_stack.c OK</td><td class="small">无</td></tr>
+<tr><td><code>06_stack.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 06_stack.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>07_expr.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 07_expr.c OK</td><td class="small">无</td></tr>
+<tr><td><code>07_expr.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 07_expr.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>08_monoqueue.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 08_monoqueue.c OK</td><td class="small">无</td></tr>
+<tr><td><code>08_monoqueue.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 08_monoqueue.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>09_heap.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 09_heap.c OK</td><td class="small">无</td></tr>
+<tr><td><code>09_heap.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 09_heap.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>10_lazy_heap.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 10_lazy_heap.c OK</td><td class="small">无</td></tr>
+<tr><td><code>10_lazy_heap.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 10_lazy_heap.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>11_two_heaps.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 11_two_heaps.c OK</td><td class="small">无</td></tr>
+<tr><td><code>11_two_heaps.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 11_two_heaps.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>12_trie.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 12_trie.c OK</td><td class="small">无</td></tr>
+<tr><td><code>12_trie.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 12_trie.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>13_xor_trie.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 13_xor_trie.c OK</td><td class="small">无</td></tr>
+<tr><td><code>13_xor_trie.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 13_xor_trie.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>14_union_find.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 14_union_find.c OK</td><td class="small">无</td></tr>
+<tr><td><code>14_union_find.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 14_union_find.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>15_weighted_uf.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 15_weighted_uf.c OK</td><td class="small">无</td></tr>
+<tr><td><code>15_weighted_uf.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 15_weighted_uf.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>16_fenwick.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 16_fenwick.c OK</td><td class="small">无</td></tr>
+<tr><td><code>16_fenwick.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 16_fenwick.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>17_segtree.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 17_segtree.c OK</td><td class="small">无</td></tr>
+<tr><td><code>17_segtree.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 17_segtree.cpp OK</td><td class="small">In member function ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’,
+    inlined from ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’ at templates/17_segtree.cpp:14:14,
+    inlined from ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’ at templates/17_segtree.cpp:14:14,
+    inlined from ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’ at templates/17_segtree.cpp:14:14,
+    inlined from ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’ at templates/17_segtree.cpp:14:14,
+    inlined from ‘SegTree::SegTree(const std::vector&lt;long long int&gt;&amp;)’ at templates/17_segtree.cpp:9:92,
+    inlined from ‘int main()’ at templates/17_segtree.cpp:46:34:
+templates/17_segtree.cpp:15:21: warning: array subscript 33 is outside array bounds of ‘long long int [28]’ [-Warray-bounds=]
+   15 |         t[o] = merge(t[2 * o], t[2 * o + 1]);
+      |                ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+In file included from /usr/include/x86_64-linux-gnu/c++/14/bits/c++allocator.h:33,
+                 from /usr/include/c++/14/bits/allocator.h:46,
+                 from /usr/include/c++/14/string:43,
+                 from /usr/include/c++/14/bitset:52,
+                 from /usr/include/x86_64-linux-gnu/c++/14/bits/stdc++.h:52,
+                 from templates/17_segtree.cpp:2:
+In member function ‘_Tp* std::__new_allocator&lt;_Tp&gt;::allocate(size_type, const void*) [with _Tp = long long int]’,
+    inlined from ‘static _Tp* std::allocator_traits&lt;std::allocator&lt;_CharT&gt; &gt;::allocate(allocator_type&amp;, size_type) [with _Tp = long long int]’ at /usr/include/c++/14/bits/alloc_traits.h:515:28,
+    inlined from ‘std::_Vector_base&lt;_Tp, _Alloc&gt;::pointer std::_Vector_base&lt;_Tp, _Alloc&gt;::_M_allocate(std::size_t) [with _Tp = long long int; _Alloc = std::allocator&lt;long long int&gt;]’ at /usr/include/c++/14/bits/stl_vector.h:380:33,
+    inlined from ‘void std::_Vector_base&lt;_Tp, _Alloc&gt;::_M_create_storage(std::size_t) [with _Tp = long long int; _Alloc = std::allocator&lt;long long int&gt;]’ at /usr/include/c++/14/bits/stl_vector.h:398:44,
+    inlined from ‘std::_Vector_base&lt;_Tp, _Alloc&gt;::_Vector_base(std::size_t, const allocator_type&amp;) [with _Tp = long long int; _Alloc = std::allocator&lt;long long int&gt;]’ at /usr/include/c++/14/bits/stl_vector.h:334:26,
+    inlined from ‘std::vector&lt;_Tp, _Alloc&gt;::vector(size_type, const allocator_type&amp;) [with _Tp = long long int; _Alloc = std::allocator&lt;long long int&gt;]’ at /usr/include/c++/14/bits/stl_vector.h:557:47,
+    inlined from ‘SegTree::SegTree(const std::vector&lt;long long int&gt;&amp;)’ at templates/17_segtree.cpp:9:65,
+    inlined from ‘int main()’ at templates/17_segtree.cpp:46:34:
+/usr/include/c++/14/bits/new_allocator.h:151:55: note: at offset 264 into object of size 224 allocated by ‘operator new’
+  151 |         return static_cast&lt;_Tp*&gt;(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                       ^
+In member function ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’,
+    inlined from ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’ at templates/17_segtree.cpp:14:14,
+    inlined from ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’ at templates/17_segtree.cpp:14:14,
+    inlined from ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’ at templates/17_segtree.cpp:14:14,
+    inlined from ‘void SegTree::build(const std::vector&lt;long long int&gt;&amp;, int, int, int)’ at templates/17_segtree.cpp:14:14,
+    inlined from ‘SegTree::SegTree(const std::vector&lt;long long int&gt;&amp;)’ at templates/17_segtree.cpp:9:92,
+    inlined from ‘int main()’ at templates/17_segtree.cpp:46:34:
+templates/17_segtree.cpp:15:21: warning: array subscript 32 is outside array bounds of ‘long long int [28]’ [-Warray-bounds=]
+   15 |         t[o] = merge(t[2 * o], t[2 * o + 1]);
+      |                ~~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+In member function ‘_Tp* std::__new_allocator&lt;_Tp&gt;::allocate(size_type, const void*) [with _Tp = long long int]’,
+    inlined from ‘static _Tp* std::allocator_traits&lt;std::allocator&lt;_CharT&gt; &gt;::allocate(allocator_type&amp;, size_type) [with _Tp = long long int]’ at /usr/include/c++/14/bits/alloc_traits.h:515:28,
+    inlined from ‘std::_Vector_base&lt;_Tp, _Alloc&gt;::pointer std::_Vector_base&lt;_Tp, _Alloc&gt;::_M_allocate(std::size_t) [with _Tp = long long int; _Alloc = std::allocator&lt;long long int&gt;]’ at /usr/include/c++/14/bits/stl_vector.h:380:33,
+    inlined from ‘void std::_Vector_base&lt;_Tp, _Alloc&gt;::_M_create_storage(std::size_t) [with _Tp = long long int; _Alloc = std::allocator&lt;long long int&gt;]’ at /usr/include/c++/14/bits/stl_vector.h:398:44,
+    inlined from ‘std::_Vector_base&lt;_Tp, _Alloc&gt;::_Vector_base(std::size_t, const allocator_type&amp;) [with _Tp = long long int; _Alloc = std::allocator&lt;long long int&gt;]’ at /usr/include/c++/14/bits/stl_vector.h:334:26,
+    inlined from ‘std::vector&lt;_Tp, _Alloc&gt;::vector(size_type, const allocator_type&amp;) [with _Tp = long long int; _Alloc = std::allocator&lt;long long int&gt;]’ at /usr/include/c++/14/bits/stl_vector.h:557:47,
+    inlined from ‘SegTree::SegTree(const std::vector&lt;long long int&gt;&amp;)’ at templates/17_segtree.cpp:9:65,
+    inlined from ‘int main()’ at templates/17_segtree.cpp:46:34:
+/usr/include/c++/14/bits/new_allocator.h:151:55: note: at offset 256 into object of size 224 allocated by ‘operator new’
+  151 |         return static_cast&lt;_Tp*&gt;(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                       ^</td></tr>
+<tr><td><code>18_lazy_segtree.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 18_lazy_segtree.c OK</td><td class="small">无</td></tr>
+<tr><td><code>18_lazy_segtree.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 18_lazy_segtree.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>19_sparse_table.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 19_sparse_table.c OK</td><td class="small">无</td></tr>
+<tr><td><code>19_sparse_table.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 19_sparse_table.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>20_deque.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 20_deque.c OK</td><td class="small">无</td></tr>
+<tr><td><code>20_deque.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 20_deque.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>21_sqrt_decomp.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 21_sqrt_decomp.c OK</td><td class="small">无</td></tr>
+<tr><td><code>21_sqrt_decomp.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 21_sqrt_decomp.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>22_next_uf.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 22_next_uf.c OK</td><td class="small">无</td></tr>
+<tr><td><code>22_next_uf.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 22_next_uf.cpp OK</td><td class="small">无</td></tr>
+<tr><td><code>23_discretize.c</code></td><td class="small">gcc -std=c99 -O2 -Wall -Wextra</td><td>通过</td><td>通过 23_discretize.c OK</td><td class="small">无</td></tr>
+<tr><td><code>23_discretize.cpp</code></td><td class="small">g++ -std=c++17 -O2 -Wall -Wextra</td><td>通过</td><td>通过 23_discretize.cpp OK</td><td class="small">无</td></tr>
+</tbody></table></div></section>
+<section id="sources"><h2>来源与核实说明</h2><ul>
+<li>题单来源：<a href="https://leetcode.cn/discuss/post/3583665/fen-xiang-gun-ti-dan-chang-yong-shu-ju-j-bvmv/" target="_blank" rel="noopener">灵茶山艾府《分享丨【算法题单】常用数据结构》</a>（页面标注更新于 2026.11.14）。题单中的单调队列、懒删除堆、并查集、带权并查集、树状数组、线段树、懒标记线段树、ST 表模板作为参考，本文模板均重新编写并用断言测试。</li>
+<li>题目编号、标题、难度、会员标记：leetcode.cn 公开题目列表与题目接口。</li>
+<li>代表题的题解链接来自各题 leetcode.cn 题解列表（按热度排序）的实际返回结果，只引用列表中出现的官方题解或灵茶山艾府（endlesscheng）题解；没有编造点赞数、日期或引文。</li>
+<li>会员题共 83 道，题面无法读取，归类依据是标题与题单备注。</li>
+</ul></section>
+<footer>本站由单页指南拆分而来：样式内嵌，动画为 animations/ 下的自包含页面。页面之间通过左侧（窄屏为顶部）导航互相链接。链接仅用于跳转到 leetcode.cn 原题。</footer>
+</main></div>
+
+</body></html>

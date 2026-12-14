@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：前缀和 + 哈希表（和为 K 的子数组）</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--cur:#f6d27a;--hit:#bfe3c6;--miss:#f3c9c2;--left:#dbe7f3;--range:#fbe3b8;--new:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6}
+.anim{max-width:1040px;margin:0 auto;padding:16px 18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.35}
+.anim .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.anim .sub code{background:#efe9dd;padding:1px 5px;border-radius:4px;font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid #cfc7b6;background:#f3efe6;color:var(--ink);cursor:pointer}
+.controls button:hover:not(:disabled){background:#e9e2d3}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.controls .stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .35s ease}
+.explain{min-height:3.4em;padding:10px 14px;border-left:4px solid var(--accent);background:#fbf6ec;border-radius:0 10px 10px 0;margin-bottom:14px;font-size:15px}
+.explain b{color:var(--accent)}
+.layout2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.layout2{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff}
+.panel h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.var{border:1px solid var(--line);border-radius:8px;padding:3px 10px;background:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.var span{color:var(--muted);margin-right:4px}
+.var.chg{background:var(--new);border-color:#d9b44a;transition:background .3s}
+.arr{display:flex;flex-wrap:wrap;gap:6px;padding-top:22px}
+.cell{position:relative;width:50px;text-align:center}
+.cell .idx{position:absolute;top:-20px;left:0;right:0;font-size:11px;color:var(--muted)}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc7b6;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.cell .ptr{height:22px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.cell.left .box{background:var(--left);border-color:#8fb0cf}
+.cell.range .box{background:var(--range);border-color:#d2a24a}
+.cell.cur .box{background:var(--cur);border-color:#c79a2c;transform:translateY(-3px)}
+.cell.hit .box{background:var(--hit);border-color:#4f9a63}
+.cell.ans .box{background:var(--hit);border-color:#2f7d48;box-shadow:0 0 0 2px #2f7d48 inset}
+.cell.zero .box{border-style:dashed}
+table.ht{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.ht th,table.ht td{border:1px solid var(--line);padding:3px 8px;text-align:center}
+table.ht th{background:#f3efe6;font-weight:600;color:var(--muted);font-size:12px}
+table.ht td.empty{color:#aaa}
+table.ht tr.look td{background:var(--range)}
+table.ht tr.hit td{background:var(--hit)}
+table.ht tr.miss td{background:var(--miss)}
+table.ht tr.new td{background:var(--new)}
+table.ht tr.upd td{background:var(--new)}
+.htnote{font-size:12px;color:var(--muted);margin-top:6px;min-height:1.4em}
+pre.code{margin:0;background:#161b26;color:#e6e9ef;border-radius:10px;padding:8px 0;font-size:12.5px;line-height:1.55;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+pre.code .ln{display:block;padding:0 10px 0 3.2em;text-indent:-3.2em;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid transparent}
+pre.code .ln .no{display:inline-block;width:2.2em;text-align:right;margin-right:10px;color:#6b7385;user-select:none}
+pre.code .ln.on{background:#2d3a52;border-left-color:#f6d27a}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #b9b1a0;vertical-align:-2px;margin-right:4px}
+.grid{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.grid th{font-size:11px;color:var(--muted);font-weight:500;padding:2px 4px;min-width:22px}
+.grid td{width:42px;height:36px;text-align:center;border:1px solid #cfc7b6;background:#fff;font-size:15px;transition:background .35s ease}
+.grid td.lb{border:none;background:transparent;font-size:11px;color:var(--muted);width:24px}
+.grid td.cur{background:var(--cur)}
+.grid td.left{background:var(--left)}
+.grid td.up{background:#e3dcf3}
+.grid td.diag{background:#f3c9c2}
+.grid td.g{background:var(--range)}
+.grid td.done{background:#f4f1ea}
+.grid td.region{background:var(--range);box-shadow:0 0 0 2px #c79a2c inset}
+.grid td.plus{background:var(--hit)}
+.grid td.minus{background:var(--miss)}
+.grid td.corner{border-style:dashed}
+.grids{display:flex;flex-wrap:wrap;gap:18px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3efe6;border-radius:8px;padding:6px 10px;margin-top:8px;min-height:1.6em}
+</style>
+</head>
+<body>
+<div class="anim">
+<h1>动画演示：前缀和 + 哈希表（和为 K 的子数组）</h1>
+<p class="sub">对应模式 <code>P05 前缀和 + 哈希表</code>（也用于 <code>P08</code>）· 模板 <code>templates/02_prefix_hash.cpp</code> 中的 <code>subarraySumEqualsK</code>（560. 和为 K 的子数组）· 演示例子：<code>nums = [1, -1, 0]</code>，<code>k = 0</code>（模板 main 中的断言答案为 3）。也可用键盘 ← → 切换步骤，空格播放/暂停。</p>
+<div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="prev" type="button">⏮ 上一步</button>
+  <button id="next" type="button">下一步 ⏭</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="stepno" id="stepno"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain"></div>
+<div class="layout2">
+  <div>
+    <div id="stage"></div>
+    <div class="legend"><span><i style="background:#dbe7f3"></i>左侧 / 已出现的前缀</span><span><i style="background:#f6d27a"></i>当前右端点 / 当前 s</span><span><i style="background:#bfe3c6"></i>匹配的左侧前缀</span><span><i style="background:#fbe3b8"></i>本次计入的子数组</span><span><i style="background:#f3c9c2"></i>查找未命中</span></div>
+  </div>
+  <div>
+    <div class="panel"><h2>模板代码（C++，当前执行行高亮）</h2><pre class="code">int subarraySumEqualsK(const vector&lt;int&gt;&amp; nums, long long k) {
+    unordered_map&lt;long long,int&gt; cnt;
+    cnt[0] = 1;                       // 空前缀
+    long long s = 0; int ans = 0;
+    for (int x : nums) {
+        s += x;
+        auto it = cnt.find(s - k);
+        if (it != cnt.end()) ans += it-&gt;second;
+        cnt[s]++;                     // 先查后加，避免把当前前缀算进去
+    }
+    return ans;
+}</pre></div>
+  </div>
+</div>
+</div>
+<script>
+
+// 按模板 subarraySumEqualsK 逐步执行（for (int x : nums) 按出现顺序处理，用 r 记录当前右端点下标）
+const NUMS = [1, -1, 0], K = 0;
+const STEPS = [];
+const n = NUMS.length;
+function arrHtml(o){
+  let h='<div class="arr">';
+  NUMS.forEach((v,t)=>{
+    let cls='cell';
+    if(o.segs && o.segs.some(([a,b])=>t>=a && t<=b)) cls+=' range';
+    if(t===o.r) cls+=' cur';
+    else if(o.r!==null && t<o.r) cls+=' left';
+    h+='<div class="'+cls+'"><div class="idx">'+t+'</div><div class="box">'+v+'</div><div class="ptr">'+(t===o.r?'▲ 右端点':'')+'</div></div>';
+  });
+  return h+'</div>';
+}
+function preHtml(o){
+  // 前缀和序列 p[0..n]，p[t] = nums[0..t-1] 之和；仅用于展示“左侧前缀和”，模板本身只保存当前 s
+  let h='<div class="arr">';
+  for(let t=0;t<=n;t++){
+    let cls='cell'+(t===0?' zero':'');
+    if(o.seen>=t) cls+=' left';
+    if(o.curP===t) cls+=' cur';
+    if(o.matchP && o.matchP.includes(t)) cls+=' hit';
+    let ptr='';
+    if(o.curP===t) ptr='当前 s';
+    else if(o.matchP && o.matchP.includes(t)) ptr='= s − k';
+    h+='<div class="'+cls+'"><div class="idx">'+t+'</div><div class="box">'+(t<o.p.length?o.p[t]:'')+'</div><div class="ptr">'+ptr+'</div></div>';
+  }
+  return h+'</div>';
+}
+function hashHtml(cnt, mark){
+  let h='<table class="ht"><tr><th>键：前缀和</th><th>值：出现次数</th></tr>';
+  cnt.forEach(e=>{
+    const cls = mark && mark.key===e.key ? mark.cls : '';
+    h+='<tr class="'+cls+'"><td>'+e.key+'</td><td>'+e.val+'</td></tr>';
+  });
+  if(mark && mark.cls==='miss') h+='<tr class="miss"><td>'+mark.key+'</td><td class="empty">未出现（按 0 次）</td></tr>';
+  return h+'</table>';
+}
+function push(text, lines, o, cnt, mark){
+  const vars='<div class="vars">'
+   +'<div class="var"><span>k =</span>'+K+'</div>'
+   +'<div class="var'+(o.chgX?' chg':'')+'"><span>x =</span>'+(o.r===null?'—':NUMS[o.r])+'</div>'
+   +'<div class="var'+(o.chgS?' chg':'')+'"><span>s =</span>'+o.s+'</div>'
+   +'<div class="var'+(o.chgNeed?' chg':'')+'"><span>s − k =</span>'+(o.need===null?'—':o.need)+'</div>'
+   +'<div class="var'+(o.chgAns?' chg':'')+'"><span>ans =</span>'+o.ans+'</div>'
+   +'</div>';
+  STEPS.push({text, lines, html: vars
+    +'<div class="panel"><h2>数组 nums（黄色 = 当前右端点，橙色 = 本次新计入的子数组）</h2>'+arrHtml(o)+'</div>'
+    +'<div class="panel"><h2>前缀和序列（下标 t 表示前 t 个元素之和；辅助展示，模板只维护当前 s）</h2>'+preHtml(o)+'</div>'
+    +'<div class="panel"><h2>哈希表 cnt：左侧前缀和 → 出现次数</h2>'+hashHtml(cnt, mark)+'<div class="htnote">'+(mark&&mark.note?mark.note:'')+'</div></div>',
+    check:{r:o.r, s:o.s, ans:o.ans, cnt:cnt.map(e=>[e.key,e.val])}});
+}
+(function(){
+  const cnt=[]; const p=[0];
+  const get=k=>{const e=cnt.find(e=>e.key===k); return e?e.val:0;};
+  const has=k=>cnt.some(e=>e.key===k);
+  const inc=k=>{const e=cnt.find(e=>e.key===k); if(e){e.val++; return false;} cnt.push({key:k,val:1}); return true;};
+  const snap=()=>cnt.map(e=>({...e}));
+  cnt.push({key:0,val:1});
+  let s=0, ans=0;
+  push('初始化：<b>cnt[0] = 1</b>，表示空前缀（前 0 个元素之和为 0）出现过 1 次；<b>s = 0</b>，<b>ans = 0</b>。', [2,3,4],
+       {r:null,s,ans,need:null,seen:1,p}, snap(), {key:0,cls:'new',note:'空前缀：0 → 1'});
+  let r=-1;
+  for(const x of NUMS){
+    r++;
+    push('取出下一个元素 <b>x = nums['+r+'] = '+x+'</b>，右端点来到下标 '+r+'。', [5],
+         {r,s,ans,need:null,chgX:true,seen:r+1,p}, snap(), null);
+    s += x; p.push(s);
+    push('更新当前前缀和：<b>s += x</b>，s = '+(s-x)+' + ('+x+') = <b>'+s+'</b>。s 是 nums[0..'+r+'] 的和。', [6],
+         {r,s,ans,need:null,chgS:true,seen:r+2,curP:r+1,p}, snap(), null);
+    const need = s - K;
+    const found = has(need);
+    const c = get(need);
+    // 找出左侧等于 need 的前缀位置，用于展示对应子数组
+    const matchP=[]; for(let t=0;t<=r;t++) if(p[t]===need) matchP.push(t);
+    const segs = matchP.map(t=>[t, r]);
+    const segTxt = segs.map(([a,b])=>'nums['+a+'..'+b+']').join('、');
+    push('在 cnt 中查找 <b>s − k = '+s+' − '+K+' = '+need+'</b>：'+(found?'<b>找到</b>，出现 '+c+' 次。':'<b>未找到</b>，左侧没有等于 '+need+' 的前缀和。')
+         +(found?' 每一个这样的左侧前缀都对应一个以 '+r+' 结尾、和为 k 的子数组：'+segTxt+'。':''), [7,8],
+         {r,s,ans,need,chgNeed:true,seen:r+2,curP:r+1,matchP,segs:found?segs:null,p}, snap(),
+         {key:need, cls: found?'hit':'miss', note:'查找 '+need+' → '+(found?'命中，次数 '+c:'未命中')});
+    if(found){
+      ans += c;
+      push('<b>it != cnt.end()</b> 成立，<b>ans += it-&gt;second</b>：ans = '+(ans-c)+' + '+c+' = <b>'+ans+'</b>。', [8],
+           {r,s,ans,need,chgAns:true,seen:r+2,curP:r+1,matchP,segs,p}, snap(), {key:need, cls:'hit'});
+    }
+    const isNew = inc(s);
+    push('先查后加：现在才把当前前缀和写入哈希表 <b>cnt['+s+']++</b>，cnt['+s+'] = <b>'+get(s)+'</b>'+(isNew?'（新键）':'')+'。如果先加再查，当 k = 0 时会把当前前缀自己也算进去。', [9],
+         {r,s,ans,need,seen:r+2,curP:r+1,p}, snap(), {key:s, cls: isNew?'new':'upd', note:(isNew?'新增：':'更新：')+s+' → '+get(s)});
+  }
+  push('遍历结束，<b>return ans = '+ans+'</b>。暴力枚举验证：和为 0 的子数组有 nums[0..1]、nums[2..2]、nums[0..2]，共 3 个。', [11],
+       {r:null,s,ans,need:null,seen:n+1,p}, snap(), null);
+})();
+
+
+(function(){
+  const $=id=>document.getElementById(id);
+  const N=STEPS.length; let cur=0, timer=null;
+  const DELAY=1000;
+  function render(){
+    const st=STEPS[cur];
+    $('explain').innerHTML=st.text;
+    $('stepno').textContent='第 '+(cur+1)+' / '+N+' 步';
+    $('bar').style.width=((cur+1)/N*100)+'%';
+    $('stage').innerHTML=st.html;
+    document.querySelectorAll('pre.code .ln').forEach(e=>e.classList.toggle('on', st.lines.includes(+e.dataset.l)));
+    $('prev').disabled=cur===0; $('reset').disabled=cur===0 && !timer;
+    $('next').disabled=cur===N-1;
+    $('play').textContent=timer?'⏸ 暂停':'▶ 播放';
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  function play(){
+    if(timer){stop();render();return;}
+    if(cur===N-1) cur=0;
+    timer=setInterval(()=>{ if(cur<N-1){cur++;render();} if(cur===N-1){stop();render();} }, DELAY);
+    render();
+  }
+  $('play').onclick=play;
+  $('prev').onclick=()=>{stop(); if(cur>0)cur--; render();};
+  $('next').onclick=()=>{stop(); if(cur<N-1)cur++; render();};
+  $('reset').onclick=()=>{stop(); cur=0; render();};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}
+    else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click();}
+    else if(e.key===' '){e.preventDefault();play();}
+  });
+  document.querySelectorAll('pre.code').forEach(pre=>{
+    const lines=pre.textContent.replace(/\n$/,'').split('\n');
+    pre.innerHTML=lines.map((l,i)=>'<span class="ln" data-l="'+(i+1)+'"><span class="no">'+(i+1)+'</span>'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');
+  });
+  window.__anim={steps:STEPS.map(s=>({text:s.text,lines:s.lines,check:s.check})),get cur(){return cur;}, delay:DELAY};
+  render();
+})();
+
+</script>
+</body>
+</html>

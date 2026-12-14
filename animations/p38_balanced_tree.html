@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：P38 平衡树、左偏树与分治数对</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--cur:#f6d27a;--hit:#bfe3c6;--miss:#f3c9c2;--left:#dbe7f3;--range:#fbe3b8;--new:#ffe9a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6}
+.anim{max-width:1040px;margin:0 auto;padding:16px 18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.anim h1{font-size:20px;margin:0 0 4px;line-height:1.35}
+.anim .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.anim .sub code{background:#efe9dd;padding:1px 5px;border-radius:4px;font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.controls button{font:inherit;font-size:14px;padding:5px 14px;border-radius:8px;border:1px solid #cfc7b6;background:#f3efe6;color:var(--ink);cursor:pointer}
+.controls button:hover:not(:disabled){background:#e9e2d3}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.controls .stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .35s ease}
+.explain{min-height:3.4em;padding:10px 14px;border-left:4px solid var(--accent);background:#fbf6ec;border-radius:0 10px 10px 0;margin-bottom:14px;font-size:15px}
+.explain b{color:var(--accent)}
+.layout2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.layout2{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#fff}
+.panel h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.var{border:1px solid var(--line);border-radius:8px;padding:3px 10px;background:#fff;font-size:14px;font-variant-numeric:tabular-nums}
+.var span{color:var(--muted);margin-right:4px}
+.var.chg{background:var(--new);border-color:#d9b44a;transition:background .3s}
+.arr{display:flex;flex-wrap:wrap;gap:6px;padding-top:22px}
+.cell{position:relative;width:50px;text-align:center}
+.cell .idx{position:absolute;top:-20px;left:0;right:0;font-size:11px;color:var(--muted)}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc7b6;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;transition:background .35s ease,border-color .35s ease,transform .35s ease}
+.cell .ptr{height:22px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.cell.left .box{background:var(--left);border-color:#8fb0cf}
+.cell.range .box{background:var(--range);border-color:#d2a24a}
+.cell.cur .box{background:var(--cur);border-color:#c79a2c;transform:translateY(-3px)}
+.cell.hit .box{background:var(--hit);border-color:#4f9a63}
+.cell.ans .box{background:var(--hit);border-color:#2f7d48;box-shadow:0 0 0 2px #2f7d48 inset}
+.cell.zero .box{border-style:dashed}
+table.ht{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+table.ht th,table.ht td{border:1px solid var(--line);padding:3px 8px;text-align:center}
+table.ht th{background:#f3efe6;font-weight:600;color:var(--muted);font-size:12px}
+table.ht td.empty{color:#aaa}
+table.ht tr.look td{background:var(--range)}
+table.ht tr.hit td{background:var(--hit)}
+table.ht tr.miss td{background:var(--miss)}
+table.ht tr.new td{background:var(--new)}
+table.ht tr.upd td{background:var(--new)}
+.htnote{font-size:12px;color:var(--muted);margin-top:6px;min-height:1.4em}
+pre.code{margin:0;background:#161b26;color:#e6e9ef;border-radius:10px;padding:8px 0;font-size:12.5px;line-height:1.55;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+pre.code .ln{display:block;padding:0 10px 0 3.2em;text-indent:-3.2em;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid transparent}
+pre.code .ln .no{display:inline-block;width:2.2em;text-align:right;margin-right:10px;color:#6b7385;user-select:none}
+pre.code .ln.on{background:#2d3a52;border-left-color:#f6d27a}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #b9b1a0;vertical-align:-2px;margin-right:4px}
+.grid{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.grid th{font-size:11px;color:var(--muted);font-weight:500;padding:2px 4px;min-width:22px}
+.grid td{width:42px;height:36px;text-align:center;border:1px solid #cfc7b6;background:#fff;font-size:15px;transition:background .35s ease}
+.grid td.lb{border:none;background:transparent;font-size:11px;color:var(--muted);width:24px}
+.grid td.cur{background:var(--cur)}
+.grid td.left{background:var(--left)}
+.grid td.up{background:#e3dcf3}
+.grid td.diag{background:#f3c9c2}
+.grid td.g{background:var(--range)}
+.grid td.done{background:#f4f1ea}
+.grid td.region{background:var(--range);box-shadow:0 0 0 2px #c79a2c inset}
+.grid td.plus{background:var(--hit)}
+.grid td.minus{background:var(--miss)}
+.grid td.corner{border-style:dashed}
+.grids{display:flex;flex-wrap:wrap;gap:18px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3efe6;border-radius:8px;padding:6px 10px;margin-top:8px;min-height:1.6em}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.tabs button{font:inherit;font-size:13px;padding:3px 12px;border-radius:999px;border:1px solid #cfc7b6;background:#f3efe6;cursor:pointer}
+.tabs button.on{background:#1f2a40;color:#fff;border-color:#1f2a40}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;padding-top:20px}
+.row .cell{width:46px}
+.lbl{font-size:12px;color:var(--muted);margin:6px 0 0}
+.chip{display:inline-block;border:1px solid #cfc7b6;border-radius:6px;padding:1px 8px;margin:2px;background:#fff;font-variant-numeric:tabular-nums;font-size:14px}
+.chip.cur{background:var(--cur);border-color:#c79a2c}
+.chip.hit{background:var(--hit);border-color:#4f9a63}
+.chip.miss{background:var(--miss)}
+.chip.new{background:var(--new);border-color:#d9b44a}
+.chip.left{background:var(--left)}
+.chip.dead{opacity:.45;text-decoration:line-through}
+.chip.range{background:var(--range)}
+.grp{border:1px dashed #cfc7b6;border-radius:8px;padding:4px 6px;margin:4px 0;background:#fff}
+.grp.cur{border-color:#c79a2c;background:#fffaf0}
+.grp .gt{font-size:12px;color:var(--muted);margin-right:6px}
+svg.tree{width:100%;height:auto;display:block}
+svg.tree text{font-family:inherit}
+.ll{display:flex;align-items:center;flex-wrap:wrap;gap:0;padding:6px 0}
+.ll .nd{border:2px solid #8fb0cf;border-radius:8px;background:var(--left);padding:4px 8px;text-align:center;min-width:62px;font-variant-numeric:tabular-nums;transition:all .3s}
+.ll .nd b{display:block;font-size:16px}
+.ll .nd small{color:var(--muted);font-size:11px}
+.ll .nd.cur{background:var(--cur);border-color:#c79a2c}
+.ll .nd.hit{background:var(--hit);border-color:#4f9a63}
+.ll .nd.dead{background:var(--miss);border-color:#c9706a;opacity:.8}
+.ll .nd.new{background:var(--new);border-color:#d9b44a}
+.ll .nd.sent{background:#eee;border-style:dashed;color:var(--muted)}
+.ll .lk{padding:0 4px;color:#5d6575;font-size:13px}
+.bucket{display:flex;gap:8px;flex-wrap:wrap}
+.bucket .bk{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff;min-width:120px}
+.bucket .bk.cur{border-color:#c79a2c;background:#fffaf0}
+.mini{font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="anim">
+<h1>动画演示：P38 平衡树、左偏树与分治数对</h1>
+<p class="sub">对应模式 <code>P38 平衡树、左偏树与分治数对</code> · 竞赛级数据结构，7 天内只需了解用途 · 演示 A：合并两棵左偏树；演示 B：把节点 1 伸展到根；演示 C：CDQ 分治统计二维偏序。顶部按钮可切换演示。 也可用键盘 ← → 切换步骤，空格播放/暂停。</p>
+<div class="tabs" id="tabs"></div><div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="prev" type="button">⏮ 上一步</button>
+  <button id="next" type="button">下一步 ⏭</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="stepno" id="stepno"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain"></div>
+<div class="layout2">
+  <div>
+    <div id="stage"></div>
+    <div class="legend"><span><i style="background:#dbe7f3"></i>堆 A</span><span><i style="background:#e3dcf3"></i>堆 B</span><span><i style="background:#f6d27a"></i>当前节点</span><span><i style="background:#ffe9a8"></i>交换左右儿子</span><span><i style="background:#bfe3c6"></i>已更新 / 完成</span></div>
+  </div>
+  <div>
+    <div class="panel"><h2>做法伪代码（对应该模式在指南中的写法，当前执行行高亮）</h2><pre class="code">// 左偏树合并（小根堆）
+merge(x, y):
+    if x 为空: return y;  if y 为空: return x
+    if x.val &gt; y.val: swap(x, y)          // 键小的做根
+    x.right = merge(x.right, y)           // 递归合并右子树
+    if dist(x.left) &lt; dist(x.right): swap(x.left, x.right)
+    x.dist = dist(x.right) + 1
+    return x
+
+// Splay：把 x 伸展到根
+splay(x):
+    while x 不是根:
+        p = x 的父节点, g = p 的父节点
+        if g 为空: 旋转 x                        // zig
+        else if 同向: 先旋转 p，再旋转 x          // zig-zig
+        else: 旋转 x 两次                          // zig-zag
+
+// CDQ 分治（二维偏序计数）
+solve(l, r):
+    if l == r: return
+    mid = (l + r) / 2;  solve(l, mid);  solve(mid+1, r)
+    左半、右半分别按 y 排序
+    双指针：对右半每个点，统计左半中 y 更小的点数并累加到答案</pre></div>
+  </div>
+</div>
+</div>
+<script>
+
+const STEPS = [];
+window.DEMOS = ['演示 A：左偏树（可并堆）合并', '演示 B：Splay 伸展操作', '演示 C：CDQ 分治（了解）'];
+function drawTree(list, opt){
+  // list: [{id, label, sub, l, r, cls}] roots given
+  opt = opt || {};
+  const byId = {}; list.forEach(n=>byId[n.id]=n);
+  const pos = {}; let leaf = 0; let maxD = 0;
+  function walk(id, d){ const n = byId[id]; maxD = Math.max(maxD, d); let x;
+    const kids = [n.l, n.r].filter(k=>k!==null && k!==undefined && byId[k]);
+    if (!kids.length) x = leaf++; else { const xs = kids.map(k=>walk(k,d+1)); x = (n.l!=null && byId[n.l] && n.r!=null && byId[n.r]) ? (xs[0]+xs[1])/2 : xs[0] + (n.l!=null && byId[n.l] ? 0.5 : -0.5); }
+    pos[id] = {x, d}; return x; }
+  opt.roots.forEach(r=>{ if (byId[r]) { walk(r, 0); leaf += 0.6; } });
+  const W = Math.max(leaf,1)*90 + 30, H = (maxD+1)*74 + 24;
+  const X = id => 30 + pos[id].x*90 + 25, Y = id => 28 + pos[id].d*74;
+  let svg = '<svg class="tree" viewBox="0 0 '+W+' '+H+'" style="max-width:'+Math.max(W,200)+'px">';
+  list.forEach(n=>{ [n.l, n.r].forEach(k=>{ if (k!=null && byId[k] && pos[k]) svg += '<line x1="'+X(n.id)+'" y1="'+Y(n.id)+'" x2="'+X(k)+'" y2="'+Y(k)+'" stroke="'+(n.hlEdge?'#c79a2c':'#b9b1a0')+'" stroke-width="2"/>'; }); });
+  list.forEach(n=>{ if (!pos[n.id]) return; const c = n.cls||'';
+    let fill='#fff', stroke='#cfc7b6';
+    if (c==='cur'){fill='#f6d27a';stroke='#c79a2c';} if (c==='hit'){fill='#bfe3c6';stroke='#4f9a63';} if (c==='a'){fill='#dbe7f3';stroke='#8fb0cf';} if (c==='b'){fill='#e3dcf3';stroke='#9b8ac4';} if (c==='swap'){fill='#ffe9a8';stroke='#d9b44a';} if (c==='miss'){fill='#f3c9c2';stroke='#c9706a';}
+    svg += '<circle cx="'+X(n.id)+'" cy="'+Y(n.id)+'" r="21" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
+    svg += '<text x="'+X(n.id)+'" y="'+(Y(n.id)+(n.sub?0:5))+'" text-anchor="middle" font-size="14" font-weight="700">'+n.label+'</text>';
+    if (n.sub) svg += '<text x="'+X(n.id)+'" y="'+(Y(n.id)+13)+'" text-anchor="middle" font-size="10" fill="#5d6575">'+n.sub+'</text>';
+  });
+  (opt.captions||[]).forEach(c=>{});
+  svg += '</svg>';
+  return svg;
+}
+// ---------- A 左偏树 ----------
+let LT = {};
+function ltList(marks){
+  marks = marks || {};
+  return Object.values(LT).map(n=>({id:n.id, label:n.v, sub:'d='+n.d, l:n.l, r:n.r, cls: marks[n.id]}));
+}
+function ltRoots(){ const child = new Set(); Object.values(LT).forEach(n=>{ if(n.l) child.add(n.l); if(n.r) child.add(n.r); }); return Object.keys(LT).filter(k=>!child.has(k)); }
+const dist = id => id ? LT[id].d : 0;
+function renderA(st){
+  let h = '<div class="panel"><h2>左偏树：节点上是键值，d = 到最近空节点的距离（零距离）。左偏性质：左儿子的 d ≥ 右儿子的 d；堆性质：父节点 ≤ 儿子</h2>'+drawTree(ltList(st.marks), {roots: ltRoots()})+'</div>';
+  if (st.formula) h += '<div class="formula">'+st.formula+'</div>';
+  return h;
+}
+// ---------- B Splay ----------
+let SP = {};
+function spList(marks){ marks = marks||{}; return Object.values(SP).map(n=>({id:n.id, label:n.v, l:n.l, r:n.r, cls: marks[n.id]})); }
+function spRoot(){ const child = new Set(); Object.values(SP).forEach(n=>{ if(n.l) child.add(n.l); if(n.r) child.add(n.r); }); return Object.keys(SP).find(k=>!child.has(k)); }
+function parentOf(id){ for (const n of Object.values(SP)) if (n.l===id || n.r===id) return n.id; return null; }
+function rotate(x){
+  const p = parentOf(x); const g = parentOf(p);
+  const px = SP[p], xx = SP[x];
+  if (px.l === x) { px.l = xx.r; xx.r = p; }
+  else { px.r = xx.l; xx.l = p; }
+  if (g) { if (SP[g].l===p) SP[g].l = x; else SP[g].r = x; }
+}
+function renderB(st){
+  let h = '<div class="panel"><h2>二叉搜索树（伸展树）：中序遍历有序。Splay 把访问的节点通过旋转移到根</h2>'+drawTree(spList(st.marks), {roots:[spRoot()]})+'</div>';
+  if (st.seq) h += '<div class="formula">序列：'+st.seq+'</div>';
+  return h;
+}
+// ---------- C CDQ ----------
+const PTS = [[1,5],[2,3],[3,6],[4,1],[5,4],[6,2]];
+function renderC(st){
+  let h = '<div class="panel"><h2>点 (x, y)，已按 x 排序：' + PTS.map(p=>'('+p.join(', ')+')').join('、') + '</h2><div class="arr row">';
+  PTS.forEach((p,k)=>{ let cls='cell'; if (st.range && k>=st.range[0] && k<=st.range[1]) cls+=' range'; if (st.L && k>=st.L[0] && k<=st.L[1]) cls+=' left'; if (st.Rr && k>=st.Rr[0] && k<=st.Rr[1]) cls+=' cur'; if (st.cnt && st.cnt[k]!==undefined) {} h += '<div class="'+cls+'" style="width:58px"><div class="idx">'+k+'</div><div class="box" style="font-size:14px">('+p.join(',')+')</div><div class="ptr">'+(st.tag&&st.tag[k]?st.tag[k]:'')+'</div></div>'; });
+  h += '</div></div>';
+  h += '<div class="panel"><h2>每个点的答案：满足 x_j &lt; x_i 且 y_j &lt; y_i 的点数</h2><div class="arr row">' + PTS.map((p,k)=>'<div class="cell"><div class="idx">('+p.join(',')+')</div><div class="box">'+(st.ans[k]===null?'·':st.ans[k])+'</div><div class="ptr"></div></div>').join('') + '</div></div>';
+  if (st.formula) h += '<div class="formula">'+st.formula+'</div>';
+  return h;
+}
+function pushA(text, lines, st){ STEPS.push({demo:0, text:'<b>演示 A · 左偏树：</b>'+text, lines, html: renderA(st)}); }
+function pushB(text, lines, st){ STEPS.push({demo:1, text:'<b>演示 B · Splay：</b>'+text, lines: lines.map(x=>x+11), html: renderB(st)}); }
+function pushC(text, lines, st){ STEPS.push({demo:2, text:'<b>演示 C · CDQ 分治：</b>'+text, lines: lines.map(x=>x+18), html: renderC(st)}); }
+(function(){
+  // A：左偏树合并
+  LT = {};
+  const mk = (id, v, l, r) => { LT[id] = {id, v, l: l||null, r: r||null, d: 0}; };
+  mk('a1',1,'a3','a5'); mk('a3',3,'a7',null); mk('a5',5); mk('a7',7);
+  mk('b2',2,'b4','b6'); mk('b4',4); mk('b6',6,'b8',null); mk('b8',8);
+  const fix = id => { LT[id].d = dist(LT[id].r) + 1; };
+  ['a7','a3','a5','a1','b8','b6','b4','b2'].forEach(fix);
+  pushA('左偏树是一种<b>可并堆</b>：除了插入、取堆顶，还能在 O(log n) 内合并两个堆。例子：堆 A = {1, 3, 5, 7}，堆 B = {2, 4, 6, 8}，都是小根堆。', [1], {marks:{a1:'a',a3:'a',a5:'a',a7:'a',b2:'b',b4:'b',b6:'b',b8:'b'}});
+  const log = [];
+  function merge(x, y, depth){
+    if (!x) return y; if (!y) return x;
+    if (LT[x].v > LT[y].v) { const t = x; x = y; y = t; }
+    pushA('merge('+LT[x].v+', '+LT[y].v+')：让键较小的 <b>'+LT[x].v+'</b> 作为合并后的根，递归合并它的右子树与另一个堆。', [3,4], {marks:{[x]:'cur', [y]:'cur'}, formula: LT[x].v+' ≤ '+LT[y].v+'，根 = '+LT[x].v});
+    LT[x].r = merge(LT[x].r, y, depth+1);
+    if (dist(LT[x].l) < dist(LT[x].r)) {
+      const dl = dist(LT[x].l), dr = dist(LT[x].r);
+      const t = LT[x].l; LT[x].l = LT[x].r; LT[x].r = t;
+      pushA('回到节点 '+LT[x].v+'：左儿子的 d = '+dl+' &lt; 右儿子的 d = '+dr+'，<b>交换左右儿子</b>，保持左偏性质。', [6], {marks:{[x]:'swap'}});
+    }
+    LT[x].d = dist(LT[x].r) + 1;
+    pushA('更新节点 '+LT[x].v+' 的 d = 右儿子的 d + 1 = <b>'+LT[x].d+'</b>。', [7], {marks:{[x]:'hit'}});
+    return x;
+  }
+  const root = merge('a1', 'b2', 0);
+  pushA('合并完成，新的堆顶是 <b>'+LT[root].v+'</b>，8 个元素都在同一棵左偏树中。由于每次都沿右链递归，而右链长度不超过 log n，所以合并是 O(log n)。', [8], {marks:{[root]:'hit'}});
+  // B：Splay
+  SP = {};
+  const sb = (id, v, l, r) => { SP[id] = {id, v, l: l||null, r: r||null}; };
+  sb('n4',4,'n2','n6'); sb('n2',2,'n1','n3'); sb('n1',1); sb('n3',3); sb('n6',6,'n5','n7'); sb('n5',5); sb('n7',7);
+  pushB('Splay（伸展树）是一种平衡二叉搜索树，特点是每次访问一个节点后把它<b>旋转到根</b>，并且能高效支持序列的翻转、区间移动（配合懒标记）。例子：一棵普通 BST，包含 1..7。', [1], {});
+  const target = 'n1';
+  pushB('访问节点 <b>1</b>（当前在最深处），对它执行 splay。', [2], {marks:{n1:'cur'}});
+  let guard = 0;
+  while (parentOf(target) && guard++ < 10) {
+    const p = parentOf(target), g = parentOf(p);
+    if (!g) {
+      rotate(target);
+      pushB('父节点 '+SP[p].v+' 就是根：做一次 <b>zig</b>（单旋转），把 '+SP[target].v+' 旋到根。', [4], {marks:{[target]:'cur'}});
+    } else {
+      const same = (SP[g].l===p) === (SP[p].l===target);
+      if (same) {
+        rotate(p); rotate(target);
+        pushB('节点、父节点、祖父在同一方向：做一次 <b>zig-zig</b>，先旋转父节点 '+SP[p].v+'，再旋转 '+SP[target].v+'。', [5], {marks:{[target]:'cur'}});
+      } else {
+        rotate(target); rotate(target);
+        pushB('节点与父节点、父节点与祖父方向不同：做一次 <b>zig-zag</b>，连续旋转 '+SP[target].v+' 两次。', [6], {marks:{[target]:'cur'}});
+      }
+    }
+  }
+  pushB('节点 1 已经到达根。均摊意义下每次 splay 是 O(log n)。在序列问题中，用中序位置代表序列下标，配合“翻转标记”，就能实现子数组反转等操作。', [7], {marks:{n1:'hit'}});
+  // C：CDQ
+  const ans = PTS.map(()=>null);
+  pushC('CDQ 分治把三维偏序降维：这里演示二维偏序计数——对每个点统计左下方的点数。先按 x 排序，分治处理左半和右半，再统计“左半的点对右半的点”的贡献。', [1], {ans: ans.slice()});
+  function solve(l, r){
+    if (l === r) { ans[l] = 0; pushC('区间 ['+l+', '+r+'] 只有一个点 ('+PTS[l].join(', ')+')，内部没有点对，贡献 0。', [3], {ans: ans.slice(), range:[l,r]}); return; }
+    const mid = Math.floor((l+r)/2);
+    pushC('处理区间 ['+l+', '+r+']：从中点分成左半 ['+l+', '+mid+'] 和右半 ['+(mid+1)+', '+r+']，先递归解决两半内部。', [4], {ans: ans.slice(), range:[l,r], L:[l,mid], Rr:[mid+1,r]});
+    solve(l, mid); solve(mid+1, r);
+    const L = []; for (let i=l;i<=mid;i++) L.push(i);
+    const Rr = []; for (let i=mid+1;i<=r;i++) Rr.push(i);
+    L.sort((a,b)=>PTS[a][1]-PTS[b][1]); Rr.sort((a,b)=>PTS[a][1]-PTS[b][1]);
+    let j = 0;
+    for (const i of Rr) {
+      while (j < L.length && PTS[L[j]][1] < PTS[i][1]) j++;
+      ans[i] += j;
+      pushC('左右两半按 y 排序后双指针扫描：右半点 ('+PTS[i].join(', ')+') 的左边有 <b>'+j+'</b> 个左半点的 y 比它小，ans 加上 '+j+' → <b>'+ans[i]+'</b>。', [6,7], {ans: ans.slice(), range:[l,r], L:[l,mid], Rr:[mid+1,r]});
+    }
+  }
+  solve(0, PTS.length-1);
+  pushC('分治结束，每个点左下方的点数为 <b>['+ans.join(', ')+']</b>。若再加一个维度，就在合并时用树状数组维护，这就是 CDQ 分治处理三维偏序的思路。', [8], {ans: ans.slice()});
+})();
+
+
+(function(){
+  const box=document.getElementById('tabs');
+  if(!box || !window.DEMOS) return;
+  const names = window.DEMOS;
+  box.innerHTML = names.map((n,i)=>'<button type="button" data-i="'+i+'">'+n+'</button>').join('');
+  function mark(){ if(!window.__anim) return; const d=STEPS[__anim.cur].demo||0; [...box.children].forEach((b,i)=>b.classList.toggle('on', i===d)); }
+  [...box.children].forEach(b=>b.onclick=()=>{ document.getElementById('reset').click(); const i=+b.dataset.i; const k=STEPS.findIndex(s=>(s.demo||0)===i); for(let t=0;t<k;t++) document.getElementById('next').click(); mark(); });
+  ['play','prev','next','reset'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('click',()=>setTimeout(mark,0)); });
+  document.addEventListener('keydown',()=>setTimeout(mark,0));
+  setInterval(mark, 250);
+  mark();
+})();
+
+(function(){
+  const $=id=>document.getElementById(id);
+  const N=STEPS.length; let cur=0, timer=null;
+  const DELAY=1000;
+  function render(){
+    const st=STEPS[cur];
+    $('explain').innerHTML=st.text;
+    $('stepno').textContent='第 '+(cur+1)+' / '+N+' 步';
+    $('bar').style.width=((cur+1)/N*100)+'%';
+    $('stage').innerHTML=st.html;
+    document.querySelectorAll('pre.code .ln').forEach(e=>e.classList.toggle('on', st.lines.includes(+e.dataset.l)));
+    $('prev').disabled=cur===0; $('reset').disabled=cur===0 && !timer;
+    $('next').disabled=cur===N-1;
+    $('play').textContent=timer?'⏸ 暂停':'▶ 播放';
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  function play(){
+    if(timer){stop();render();return;}
+    if(cur===N-1) cur=0;
+    timer=setInterval(()=>{ if(cur<N-1){cur++;render();} if(cur===N-1){stop();render();} }, DELAY);
+    render();
+  }
+  $('play').onclick=play;
+  $('prev').onclick=()=>{stop(); if(cur>0)cur--; render();};
+  $('next').onclick=()=>{stop(); if(cur<N-1)cur++; render();};
+  $('reset').onclick=()=>{stop(); cur=0; render();};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'){e.preventDefault();$('next').click();}
+    else if(e.key==='ArrowLeft'){e.preventDefault();$('prev').click();}
+    else if(e.key===' '){e.preventDefault();play();}
+  });
+  document.querySelectorAll('pre.code').forEach(pre=>{
+    const lines=pre.textContent.replace(/\n$/,'').split('\n');
+    pre.innerHTML=lines.map((l,i)=>'<span class="ln" data-l="'+(i+1)+'"><span class="no">'+(i+1)+'</span>'+l.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');
+  });
+  window.__anim={steps:STEPS.map(s=>({text:s.text,lines:s.lines,check:s.check})),get cur(){return cur;}, delay:DELAY};
+  render();
+})();
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画：循环双端队列（模板 20_deque）</title>
+<style>
+
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--ok:#2e7d4f;--bad:#b3261e;--hi:#f6c453}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 28px}
+header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:12px}
+header.hd h1{font-size:21px;margin:0;font-weight:800}
+header.hd .tag{font-size:12px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:#4b5364}
+header.hd p{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:5px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent2)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepno{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.bar{flex-basis:100%;height:5px;background:var(--chip);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent2);transition:width .3s}
+.desc{border-left:4px solid var(--accent);background:#fff7ea;border-radius:0 10px 10px 0;padding:9px 14px;margin:10px 0;min-height:3.2em}
+.desc b{color:var(--accent)}
+.desc code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.stage{grid-template-columns:1fr}}
+h3.st{font-size:14px;margin:0 0 8px;color:#333b4c}
+.code{background:var(--code-bg);color:var(--code-ink);border-radius:12px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12.5px;line-height:1.65;padding:8px 0}
+.code .ln{display:flex;white-space:pre;padding:0 10px 0 0;width:max-content;min-width:100%}
+.code .ln .no{flex:0 0 34px;text-align:right;padding-right:10px;color:#6b7488;user-select:none}
+.code .ln.on{background:rgba(246,196,83,.22);box-shadow:inset 3px 0 0 var(--hi)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #cfc8b8}
+.log{margin:0;padding-left:0;list-style:none;font-size:13px;max-height:190px;overflow:auto}
+.log li{padding:2px 0;border-bottom:1px dashed var(--line)}
+.log li.cur{font-weight:700;color:var(--accent)}
+.cells{display:flex;flex-wrap:wrap;gap:6px}
+.cell{position:relative;width:52px;text-align:center}
+.cell .box{height:46px;line-height:44px;border:2px solid #cfc8b8;border-radius:9px;background:#fff;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;transition:background .3s,border-color .3s,transform .3s}
+.cell .ix{font-size:11px;color:var(--muted);margin-top:2px}
+.cell .mk{font-size:11px;min-height:16px;color:var(--accent2);font-weight:700}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0}
+.kv b{font-variant-numeric:tabular-nums}
+.ret{display:inline-block;border-radius:6px;padding:0 8px;font-weight:700}
+.ret.ok{background:#e3f3e8;color:var(--ok)}
+.ret.bad{background:#fbe5e3;color:var(--bad)}
+footer.ft{font-size:12px;color:var(--muted);margin-top:10px}
+
+.ring{display:flex;justify-content:center;gap:18px;padding:26px 0 6px}
+.ring .cell{width:76px}
+.ring .cell .box{height:66px;line-height:62px;font-size:24px;border-radius:50%}
+.cell .box.occ{background:#e8f1f5;border-color:var(--accent2)}
+.cell .box.stale{background:#f3f1ec;border-style:dashed;color:#a39c8c}
+.cell .box.empty{color:#c9c2b2}
+.cell .box.new{background:#fde9c8;border-color:var(--accent);animation:pop .6s}
+.cell .box.gone{background:#fbe5e3;border-color:var(--bad);animation:fade .8s}
+.cell .box.look{outline:3px solid var(--hi)}
+.cell .box.rej{animation:shake .6s;border-color:var(--bad)}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes fade{0%{transform:translateY(0);opacity:1}100%{transform:translateY(6px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.cell .mk .h{color:var(--accent)}
+.cell .mk .t{color:var(--ok)}
+.ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:4px}
+.logic{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.logic .it{min-width:40px;height:36px;line-height:32px;text-align:center;border:2px solid var(--accent2);border-radius:8px;background:#e8f1f5;font-weight:700;animation:slidein .5s}
+@keyframes slidein{from{opacity:0;transform:translateX(var(--dx,10px))}to{opacity:1;transform:none}}
+.logic .endlab{font-size:12px;color:var(--muted)}
+.vars{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.vars div{background:var(--chip);border-radius:8px;padding:4px 8px;font-size:13px;text-align:center}
+.vars b{font-size:17px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd">
+  <h1>循环双端队列：两端进出</h1>
+  <span class="tag">模板 20_deque</span><span class="tag">模式 P16 队列、双端队列与对顶栈</span>
+  <p>用长度 k = 3 的数组实现双端队列，对应模板自带的测试序列：insertLast(1)、insertLast(2)、insertFront(3)、insertFront(4)（已满，失败）、getRear()、isFull()、deleteLast()、insertFront(4)、getFront()。数组按下标首尾相接，队头用 head 记录，元素个数用 cnt 记录。</p>
+</header>
+
+<div class="panel controls">
+  <button id="btn-play" class="primary" type="button">▶ 播放</button>
+  <button id="btn-pause" type="button">⏸ 暂停</button>
+  <button id="btn-prev" type="button">⏮ 上一步</button>
+  <button id="btn-next" type="button">下一步 ⏭</button>
+  <button id="btn-reset" type="button">↺ 重置</button>
+  <span class="stepno" id="stepno"></span>
+  <div class="bar"><i id="barfill"></i></div>
+</div>
+<div class="desc" id="desc"></div>
+
+<div class="stage">
+  <div class="panel">
+    <h3 class="st">底层数组 a[0..2]（下标 2 的下一个是 0，循环使用）</h3>
+    <div class="ring" id="ring"></div>
+    <div class="ends"><span>◀ 队头方向：insertFront 时 head 减 1（取模）</span><span>队尾方向：insertLast 写在 (head+cnt) % cap ▶</span></div>
+    <div class="vars" id="vars"></div>
+    <h3 class="st" style="margin-top:12px">逻辑顺序（从队头到队尾）</h3>
+    <div class="logic" id="logic"></div>
+    <div class="legend">
+      <span><i style="background:#e8f1f5;border-color:#1f5f7a"></i>队列中的元素</span>
+      <span><i style="background:#fde9c8;border-color:#b4502a"></i>本步新写入</span>
+      <span><i style="background:#f3f1ec;border-style:dashed"></i>已删除的残留值（不在队列中）</span>
+      <span><i style="background:#fff;outline:2px solid #f6c453"></i>本步读取的位置</span>
+    </div>
+  </div>
+  <div>
+    <div class="code" id="code"></div>
+    <div class="panel" style="margin-top:10px"><h3 class="st">操作记录</h3><ol class="log" id="log"></ol></div>
+  </div>
+</div>
+<footer class="ft">步骤与 templates/20_deque.cpp 中 CircularDeque 的实现及 main 中的断言序列一致（纯 C 版 20_deque.c 逻辑相同）。</footer>
+</div>
+<script>
+var CODE_START = 5;
+var CODE = [
+"struct CircularDeque {",
+"    vector<int> a; int head = 0, cnt = 0, cap;",
+"    explicit CircularDeque(int k) : a(k), cap(k) {}",
+"    bool insertFront(int v) { if (cnt == cap) return false; head = (head - 1 + cap) % cap; a[head] = v; ++cnt; return true; }",
+"    bool insertLast(int v)  { if (cnt == cap) return false; a[(head + cnt) % cap] = v; ++cnt; return true; }",
+"    bool deleteFront() { if (!cnt) return false; head = (head + 1) % cap; --cnt; return true; }",
+"    bool deleteLast()  { if (!cnt) return false; --cnt; return true; }",
+"    int getFront() const { return cnt ? a[head] : -1; }",
+"    int getRear() const { return cnt ? a[(head + cnt - 1) % cap] : -1; }",
+"    bool isEmpty() const { return cnt == 0; }",
+"    bool isFull() const { return cnt == cap; }",
+"];",
+"",
+"int main() {",
+"    CircularDeque d(3);",
+"    assert(d.insertLast(1) && d.insertLast(2) && d.insertFront(3) && !d.insertFront(4));",
+"    assert(d.getRear() == 2 && d.isFull() && d.deleteLast() && d.insertFront(4) && d.getFront() == 4);"
+];
+
+// ===== 循环双端队列模拟：逐步复现 templates/20_deque.cpp 的 CircularDeque =====
+var STEPS = (function(){
+  var cap = 3, a = [null, null, null], head = 0, cnt = 0;
+  var steps = [];
+  function snap(o){
+    steps.push(Object.assign({a: a.slice(), head: head, cnt: cnt, cap: cap, changed: -1, kind: '', look: -1, ret: null, op: ''}, o));
+  }
+  function logical(){ var r = []; for (var i = 0; i < cnt; i++) r.push(a[(head + i) % cap]); return r; }
+  snap({lines:[19], desc:'构造 <code>CircularDeque d(3)</code>：分配长度 cap = 3 的数组，head = 0，cnt = 0，队列为空。', brief:'初始化 cap=3，队列为空'});
+  function insertLast(v){
+    if (cnt === cap) { snap({lines:[9], op:'insertLast('+v+')', ret:false, desc:'<code>insertLast('+v+')</code>：cnt == cap，队列已满，返回 false。'}); return false; }
+    var pos = (head + cnt) % cap;
+    a[pos] = v; cnt++;
+    snap({lines:[9], op:'insertLast('+v+')', ret:true, changed:pos, kind:'new', desc:'<code>insertLast('+v+')</code>：从队尾插入。cnt ≠ cap，写入位置 (head + cnt) % cap = '+pos+'，即 a['+pos+'] = '+v+'，然后 cnt 加 1 变为 '+cnt+'。返回 true。逻辑顺序：['+logical().join(', ')+']。', brief:'insertLast('+v+') → a['+pos+']='+v+'，cnt='+cnt});
+    return true;
+  }
+  function insertFront(v){
+    if (cnt === cap) { snap({lines:[8], op:'insertFront('+v+')', ret:false, kind:'rej', desc:'<code>insertFront('+v+')</code>：先检查 cnt == cap。此时 cnt = '+cnt+'，cap = '+cap+'，队列已满，直接返回 <span class="ret bad">false</span>，head 和数组都不变。', brief:'insertFront('+v+') 失败：队列已满，返回 false'}); return false; }
+    var old = head;
+    head = (head - 1 + cap) % cap;
+    a[head] = v; cnt++;
+    snap({lines:[8], op:'insertFront('+v+')', ret:true, changed:head, kind:'new', desc:'<code>insertFront('+v+')</code>：从队头插入。cnt ≠ cap，head 向前移一格：head = (head - 1 + cap) % cap = ('+old+' - 1 + '+cap+') % '+cap+' = '+head+'，再写 a['+head+'] = '+v+'，cnt 加 1 变为 '+cnt+'。返回 true。逻辑顺序：['+logical().join(', ')+']。', brief:'insertFront('+v+') → head='+head+'，a['+head+']='+v+'，cnt='+cnt});
+    return true;
+  }
+  function deleteLast(){
+    if (!cnt) { snap({lines:[11], op:'deleteLast()', ret:false}); return false; }
+    var pos = (head + cnt - 1) % cap, val = a[pos];
+    cnt--;
+    snap({lines:[11], op:'deleteLast()', ret:true, changed:pos, kind:'gone', desc:'<code>deleteLast()</code>：cnt ≠ 0，只执行 cnt 减 1，cnt 变为 '+cnt+'。原来的队尾 a['+pos+'] = '+val+' 不再计入队列，但数组里的值不会被清除（图中画成虚线残留值）。返回 true。逻辑顺序：['+logical().join(', ')+']。', brief:'deleteLast() → 队尾 '+val+' 移出，cnt='+cnt});
+    return true;
+  }
+  function getRear(){
+    var pos = cnt ? (head + cnt - 1) % cap : -1, val = cnt ? a[pos] : -1;
+    snap({lines:[13], op:'getRear()', ret:val, look:pos, desc:'<code>getRear()</code>：cnt ≠ 0，队尾下标为 (head + cnt - 1) % cap = ('+head+' + '+cnt+' - 1) % '+cap+' = '+pos+'，返回 a['+pos+'] = <b>'+val+'</b>。', brief:'getRear() = '+val});
+    return val;
+  }
+  function getFront(){
+    var val = cnt ? a[head] : -1;
+    snap({lines:[12], op:'getFront()', ret:val, look: cnt ? head : -1, desc:'<code>getFront()</code>：cnt ≠ 0，返回 a[head] = a['+head+'] = <b>'+val+'</b>。', brief:'getFront() = '+val});
+    return val;
+  }
+  function isFull(){
+    var f = cnt === cap;
+    snap({lines:[15], op:'isFull()', ret:f, desc:'<code>isFull()</code>：判断 cnt == cap，即 '+cnt+' == '+cap+'，返回 <span class="ret '+(f?'ok':'bad')+'">'+(f?'true':'false')+'</span>。', brief:'isFull() = '+(f?'true':'false')});
+    return f;
+  }
+  // main 中的断言序列
+  insertLast(1); insertLast(2); insertFront(3); insertFront(4);
+  getRear(); isFull(); deleteLast(); insertFront(4); getFront();
+  var last = steps[steps.length - 1];
+  steps.push(Object.assign({}, last, {lines:[20], look:-1, op:'', desc:'演示结束：最终逻辑顺序为 ['+logical().join(', ')+']，与断言 <code>getFront() == 4</code> 一致。整个过程中数组从不搬移元素，只通过 head 和 cnt 配合取模实现两端进出。', brief:'结束：逻辑顺序 [4, 3, 1]'}));
+  return steps;
+})();
+
+function render(s){
+  var ring = document.getElementById('ring'); ring.innerHTML = '';
+  var inq = {};
+  for (var i = 0; i < s.cnt; i++) inq[(s.head + i) % s.cap] = i;
+  for (var k = 0; k < s.cap; k++) {
+    var c = document.createElement('div'); c.className = 'cell';
+    var marks = [];
+    if (k === s.head) marks.push('<span class="h">head</span>');
+    if (s.cnt && k === (s.head + s.cnt - 1) % s.cap) marks.push('<span class="t">队尾</span>');
+    var cls = 'box ';
+    if (k in inq) cls += 'occ'; else if (s.a[k] !== null) cls += 'stale'; else cls += 'empty';
+    if (s.changed === k && s.kind === 'new') cls += ' new';
+    if (s.changed === k && s.kind === 'gone') cls += ' gone';
+    if (s.look === k) cls += ' look';
+    if (s.kind === 'rej') cls += ' rej';
+    c.innerHTML = '<div class="mk">' + marks.join(' · ') + '</div><div class="' + cls + '">' + (s.a[k] === null ? '·' : s.a[k]) + '</div><div class="ix">下标 ' + k + '</div>';
+    ring.appendChild(c);
+  }
+  var retTxt = '';
+  if (s.ret !== null) {
+    var cls2 = (s.ret === false) ? 'bad' : 'ok';
+    retTxt = '<span>本步返回 <span class="ret ' + cls2 + '">' + s.ret + '</span></span>';
+  }
+  document.getElementById('vars').innerHTML = '<div>head<b style="display:block">' + s.head + '</b></div><div>cnt<b style="display:block">' + s.cnt + '</b></div><div>cap<b style="display:block">' + s.cap + '</b></div>' + (s.op ? '<div style="grid-column:1/-1">当前操作：<code>' + s.op + '</code> ' + retTxt + '</div>' : '');
+  var lg = document.getElementById('logic'); lg.innerHTML = '<span class="endlab">队头 →</span>';
+  if (!s.cnt) lg.innerHTML += '<span class="endlab">（空）</span>';
+  for (var j = 0; j < s.cnt; j++) { var d = document.createElement('span'); d.className = 'it'; d.textContent = s.a[(s.head + j) % s.cap]; lg.appendChild(d); }
+  lg.innerHTML += '<span class="endlab">← 队尾</span>';
+}
+
+
+(function(){
+  var STEP_MS = 1000; // 自动播放每步 1.0 秒
+  var i = 0, timer = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var btns = {play:$('btn-play'), pause:$('btn-pause'), prev:$('btn-prev'), next:$('btn-next'), reset:$('btn-reset')};
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function show(){
+    var s = STEPS[i];
+    $('desc').innerHTML = '<b>第 ' + (i+1) + ' 步：</b>' + s.desc;
+    $('stepno').textContent = '步骤 ' + (i+1) + ' / ' + STEPS.length;
+    $('barfill').style.width = ((i+1)/STEPS.length*100) + '%';
+    document.querySelectorAll('.code .ln').forEach(function(el){ el.classList.toggle('on', s.lines.indexOf(+el.dataset.l) >= 0); });
+    render(s, i);
+    var ol = $('log'); ol.innerHTML = '';
+    for (var k = 0; k <= i; k++) { var li = document.createElement('li'); li.innerHTML = (k+1) + '. ' + STEPS[k].brief; if (k===i) li.className='cur'; ol.appendChild(li); }
+    var cur = ol.querySelector('.cur'); if (cur) ol.scrollTop = cur.offsetTop - ol.offsetTop - 60;
+    btns.prev.disabled = i === 0; btns.next.disabled = i === STEPS.length - 1;
+    btns.play.disabled = i === STEPS.length - 1 && !timer;
+    btns.pause.disabled = !timer;
+    document.body.dataset.step = i;
+  }
+  function play(){ if (i >= STEPS.length - 1) i = 0; stop(); timer = setInterval(function(){ if (i < STEPS.length - 1) { i++; show(); } if (i >= STEPS.length - 1) { stop(); show(); } }, STEP_MS); show(); }
+  function pause(){ stop(); show(); }
+  function next(){ stop(); if (i < STEPS.length - 1) i++; show(); }
+  function prev(){ stop(); if (i > 0) i--; show(); }
+  function reset(){ stop(); i = 0; show(); }
+  btns.play.onclick = play; btns.pause.onclick = pause; btns.next.onclick = next; btns.prev.onclick = prev; btns.reset.onclick = reset;
+  document.addEventListener('keydown', function(e){ if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev(); else if (e.key === ' ') { e.preventDefault(); timer ? pause() : play(); } });
+  // 渲染代码并标注行号
+  var code = $('code'); CODE.forEach(function(t, k){ var d = document.createElement('div'); d.className = 'ln'; d.dataset.l = k + CODE_START; d.innerHTML = '<span class="no">' + (k + CODE_START) + '</span><span></span>'; d.lastChild.textContent = t; code.appendChild(d); });
+  window.__anim = { steps: STEPS, get index(){ return i; }, play: play, pause: pause, next: next, prev: prev, reset: reset, stepMs: STEP_MS };
+  show();
+})();
+
+</script>
+</body>
+</html>

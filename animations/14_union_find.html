@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：并查集</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--ok:#2e7d4f;--bad:#b3261e;--new:#e8a33d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 28px}
+header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:6px}
+header.hd h1{font-size:22px;margin:0}
+.pid{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:12px;color:#4b5364}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:12px}
+@media (max-width:820px){.stage{grid-template-columns:1fr}}
+.canvas{overflow:auto}
+svg{display:block;width:100%;height:auto}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.op{font-size:12.5px;padding:2px 9px;border-radius:8px;background:#f1ede4;border:1px solid var(--line);color:#4b5364;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.op.cur{background:var(--accent);border-color:var(--accent);color:#fff}
+.op.done{background:#e3efe6;border-color:#bcd8c4;color:#245c3a}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+button{font:inherit;font-size:14px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:#f1ede4}
+button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+button.primary:hover{background:#184c62}
+button:disabled{opacity:.45;cursor:default}
+.counter{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.explain{border-left:4px solid var(--accent);padding:8px 12px;background:#fbf6ee;border-radius:0 10px 10px 0;min-height:64px}
+.explain .ph{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+.explain p{margin:2px 0 0}
+.side h3{font-size:14px;margin:0 0 6px;color:#3a4152}
+.side .panel+.panel{margin-top:12px}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:8px 6px;font-size:12.5px;line-height:1.55;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre.code div{padding:0 6px;white-space:pre;border-radius:4px}
+pre.code div.hl{background:#3b4a2a;color:#fff6d8;box-shadow:inset 3px 0 0 #e8a33d}
+table.st{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.st th,table.st td{border:1px solid var(--line);padding:2px 6px;text-align:center}
+table.st th{background:#f1ede4;font-weight:600}
+table.st td.chg{background:#fde7c7;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #8a8170;background:#fff}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--chip);padding:0 4px;border-radius:4px}
+.seq{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}
+.seq b{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;min-width:24px;text-align:center;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 5px}
+.seq b.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seq b.done{background:#dbe7ef;border-color:#b6ccda}
+.seq small{display:block;font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd"><h1>动画演示：并查集</h1><span class="pid">P27 并查集：连通性、等价类与置换环</span><span class="pid">P28 中介并查集</span></header>
+<p class="sub">用父指针森林表示若干不相交集合；merge 先 find 再把一个代表元挂到另一个代表元下，find 返回时顺手做路径压缩。</p>
+<div class="ops"><span class="op" data-op="0">merge(0, 1)</span><span class="op" data-op="1">merge(1, 2)</span><span class="op" data-op="2">merge(3, 4)</span><span class="op" data-op="3">merge(2, 4)</span><span class="op" data-op="4">merge(5, 0)</span><span class="op" data-op="5">merge(5, 3)</span><span class="op" data-op="6">same(5, 3)</span><span class="op" data-op="7">size(0)</span></div>
+
+<div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="pause" type="button">❚❚ 暂停</button>
+  <button id="prev" type="button">‹ 上一步</button>
+  <button id="next" type="button">下一步 ›</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="counter" id="counter"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain" aria-live="polite"></div>
+
+<div class="stage">
+  <div class="panel canvas" id="canvas"></div>
+  <div class="side">
+  <div class="panel"><h3>当前状态</h3><div id="state"></div></div>
+  <div class="panel"><h3>操作结果</h3><div id="results" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px"></div></div>
+  </div>
+</div>
+<div class="legend"><span><i style="border-color:#1f5f7a;border-width:3px"></i>代表元（fa[x] = x）</span><span><i style="background:#f6c9a8;border-color:#b4502a"></i>当前访问的节点 / find 走过的路径</span><span>橙色箭头：本次 merge 新挂上的边</span><span>绿色箭头：路径压缩后改指向代表元的边</span><span>箭头方向：x → fa[x]</span></div>
+<div class="panel" style="margin-top:12px"><h3>模板代码 14_union_find.cpp（高亮当前执行的行）</h3><pre class="code">
+<div data-l="5"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">5</span>struct UnionFind {</div>
+<div data-l="6"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">6</span>    vector&lt;int&gt; fa, sz;</div>
+<div data-l="7"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">7</span>    int cc;</div>
+<div data-l="8"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">8</span>    explicit UnionFind(int n) : fa(n), sz(n, 1), cc(n) { iota(fa.begin(), fa.end(), 0); }</div>
+<div data-l="9"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">9</span>    int find(int x) { return fa[x] == x ? x : fa[x] = find(fa[x]); }</div>
+<div data-l="10"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">10</span>    bool same(int x, int y) { return find(x) == find(y); }</div>
+<div data-l="11"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">11</span>    bool merge(int from, int to) {             // 把 from 所在集合并入 to 所在集合</div>
+<div data-l="12"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">12</span>        int x = find(from), y = find(to);</div>
+<div data-l="13"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">13</span>        if (x == y) return false;</div>
+<div data-l="14"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">14</span>        fa[x] = y; sz[y] += sz[x]; --cc;</div>
+<div data-l="15"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">15</span>        return true;</div>
+<div data-l="16"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">16</span>    }</div>
+<div data-l="17"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">17</span>    int size(int x) { return sz[find(x)]; }</div>
+<div data-l="18"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">18</span>};</div>
+</pre>
+</div>
+<p class="note">动画逐步执行 <code>templates/14_union_find.cpp</code> 的 <code>find</code>（递归路径压缩）、<code>merge</code>、<code>same</code>、<code>size</code>。纯 C 版 <code>14_union_find.c</code> 的 <code>uf_find</code> 用迭代写法：先沿父指针走到代表元，再从头把路径上的节点直接指向代表元；写法不同，但每次 find 结束后的 <code>fa</code> 与递归写法相同。前两个合并 <code>merge(0, 1)</code>、<code>merge(1, 2)</code> 与模板 <code>main</code> 相同，之后继续合并以展示更长的链和路径压缩。快捷键：← / → 切换步骤，空格播放或暂停。</p>
+</div>
+<script>
+
+// ===== 并查集：按 14_union_find.cpp 的 UnionFind 逐步模拟并记录每一步 =====
+const N = 6;
+const OPS = [
+  {kind:'merge', a:0, b:1}, {kind:'merge', a:1, b:2}, {kind:'merge', a:3, b:4},
+  {kind:'merge', a:2, b:4}, {kind:'merge', a:5, b:0}, {kind:'merge', a:5, b:3},
+  {kind:'same', a:5, b:3}, {kind:'size', a:0},
+];
+const oplabel = o => o.kind === 'size' ? 'size(' + o.a + ')' : o.kind + '(' + o.a + ', ' + o.b + ')';
+const b = s => '<b>' + s + '</b>';
+const mc = c => '<code>' + c + '</code>';
+const snap = o => JSON.parse(JSON.stringify(o));
+
+function buildSteps(){
+  const fa = Array.from({length: N}, (_, i) => i), sz = Array(N).fill(1);
+  let cc = N;
+  const steps = [], results = [];
+  const base = () => ({ fa: fa.slice(), sz: sz.slice(), cc, results: snap(results) });
+  steps.push(Object.assign({ op: -1, phase: '', text: '初始化 ' + mc('UnionFind(6)') + '：每个元素自成一个集合，' + mc('fa[i] = i') + '（自己是代表元），' + mc('sz[i] = 1') + '，连通块个数 ' + mc('cc = 6') + '。箭头表示 ' + mc('fa[x]') + ' 指向父节点；代表元用双圈标出，上方 ' + mc('sz') + ' 是该集合大小。', cur: [], path: [], lines: [8], call: '' }, base()));
+
+  // find(x)：递归写法 fa[x] = find(fa[x])，记录路径与回溯压缩
+  function find(x, oi, why) {
+    const path = [];
+    function rec(v) {
+      path.push(v);
+      if (fa[v] === v) {
+        steps.push(Object.assign({ op: oi, phase: why, text: mc('find(' + v + ')') + '：' + mc('fa[' + v + '] == ' + v + '，' + v + ' 是代表元') + '，返回 ' + b(v) + '。', cur: [v], path: path.slice(), root: v, lines: [9], call: 'find(' + x + ')' }, base()));
+        return v;
+      }
+      steps.push(Object.assign({ op: oi, phase: why, text: mc('find(' + v + ')') + '：' + mc('fa[' + v + '] = ' + fa[v] + ' ≠ ' + v) + '，' + v + ' 不是代表元，递归调用 ' + mc('find(' + fa[v] + ')') + '。', cur: [v, fa[v]], path: path.slice(), lines: [9], call: 'find(' + x + ')' }, base()));
+      const r = rec(fa[v]);
+      const old = fa[v];
+      fa[v] = r;
+      steps.push(Object.assign({ op: oi, phase: why, text: '递归返回，执行路径压缩 ' + mc('fa[' + v + '] = ' + r) + (old === r ? '（原本就指向代表元，不变）' : '（原来指向 ' + old + '，现在直接指向代表元 ' + r + '）') + '，并返回 ' + b(r) + '。', cur: [v], path: path.slice(), root: r, compressed: old === r ? -1 : v, lines: [9], call: 'find(' + x + ')' }, base()));
+      return r;
+    }
+    return rec(x);
+  }
+
+  OPS.forEach((o, oi) => {
+    const lab = oplabel(o);
+    if (o.kind === 'merge') {
+      steps.push(Object.assign({ op: oi, phase: lab, text: '开始 ' + b('merge(' + o.a + ', ' + o.b + ')') + '：把 ' + o.a + ' 所在集合并入 ' + o.b + ' 所在集合。先分别求两个代表元 ' + mc('x = find(' + o.a + ')') + '、' + mc('y = find(' + o.b + ')') + '。', cur: [o.a, o.b], path: [], lines: [12], call: lab }, base()));
+      const x = find(o.a, oi, lab + ' · find(' + o.a + ')');
+      const y = find(o.b, oi, lab + ' · find(' + o.b + ')');
+      if (x === y) {
+        results.push('merge(' + o.a + ', ' + o.b + ') = false');
+        steps.push(Object.assign({ op: oi, phase: lab, text: mc('x = ' + x + '，y = ' + y) + '，两个代表元相同，说明 ' + o.a + ' 和 ' + o.b + ' 已经在同一集合，不做任何修改，返回 ' + b('false') + '。', cur: [x], path: [], lines: [13], call: lab }, base()));
+        return;
+      }
+      const sx = sz[x];
+      fa[x] = y; sz[y] += sz[x]; cc--;
+      results.push('merge(' + o.a + ', ' + o.b + ') = true');
+      steps.push(Object.assign({ op: oi, phase: lab, text: mc('x = ' + x + '，y = ' + y) + '，代表元不同。执行 ' + mc('fa[' + x + '] = ' + y) + '，把 ' + x + ' 挂到 ' + y + ' 下面；' + mc('sz[' + y + '] += sz[' + x + ']') + '，sz[' + y + '] 变为 ' + b(sz[y]) + '；' + mc('--cc') + '，连通块个数变为 ' + b(cc) + '。返回 ' + b('true') + '。', cur: [x, y], path: [], merged: x, lines: [14], call: lab }, base()));
+    } else if (o.kind === 'same') {
+      steps.push(Object.assign({ op: oi, phase: lab, text: '开始 ' + b('same(' + o.a + ', ' + o.b + ')') + '：比较 ' + mc('find(' + o.a + ')') + ' 与 ' + mc('find(' + o.b + ')') + ' 是否相等。', cur: [o.a, o.b], path: [], lines: [10], call: lab }, base()));
+      const x = find(o.a, oi, lab + ' · find(' + o.a + ')');
+      const y = find(o.b, oi, lab + ' · find(' + o.b + ')');
+      results.push('same(' + o.a + ', ' + o.b + ') = ' + (x === y));
+      steps.push(Object.assign({ op: oi, phase: lab, text: mc('find(' + o.a + ') = ' + x) + '，' + mc('find(' + o.b + ') = ' + y) + '，' + (x === y ? '相等' : '不相等') + '，所以 ' + b('same(' + o.a + ', ' + o.b + ') = ' + (x === y)) + '。', cur: [x, y], path: [], lines: [10], call: lab }, base()));
+    } else {
+      steps.push(Object.assign({ op: oi, phase: lab, text: '开始 ' + b('size(' + o.a + ')') + '：返回 ' + mc('sz[find(' + o.a + ')]') + '。', cur: [o.a], path: [], lines: [17], call: lab }, base()));
+      const x = find(o.a, oi, lab + ' · find(' + o.a + ')');
+      results.push('size(' + o.a + ') = ' + sz[x]);
+      steps.push(Object.assign({ op: oi, phase: lab, text: mc('find(' + o.a + ') = ' + x) + '，返回 ' + mc('sz[' + x + '] = ' + sz[x]) + '，所以 ' + b('size(' + o.a + ') = ' + sz[x]) + '。此时连通块个数 cc = ' + cc + '。', cur: [x], path: [], lines: [17], call: lab }, base()));
+    }
+  });
+  return steps;
+}
+
+// ===== 绘图：按父指针画森林，代表元在上，孩子在下 =====
+function draw(st, prev){
+  const fa = st.fa, sz = st.sz, n = fa.length;
+  const kids = Array.from({length: n}, () => []);
+  const roots = [];
+  for (let i = 0; i < n; i++) { if (fa[i] === i) roots.push(i); else kids[fa[i]].push(i); }
+  kids.forEach(k => k.sort((a, c) => a - c));
+  const pos = {};
+  let leaf = 0, maxD = 0;
+  function dfs(u, d){
+    maxD = Math.max(maxD, d);
+    let x;
+    if (!kids[u].length) x = leaf++;
+    else { const xs = kids[u].map(v => dfs(v, d + 1)); x = (xs[0] + xs[xs.length - 1]) / 2; }
+    pos[u] = { x, d };
+    return x;
+  }
+  roots.forEach(r => { dfs(r, 0); leaf += 0.6; });
+  const gx = 78, gy = 70, R = 20;
+  const W = Math.max(520, 40 + leaf * gx), H = 50 + (maxD + 1) * gy + 30;
+  const X = u => 30 + pos[u].x * gx + gx / 2, Y = u => 36 + pos[u].d * gy;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="并查集森林">';
+  s += '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a8170"/></marker><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b4502a"/></marker><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>';
+  const pathEdges = new Set();
+  for (let i = 1; i < (st.path || []).length; i++) pathEdges.add(st.path[i - 1]);
+  for (let u = 0; u < n; u++) {
+    if (fa[u] === u) continue;
+    const p = fa[u];
+    const x1 = X(u), y1 = Y(u) - R, x2 = X(p), y2 = Y(p) + R;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const ex = x2 - dx / len * 3, ey = y2 - dy / len * 3;
+    let col = '#8a8170', sw = 1.8, mk = 'ah';
+    if (pathEdges.has(u)) { col = '#b4502a'; sw = 3; mk = 'ah2'; }
+    if (st.compressed === u || (prev && prev.fa[u] !== fa[u] && st.merged !== u)) { col = '#2e7d4f'; sw = 3.2; mk = 'ah3'; }
+    if (st.merged === u) { col = '#b4502a'; sw = 3.5; mk = 'ah2'; }
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + ex + '" y2="' + ey + '" stroke="' + col + '" stroke-width="' + sw + '" marker-end="url(#' + mk + ')"/>';
+  }
+  for (let u = 0; u < n; u++) {
+    const x = X(u), y = Y(u), isRoot = fa[u] === u;
+    let fill = '#fff', stroke = '#8a8170', sw = 2;
+    if ((st.path || []).includes(u)) { fill = '#fbe3d6'; stroke = '#b4502a'; }
+    if ((st.cur || []).includes(u)) { fill = '#f6c9a8'; stroke = '#b4502a'; sw = 3.2; }
+    if (isRoot) s += '<circle cx="' + x + '" cy="' + y + '" r="' + (R + 4) + '" fill="none" stroke="#1f5f7a" stroke-width="2"/>';
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+    s += '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" style="font:700 15px ui-monospace,Menlo,Consolas,monospace;fill:#1d2330">' + u + '</text>';
+    if (isRoot) s += '<text x="' + x + '" y="' + (y - R - 9) + '" text-anchor="middle" style="font:12px ui-monospace,Menlo,Consolas,monospace;fill:#1f5f7a">代表元 sz=' + sz[u] + '</text>';
+  }
+  s += '</svg>';
+  document.getElementById('canvas').innerHTML = s;
+  // 状态表
+  let t = '<table class="st"><tr><th>i</th>' + fa.map((_, i) => '<th>' + i + '</th>').join('') + '</tr>';
+  t += '<tr><th>fa[i]</th>' + fa.map((v, i) => '<td class="' + (prev && prev.fa[i] !== v ? 'chg' : '') + '">' + v + '</td>').join('') + '</tr>';
+  t += '<tr><th>sz[i]</th>' + sz.map((v, i) => '<td class="' + (prev && prev.sz[i] !== v ? 'chg' : '') + '">' + v + '</td>').join('') + '</tr></table>';
+  t += '<div style="font-size:13px;margin-top:6px">连通块个数 cc = <b>' + st.cc + '</b>' + (st.call ? '　当前调用：<code>' + st.call + '</code>' : '') + '</div>';
+  document.getElementById('state').innerHTML = t;
+  document.getElementById('results').innerHTML = st.results.length ? st.results.map(r => '<div>' + r + '</div>').join('') : '<div style="color:#5d6575">（尚无）</div>';
+}
+
+window.ANIM = { steps: buildSteps(), draw: draw };
+</script>
+<script>
+// 通用播放器：steps[0] 为初始状态，steps[k] 为第 k 步之后的状态
+(function(){
+  const S = window.ANIM.steps, N = S.length - 1;
+  let idx = 0, timer = null;
+  const $ = id => document.getElementById(id);
+  const DELAY = 1000; // 自动播放每步约 1 秒
+  function render(){
+    const st = S[idx];
+    window.ANIM.draw(st, idx > 0 ? S[idx-1] : null);
+    $('explain').innerHTML = '<div class="ph">' + (idx === 0 ? '初始状态' : '第 ' + idx + ' 步 · ' + esc(st.phase || '')) + '</div><p>' + st.text + '</p>';
+    $('counter').textContent = '步骤 ' + idx + ' / ' + N;
+    $('bar').style.width = (N ? idx / N * 100 : 0) + '%';
+    $('prev').disabled = idx === 0;
+    $('next').disabled = idx === N;
+    document.querySelectorAll('.op').forEach(el => {
+      const o = +el.dataset.op;
+      el.classList.toggle('cur', st.op === o);
+      el.classList.toggle('done', st.op > o);
+    });
+    document.querySelectorAll('pre.code div').forEach(el => el.classList.remove('hl'));
+    (st.lines || []).forEach(l => { const el = document.querySelector('pre.code div[data-l="' + l + '"]'); if (el) el.classList.add('hl'); });
+  }
+  function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+  function pause(){ if (timer) { clearInterval(timer); timer = null; } }
+  function play(){
+    if (idx === N) idx = 0;
+    render();
+    timer = setInterval(() => { if (idx < N) { idx++; render(); } if (idx === N) pause(); }, DELAY);
+  }
+  $('play').onclick = () => { if (!timer) play(); };
+  $('pause').onclick = () => pause();
+  $('prev').onclick = () => { pause(); if (idx > 0) { idx--; render(); } };
+  $('next').onclick = () => { pause(); if (idx < N) { idx++; render(); } };
+  $('reset').onclick = () => { pause(); idx = 0; render(); };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') $('next').click();
+    else if (e.key === 'ArrowLeft') $('prev').click();
+    else if (e.key === ' ') { e.preventDefault(); timer ? pause() : play(); }
+  });
+  window.ANIM.goto = i => { pause(); idx = Math.max(0, Math.min(N, i)); render(); };
+  window.ANIM.count = N;
+  render();
+})();
+</script>
+</body>
+</html>

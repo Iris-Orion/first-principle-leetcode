@@ -1,0 +1,49 @@
+{
+  "group": "C",
+  "note": "步骤数包含开头的初始状态和结尾的结束状态；自动播放间隔 1000 毫秒。",
+  "animations": [
+    {
+      "file": "/workspace/leetcode-guide/animations/08_monoqueue.html",
+      "template": "08_monoqueue",
+      "template_name": "单调队列（单调双端队列）",
+      "patterns": [
+        "P17"
+      ],
+      "example": "239. 滑动窗口最大值：nums = [9, 5, 3, 6, 2]，k = 3，结果 ans = [9, 6, 6]；包含队尾淘汰与队首过期弹出",
+      "steps": 37
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/09_heap.html",
+      "template": "09_heap",
+      "template_name": "二叉堆（含反悔堆）",
+      "patterns": [
+        "P18",
+        "P19",
+        "P20",
+        "P21"
+      ],
+      "example": "703. 数据流中的第 K 大元素（取自模板 main）：k = 3，初始 nums = [4, 5, 8, 2]，依次 add(3)、add(5)、add(10)、add(9)，返回 4、5、5、8；按 09_heap.c 的 1 起始下标展示上浮与下沉",
+      "steps": 85
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/10_lazy_heap.html",
+      "template": "10_lazy_heap",
+      "template_name": "懒删除堆",
+      "patterns": [
+        "P22"
+      ],
+      "example": "取自模板 main（小根堆）：push 5、1、3、1，remove(1)，top() = 1，remove(1)，top() = 3，push(1)，pop() = 1、3、5；展示待删除表 removed 与 apply() 清理",
+      "steps": 69
+    },
+    {
+      "file": "/workspace/leetcode-guide/animations/11_two_heaps.html",
+      "template": "11_two_heaps",
+      "template_name": "对顶堆",
+      "patterns": [
+        "P23"
+      ],
+      "example": "295. 数据流的中位数，取自模板 main 的两组数据：先 addNum 1、2、3（中位数 1.5 → 2.0，出现 hi→lo 调整），再新建后 addNum 5、15、1、3（最终中位数 4.0，出现 lo→hi 调整）",
+      "steps": 48
+    }
+  ]
+}

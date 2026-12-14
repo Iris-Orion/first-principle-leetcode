@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动画演示：0-1 字典树（异或字典树）</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd;--code-bg:#161b26;--code-ink:#e6e9ef;--ok:#2e7d4f;--bad:#b3261e;--new:#e8a33d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.7}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 28px}
+header.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:6px}
+header.hd h1{font-size:22px;margin:0}
+.pid{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:12px;color:#4b5364}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:12px}
+@media (max-width:820px){.stage{grid-template-columns:1fr}}
+.canvas{overflow:auto}
+svg{display:block;width:100%;height:auto}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.op{font-size:12.5px;padding:2px 9px;border-radius:8px;background:#f1ede4;border:1px solid var(--line);color:#4b5364;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.op.cur{background:var(--accent);border-color:var(--accent);color:#fff}
+.op.done{background:#e3efe6;border-color:#bcd8c4;color:#245c3a}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+button{font:inherit;font-size:14px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:#f1ede4}
+button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+button.primary:hover{background:#184c62}
+button:disabled{opacity:.45;cursor:default}
+.counter{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.progress{height:5px;background:#ece6da;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.explain{border-left:4px solid var(--accent);padding:8px 12px;background:#fbf6ee;border-radius:0 10px 10px 0;min-height:64px}
+.explain .ph{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.06em}
+.explain p{margin:2px 0 0}
+.side h3{font-size:14px;margin:0 0 6px;color:#3a4152}
+.side .panel+.panel{margin-top:12px}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:8px 6px;font-size:12.5px;line-height:1.55;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre.code div{padding:0 6px;white-space:pre;border-radius:4px}
+pre.code div.hl{background:#3b4a2a;color:#fff6d8;box-shadow:inset 3px 0 0 #e8a33d}
+table.st{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.st th,table.st td{border:1px solid var(--line);padding:2px 6px;text-align:center}
+table.st th{background:#f1ede4;font-weight:600}
+table.st td.chg{background:#fde7c7;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #8a8170;background:#fff}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--chip);padding:0 4px;border-radius:4px}
+.seq{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}
+.seq b{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;min-width:24px;text-align:center;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 5px}
+.seq b.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
+.seq b.done{background:#dbe7ef;border-color:#b6ccda}
+.seq small{display:block;font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hd"><h1>动画演示：0-1 字典树（异或字典树）</h1><span class="pid">P26 0-1 字典树（异或字典树）</span></header>
+<p class="sub">把每个数的二进制位从高到低插入字典树；查询与 x 异或的最大值时，每一位尽量走向与 x 相反的分支。</p>
+<div class="ops"><span class="op" data-op="0">insert(3)</span><span class="op" data-op="1">insert(10)</span><span class="op" data-op="2">insert(5)</span><span class="op" data-op="3">insert(25)</span><span class="op" data-op="4">insert(2)</span><span class="op" data-op="5">insert(8)</span><span class="op" data-op="6">maxXor(5)</span><span class="op" data-op="7">insert(25, -1) 删除</span><span class="op" data-op="8">maxXor(5)</span></div>
+
+<div class="controls">
+  <button id="play" class="primary" type="button">▶ 播放</button>
+  <button id="pause" type="button">❚❚ 暂停</button>
+  <button id="prev" type="button">‹ 上一步</button>
+  <button id="next" type="button">下一步 ›</button>
+  <button id="reset" type="button">⟲ 重置</button>
+  <span class="counter" id="counter"></span>
+</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="explain" id="explain" aria-live="polite"></div>
+
+<div class="stage">
+  <div class="panel canvas" id="canvas"></div>
+  <div class="side">
+  <div class="panel"><h3>操作结果</h3><div id="results" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px"></div></div>
+  </div>
+</div>
+<div class="legend"><span><i></i>节点（圆内数字为 cnt）</span><span><i style="background:#f6c9a8;border-color:#b4502a"></i>当前节点 u / 已走过的路径</span><span><i style="background:#ffe9a8;border-color:#c79a2c"></i>本步新建的节点</span><span><i style="background:#f1f1f1;border-color:#c0c0c0;border-style:dashed"></i>cnt = 0（已删除，查询时视为不存在）</span><span>叶子下方绿色数字是该路径代表的数</span></div>
+<div class="panel" style="margin-top:12px"><h3>模板代码 13_xor_trie.cpp（高亮当前执行的行）</h3><pre class="code">
+<div data-l="5"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">5</span>struct XorTrie {</div>
+<div data-l="6"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">6</span>    static const int B = 30;                  // 数值 &lt; 2^30 时足够；更大改 31/62</div>
+<div data-l="7"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">7</span>    vector&lt;array&lt;int,2&gt;&gt; ch{{0, 0}};</div>
+<div data-l="8"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">8</span>    vector&lt;int&gt; cnt{0};</div>
+<div data-l="9"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">9</span>    void insert(int x, int delta = 1) {        // delta = -1 表示删除</div>
+<div data-l="10"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">10</span>        int u = 0; cnt[u] += delta;</div>
+<div data-l="11"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">11</span>        for (int b = B; b &gt;= 0; --b) {</div>
+<div data-l="12"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">12</span>            int k = (x &gt;&gt; b) &amp; 1;</div>
+<div data-l="13"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">13</span>            if (!ch[u][k]) { ch[u][k] = ch.size(); ch.push_back({0, 0}); cnt.push_back(0); }</div>
+<div data-l="14"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">14</span>            u = ch[u][k]; cnt[u] += delta;</div>
+<div data-l="15"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">15</span>        }</div>
+<div data-l="16"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">16</span>    }</div>
+<div data-l="17"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">17</span>    // 在当前集合中，与 x 异或的最大值</div>
+<div data-l="18"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">18</span>    int maxXor(int x) const {</div>
+<div data-l="19"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">19</span>        int u = 0, res = 0;</div>
+<div data-l="20"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">20</span>        for (int b = B; b &gt;= 0; --b) {</div>
+<div data-l="21"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">21</span>            int k = (x &gt;&gt; b) &amp; 1, want = k ^ 1;</div>
+<div data-l="22"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">22</span>            if (ch[u][want] &amp;&amp; cnt[ch[u][want]] &gt; 0) { res |= 1 &lt;&lt; b; u = ch[u][want]; }</div>
+<div data-l="23"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">23</span>            else u = ch[u][k];</div>
+<div data-l="24"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">24</span>        }</div>
+<div data-l="25"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">25</span>        return res;</div>
+<div data-l="26"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">26</span>    }</div>
+<div data-l="27"><span style="color:#6b7385;display:inline-block;width:2em;text-align:right;margin-right:8px">27</span>};</div>
+</pre>
+</div>
+<p class="note">动画逐步执行 <code>templates/13_xor_trie.cpp</code>（纯 C 版 <code>13_xor_trie.c</code> 逻辑相同）的 <code>insert</code> 与 <code>maxXor</code>。模板 <code>B = 30</code>，示例中的数都小于 32，位 30 到位 5 全为 0，因此画面把这 26 层合并成一条边，但计数与走向与代码逐位执行完全一致。前 7 个操作与模板 <code>main</code> 相同；随后的删除 <code>insert(25, -1)</code> 用来演示模板支持的删除（delta = -1）以及查询中 <code>cnt &gt; 0</code> 的判断。快捷键：← / → 切换步骤，空格播放或暂停。</p>
+</div>
+<script>
+
+// ===== 0-1 字典树：按 13_xor_trie.cpp 的 XorTrie 逐步模拟并记录每一步 =====
+const B = 30, TOP = 4; // 模板 B = 30；示例中的数都小于 32，位 30..5 全为 0，画面中合并显示
+const OPS = [
+  {kind:'insert', x:3, d:1}, {kind:'insert', x:10, d:1}, {kind:'insert', x:5, d:1},
+  {kind:'insert', x:25, d:1}, {kind:'insert', x:2, d:1}, {kind:'insert', x:8, d:1},
+  {kind:'maxXor', x:5}, {kind:'insert', x:25, d:-1}, {kind:'maxXor', x:5},
+];
+const oplabel = o => o.kind === 'insert' ? (o.d === 1 ? 'insert(' + o.x + ')' : 'insert(' + o.x + ', -1) 删除') : 'maxXor(' + o.x + ')';
+const b = s => '<b>' + s + '</b>';
+const mc = c => '<code>' + c + '</code>';
+const bin5 = x => x.toString(2).padStart(5, '0');
+const snap = o => JSON.parse(JSON.stringify(o));
+
+function buildSteps(){
+  const ch = [[0, 0]], cnt = [0], key = [''];
+  const steps = [];
+  const results = [];
+  const base = () => ({ ch: snap(ch), cnt: snap(cnt), key: snap(key), results: snap(results) });
+  steps.push(Object.assign({ op: -1, phase: '', text: '0-1 字典树初始只有根节点 0。每个数按二进制从最高位（位 ' + B + '）到最低位（位 0）依次向下走，边上的数字是该位的 0 或 1；节点中的数字是 ' + mc('cnt') + '（经过该节点、尚未删除的数的个数）。示例依次插入 3、10、5、25、2、8（与模板 ' + mc('main') + ' 相同），查询 ' + mc('maxXor(5)') + '，再演示一次删除。', u: 0, path: [0], lines: [7, 8], bitsel: -1, res: null }, base()));
+  OPS.forEach((o, oi) => {
+    const x = o.x, lab = oplabel(o);
+    if (o.kind === 'insert') {
+      const d = o.d;
+      let u = 0; cnt[u] += d;
+      const path = [0];
+      steps.push(Object.assign({ op: oi, phase: lab, text: '开始 ' + b(lab) + '：' + mc('delta = ' + d) + (d === 1 ? '（插入）' : '（删除）') + '。令 ' + mc('u = 0') + '，先执行 ' + mc('cnt[u] += delta') + '，根节点 cnt 变为 ' + b(cnt[0]) + '。' + x + ' 的低 5 位二进制是 ' + mc(bin5(x)) + '。', u, path: [0], lines: [9, 10], bitsel: -1, x, res: null }, base()));
+      // 位 30..5：全为 0
+      let createdHigh = 0;
+      for (let bb = B; bb > TOP; bb--) {
+        const k = (x >> bb) & 1;
+        if (!ch[u][k]) { ch[u][k] = ch.length; ch.push([0, 0]); cnt.push(0); key.push(key[u] + k); createdHigh++; }
+        u = ch[u][k]; cnt[u] += d;
+      }
+      path.push(u);
+      steps.push(Object.assign({ op: oi, phase: lab, text: '位 ' + B + ' 到位 5：' + x + ' 的这些位全是 0，所以每一位都取 ' + mc('k = 0') + '，' + (createdHigh ? '并新建 ' + createdHigh + ' 个节点，' : '沿已有的 0 边，') + '每个经过的节点执行 ' + mc('cnt[u] += delta') + '。到达节点 ' + b(u) + '，其 cnt = ' + b(cnt[u]) + '。（画面把这 ' + (B - TOP) + ' 层合并成一条边显示）', u, path: path.slice(), lines: [11, 12, 13, 14], bitsel: 'high', x, res: null, created: createdHigh ? u : -1 }, base()));
+      for (let bb = TOP; bb >= 0; bb--) {
+        const k = (x >> bb) & 1;
+        let created = -1;
+        if (!ch[u][k]) { ch[u][k] = ch.length; ch.push([0, 0]); cnt.push(0); key.push(key[u] + k); created = ch[u][k]; }
+        const from = u;
+        u = ch[u][k]; cnt[u] += d;
+        path.push(u);
+        steps.push(Object.assign({ op: oi, phase: lab, text: '位 ' + bb + '：' + mc('k = (x >> ' + bb + ') & 1 = ' + k) + '。' + (created >= 0 ? '节点 ' + from + ' 的 ' + mc('ch[' + k + ']') + ' 为 0，新建节点 ' + b(created) + '。' : '节点 ' + from + ' 已有 ' + k + ' 边，直接沿用。') + '走到节点 ' + b(u) + '，' + mc('cnt[u] += ' + (d > 0 ? 'delta' : '(' + d + ')')) + ' 后 cnt = ' + b(cnt[u]) + '。', u, path: path.slice(), lines: [12, 13, 14], bitsel: bb, x, res: null, created }, base()));
+      }
+      results.push(lab + ' 完成');
+      steps.push(Object.assign({ op: oi, phase: lab, text: b(lab) + ' 完成：从根到叶子的路径就是 ' + x + ' 的二进制（低 5 位 ' + mc(bin5(x)) + '）。' + (d === -1 ? '删除只是把路径上的 cnt 减 1，节点本身不会被移除；之后查询时 ' + mc('cnt[...] > 0') + ' 不成立的分支会被视为不存在。' : ''), u, path: path.slice(), lines: [15], bitsel: -1, x, res: null, leafDone: u }, base()));
+    } else {
+      let u = 0, res = 0;
+      const path = [0];
+      steps.push(Object.assign({ op: oi, phase: lab, text: '开始 ' + b(lab) + '：在当前集合中找与 ' + x + ' 异或最大的数。令 ' + mc('u = 0, res = 0') + '，从最高位开始。' + x + ' 的低 5 位是 ' + mc(bin5(x)) + '。', u, path: [0], lines: [19], bitsel: -1, x, res: 0 }, base()));
+      for (let bb = B; bb > TOP; bb--) {
+        const k = (x >> bb) & 1, want = k ^ 1;
+        const w = ch[u][want];
+        if (w && cnt[w] > 0) { res |= 1 << bb; u = w; } else u = ch[u][k];
+      }
+      path.push(u);
+      steps.push(Object.assign({ op: oi, phase: lab, text: '位 ' + B + ' 到位 5：x 的这些位都是 0，' + mc('want = 1') + '，但树中没有 1 边（所有数这些位都是 0），只能沿 0 边向下，res 不变，仍为 ' + res + '。', u, path: path.slice(), lines: [21, 22, 23], bitsel: 'high', x, res }, base()));
+      for (let bb = TOP; bb >= 0; bb--) {
+        const k = (x >> bb) & 1, want = k ^ 1;
+        const w = ch[u][want];
+        const from = u;
+        let text;
+        if (w && cnt[w] > 0) {
+          res |= 1 << bb; u = w;
+          text = '位 ' + bb + '：x 的这一位 ' + mc('k = ' + k) + '，希望走相反的 ' + mc('want = k ^ 1 = ' + want) + '。节点 ' + from + ' 的 ' + want + ' 边存在且 cnt = ' + cnt[w] + ' > 0，于是走 ' + b(want) + ' 边到节点 ' + b(u) + '，这一位异或结果为 1，' + mc('res |= 1 << ' + bb) + '，res = ' + b(res) + '。';
+        } else {
+          u = ch[u][k];
+          text = '位 ' + bb + '：x 的这一位 ' + mc('k = ' + k) + '，希望走相反的 ' + mc('want = ' + want) + '，但节点 ' + from + ' 的 ' + want + ' 边' + (w ? '上 cnt = 0（已被删除）' : '不存在') + '，只能走 ' + k + ' 边到节点 ' + b(u) + '，这一位异或结果为 0，res 保持 ' + b(res) + '。';
+        }
+        path.push(u);
+        steps.push(Object.assign({ op: oi, phase: lab, text, u, path: path.slice(), lines: [21, 22, 23], bitsel: bb, x, res, want, from }, base()));
+      }
+      // 找出走到的叶子对应的数
+      let y = 0; for (const c of key[u]) { y = y * 2 + (+c); }
+      results.push('maxXor(' + x + ') = ' + res);
+      steps.push(Object.assign({ op: oi, phase: lab, text: '所有位处理完毕，返回 ' + mc('res = ' + res) + '。查询最终停在的叶子对应集合中的数 ' + b(y) + '：' + x + ' XOR ' + y + ' = ' + (x ^ y) + '，所以 ' + b('maxXor(' + x + ') = ' + res) + '。', u, path: path.slice(), lines: [25], bitsel: -1, x, res, answer: y }, base()));
+    }
+  });
+  return steps;
+}
+
+// ===== 绘图 =====
+function draw(st){
+  const ch = st.ch, cnt = st.cnt, key = st.key;
+  const leaves = 1 << (TOP + 1), gx = 30, gy = 62, R = 15;
+  const x0 = 30, W = x0 * 2 + leaves * gx;
+  const levelY = l => 36 + l * gy; // l: 0 根, 1 高位链末端, 2..6 位 4..0
+  const H = levelY(TOP + 2) + 50;
+  const pos = {};
+  pos[0] = { x: W / 2, y: levelY(0) };
+  let hub = 0; for (let i = 0; i < B - TOP; i++) { if (!ch[hub][0]) { hub = 0; break; } hub = ch[hub][0]; }
+  if (!hub) hub = -1;
+  if (hub > 0) pos[hub] = { x: W / 2, y: levelY(1) };
+  const sub = [];
+  if (hub > 0) {
+    (function rec(u){
+      const kk = key[u].slice(B - TOP); // 位 4 以下的路径
+      const d = kk.length;
+      const idx = d ? parseInt(kk, 2) : 0;
+      pos[u] = { x: x0 + (idx + 0.5) * (leaves / (1 << d)) * gx, y: levelY(1 + d) };
+      sub.push(u);
+      for (let k = 0; k < 2; k++) if (ch[u][k]) rec(ch[u][k]);
+    })(hub);
+  }
+  const pathSet = new Set(st.path || []);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="0-1 字典树">';
+  // 位标尺
+  for (let bb = TOP; bb >= 0; bb--) s += '<text x="6" y="' + (levelY(1 + TOP - bb + 1) - gy / 2 + 4) + '" style="font:11px sans-serif;fill:#8a8170">位' + bb + '</text>';
+  const edge = (p, c, lab, on, created, dead) => {
+    const col = created ? '#e8a33d' : on ? '#b4502a' : dead ? '#cfc7b6' : '#b9b1a0';
+    let t = '<line x1="' + p.x + '" y1="' + (p.y + R) + '" x2="' + c.x + '" y2="' + (c.y - R) + '" stroke="' + col + '" stroke-width="' + (on || created ? 3.5 : 1.8) + '"' + (dead ? ' stroke-dasharray="4 3"' : '') + '/>';
+    const mx = (p.x + c.x) / 2, my = (p.y + R + c.y - R) / 2;
+    t += '<circle cx="' + (mx + (c.x >= p.x ? 9 : -9)) + '" cy="' + my + '" r="8.5" fill="#fffdf9"/>';
+    t += '<text x="' + (mx + (c.x >= p.x ? 9 : -9)) + '" y="' + (my + 4) + '" text-anchor="middle" style="font:700 12px ui-monospace,Menlo,Consolas,monospace;fill:#1f5f7a">' + lab + '</text>';
+    return t;
+  };
+  const onPath = (a, c) => { const p = st.path || []; for (let i = 1; i < p.length; i++) if (p[i-1] === a && p[i] === c) return true; return false; };
+  if (hub > 0) {
+    const on = (st.path || []).includes(hub);
+    const col = on ? '#b4502a' : '#b9b1a0';
+    s += '<line x1="' + pos[0].x + '" y1="' + (pos[0].y + R) + '" x2="' + pos[hub].x + '" y2="' + (pos[hub].y - R) + '" stroke="' + col + '" stroke-width="' + (on ? 3.5 : 1.8) + '"/>';
+    const my = (pos[0].y + pos[hub].y) / 2;
+    s += '<rect x="' + (pos[0].x + 10) + '" y="' + (my - 11) + '" width="190" height="22" rx="6" fill="#f1ede4" stroke="#e4dfd4"/>';
+    s += '<text x="' + (pos[0].x + 105) + '" y="' + (my + 4) + '" text-anchor="middle" style="font:11.5px sans-serif;fill:#3a4152">位 30…5 全为 0（' + (B - TOP) + ' 层，合并显示）</text>';
+  }
+  for (const u of sub) {
+    for (let k = 0; k < 2; k++) {
+      const c = ch[u][k];
+      if (!c) continue;
+      s += edge(pos[u], pos[c], k, onPath(u, c), st.created === c, cnt[c] === 0);
+    }
+  }
+  const node = (u, label) => {
+    const p = pos[u];
+    let fill = '#fff', stroke = '#8a8170', sw = 2;
+    if (cnt[u] === 0 && u !== 0) { fill = '#f1f1f1'; stroke = '#c0c0c0'; }
+    if (pathSet.has(u)) { fill = '#fbe3d6'; stroke = '#b4502a'; }
+    if (u === st.u) { fill = '#f6c9a8'; stroke = '#b4502a'; sw = 3.2; }
+    if (u === st.created) { fill = '#ffe9a8'; stroke = '#c79a2c'; sw = 3.2; }
+    let t = '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + R + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+    t += '<text x="' + p.x + '" y="' + (p.y + 4) + '" text-anchor="middle" style="font:700 12px ui-monospace,Menlo,Consolas,monospace;fill:' + (cnt[u] === 0 && u !== 0 ? '#999' : '#1d2330') + '">' + cnt[u] + '</text>';
+    if (u === st.u) t += '<text x="' + (p.x + R + 4) + '" y="' + (p.y - R + 2) + '" style="font:700 12px ui-monospace,Menlo,Consolas,monospace;fill:#b4502a">u</text>';
+    if (label) t += label;
+    return t;
+  };
+  s += node(0, '<text x="' + (pos[0].x - R - 6) + '" y="' + (pos[0].y + 4) + '" text-anchor="end" style="font:12px sans-serif;fill:#5d6575">根</text>');
+  if (hub > 0) s += node(hub, '');
+  for (const u of sub) {
+    if (u === hub) continue;
+    let lab = '';
+    if (key[u].length === B + 1) {
+      let y = 0; for (const c of key[u]) y = y * 2 + (+c);
+      lab = '<text x="' + pos[u].x + '" y="' + (pos[u].y + R + 15) + '" text-anchor="middle" style="font:700 12px ui-monospace,Menlo,Consolas,monospace;fill:' + (cnt[u] ? '#2e7d4f' : '#aaa') + '">' + y + '</text>';
+    }
+    s += node(u, lab);
+  }
+  s += '</svg>';
+  // 位显示条
+  let bits = '';
+  if (st.x !== undefined && st.x !== null) {
+    bits = '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:6px;font-size:12.5px">';
+    bits += '<div><div style="color:#5d6575">x = ' + st.x + ' 的低 5 位</div><div class="seq">' + [4,3,2,1,0].map(bb => '<span><b class="' + (st.bitsel === bb ? 'cur' : '') + '">' + ((st.x >> bb) & 1) + '</b><small>位' + bb + '</small></span>').join('') + '</div></div>';
+    if (st.res !== null && st.res !== undefined) bits += '<div><div style="color:#5d6575">res = ' + st.res + ' 的低 5 位</div><div class="seq">' + [4,3,2,1,0].map(bb => '<span><b class="' + (st.bitsel === bb ? 'cur' : '') + '">' + ((st.res >> bb) & 1) + '</b><small>位' + bb + '</small></span>').join('') + '</div></div>';
+    bits += '</div>';
+  }
+  document.getElementById('canvas').innerHTML = bits + s;
+  document.getElementById('results').innerHTML = st.results.length ? st.results.map(r => '<div>' + r + '</div>').join('') : '<div style="color:#5d6575">（尚无）</div>';
+}
+
+window.ANIM = { steps: buildSteps(), draw: draw };
+</script>
+<script>
+// 通用播放器：steps[0] 为初始状态，steps[k] 为第 k 步之后的状态
+(function(){
+  const S = window.ANIM.steps, N = S.length - 1;
+  let idx = 0, timer = null;
+  const $ = id => document.getElementById(id);
+  const DELAY = 1000; // 自动播放每步约 1 秒
+  function render(){
+    const st = S[idx];
+    window.ANIM.draw(st, idx > 0 ? S[idx-1] : null);
+    $('explain').innerHTML = '<div class="ph">' + (idx === 0 ? '初始状态' : '第 ' + idx + ' 步 · ' + esc(st.phase || '')) + '</div><p>' + st.text + '</p>';
+    $('counter').textContent = '步骤 ' + idx + ' / ' + N;
+    $('bar').style.width = (N ? idx / N * 100 : 0) + '%';
+    $('prev').disabled = idx === 0;
+    $('next').disabled = idx === N;
+    document.querySelectorAll('.op').forEach(el => {
+      const o = +el.dataset.op;
+      el.classList.toggle('cur', st.op === o);
+      el.classList.toggle('done', st.op > o);
+    });
+    document.querySelectorAll('pre.code div').forEach(el => el.classList.remove('hl'));
+    (st.lines || []).forEach(l => { const el = document.querySelector('pre.code div[data-l="' + l + '"]'); if (el) el.classList.add('hl'); });
+  }
+  function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+  function pause(){ if (timer) { clearInterval(timer); timer = null; } }
+  function play(){
+    if (idx === N) idx = 0;
+    render();
+    timer = setInterval(() => { if (idx < N) { idx++; render(); } if (idx === N) pause(); }, DELAY);
+  }
+  $('play').onclick = () => { if (!timer) play(); };
+  $('pause').onclick = () => pause();
+  $('prev').onclick = () => { pause(); if (idx > 0) { idx--; render(); } };
+  $('next').onclick = () => { pause(); if (idx < N) { idx++; render(); } };
+  $('reset').onclick = () => { pause(); idx = 0; render(); };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') $('next').click();
+    else if (e.key === 'ArrowLeft') $('prev').click();
+    else if (e.key === ' ') { e.preventDefault(); timer ? pause() : play(); }
+  });
+  window.ANIM.goto = i => { pause(); idx = Math.max(0, Math.min(N, i)); render(); };
+  window.ANIM.count = N;
+  render();
+})();
+</script>
+</body>
+</html>

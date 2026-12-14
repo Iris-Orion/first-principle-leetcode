@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二叉堆动画 · 09_heap</title>
+<style>
+:root{--bg:#f7f5f0;--paper:#fffdf9;--ink:#1d2330;--muted:#5d6575;--line:#e4dfd4;--accent:#b4502a;--accent2:#1f5f7a;--chip:#efe9dd}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.anim{max-width:980px;margin:0 auto;padding:14px 14px 18px}
+.anim-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:10px}
+.anim-head h1{font-size:20px;margin:0;font-weight:800}
+.anim-head .tag{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:#fff;background:#1f2a40;border-radius:999px;padding:1px 10px}
+.anim-head .sub{color:var(--muted);font-size:13px;flex-basis:100%;margin:0}
+.explain{display:flex;gap:12px;align-items:flex-start;background:#fff7ea;border:1px solid #efdcb8;border-left:5px solid #d99a3d;border-radius:10px;padding:10px 14px;margin:8px 0 12px;min-height:64px}
+.explain .no{flex:none;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:1px}
+.explain .tx{flex:1}
+.explain .op{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 7px;margin-right:6px;background:#efe9dd;color:#4c463a;vertical-align:1px}
+.explain .op.call{background:#e3edf2;color:#1f5f7a}
+.explain .op.in{background:#dff0e3;color:#1f7a4d}
+.explain .op.out{background:#f8dfdc;color:#b0342c}
+.explain .op.mark{background:#f3e6b8;color:#6b5310}
+.explain .op.ans{background:#e6e0f5;color:#4b3a8a}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.panel h2{font-size:14px;margin:0 0 8px;color:#3a4254;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.panel h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.cell{position:relative;min-width:42px;height:44px;border:2px solid #d8d1c2;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;transition:background .35s,border-color .35s,transform .35s,opacity .35s}
+.cell .ix{position:absolute;top:100%;left:0;right:0;text-align:center;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+.cellwrap{display:flex;flex-direction:column;padding-bottom:18px;position:relative}
+.cellwrap .ix{position:absolute;top:46px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
+.cell.win{background:#e3edf2;border-color:#7aa6ba}
+.cell.cur{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,80,42,.22);transform:translateY(-3px)}
+.cell.inq{box-shadow:inset 0 -4px 0 #1f7a4d}
+.cell.gone{opacity:.45;background:#f3f0ea}
+.cell.ansfill{background:#ece7f8;border-color:#8d7cc9}
+.cell.empty{color:#b9b2a3;font-weight:400;border-style:dashed}
+.cell.top{border-color:#1f5f7a;background:#e3edf2}
+.cell.new{background:#dff0e3;border-color:#5aa777}
+.cell.cmp{background:#fff1cf;border-color:#d9a53d}
+.cell.swap{background:#ffe1c2;border-color:#e08a3c}
+.cell.del{background:#f8dfdc;border-color:#c9564d;text-decoration:line-through}
+.cell.pend{background:#fbeed0;border-color:#c9a13b;border-style:dashed}
+.cell .bd{position:absolute;top:-9px;right:-7px;font-size:10px;line-height:1;padding:2px 5px;border-radius:999px;background:#6b5310;color:#fff;font-weight:700;text-decoration:none}
+.lbl{font-size:12px;color:var(--muted);margin:2px 0 4px}
+.deque{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:64px}
+.deque .end{font-size:12px;color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.deque .end.front{background:#1f5f7a}
+.deque .end.back{background:#b4502a}
+.qitem{position:relative;min-width:54px;border:2px solid #cfc7b6;border-radius:10px;background:#fff;text-align:center;padding:4px 6px 3px;transition:all .35s;animation:pop .35s ease}
+.qitem .v{font-size:18px;font-weight:800;line-height:1.2}
+.qitem .j{font-size:11px;color:var(--muted)}
+.qitem.front{border-color:#1f5f7a;background:#e3edf2}
+.qitem.enter{border-color:#5aa777;background:#dff0e3}
+.qitem.leaving{border-color:#c9564d;background:#f8dfdc;opacity:.85;border-style:dashed}
+.qitem.leaving .v{text-decoration:line-through}
+.qitem.cmp{border-color:#d9a53d;background:#fff1cf}
+.ghost{border:2px dashed #c9564d;color:#b0342c;border-radius:10px;padding:4px 8px;font-size:12px;background:#fff5f4;animation:pop .35s ease}
+.qempty{color:var(--muted);font-size:13px;padding:6px 4px}
+@keyframes pop{from{transform:scale(.8);opacity:.2}to{transform:scale(1);opacity:1}}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:6px}
+.chip{display:inline-block;border-radius:999px;padding:0 9px;background:var(--chip);border:1px solid #e0d8c7;font-size:12px;margin:2px 3px 2px 0}
+.chip.hot{background:#f3e6b8;border-color:#e6d28e;color:#6b5310;font-weight:700}
+svg.tree{width:100%;height:auto;display:block;max-height:300px}
+svg.tree text{font-family:inherit;font-variant-numeric:tabular-nums}
+svg.tree .edge{stroke:#bfb6a4;stroke-width:2;transition:stroke .3s}
+svg.tree .edge.hot{stroke:#e08a3c;stroke-width:3.5}
+svg.tree circle{transition:fill .3s,stroke .3s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;vertical-align:-2px;margin-right:4px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;font-size:14px;border:1px solid #cfc7b6;background:#fff;color:var(--ink);border-radius:9px;padding:6px 14px;cursor:pointer;transition:background .2s}
+button:hover:not(:disabled){background:#f1ede4}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#1f2a40;border-color:#1f2a40;color:#fff}
+button.primary:hover:not(:disabled){background:#2c3a55}
+.progress{flex:1;min-width:120px;height:8px;background:#e9e3d6;border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.stepno{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+details.code{margin-top:12px;background:#161b26;color:#e6e9ef;border-radius:12px;padding:8px 12px;font-size:13px}
+details.code summary{cursor:pointer;color:#f0c39a;font-weight:700}
+details.code pre{margin:8px 0 4px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55}
+details.code .ln{display:block;padding:0 6px;border-radius:4px;white-space:pre}
+details.code .ln.on{background:#3a4663;color:#fff}
+.heapbox{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:#fffefb;transition:border-color .3s}
+.heapbox.active{border-color:#d99a3d;box-shadow:0 0 0 3px rgba(217,154,61,.18)}
+.heapbox h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.heapbox h3 small{font-weight:400;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:72px;text-align:center}
+.mid .med{font-size:22px;font-weight:800;color:var(--accent2)}
+.mid .arrow{font-size:20px;color:#b4502a;min-height:26px}
+.stream{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+@media (max-width:640px){.two{grid-template-columns:1fr}.mid{flex-direction:row;min-width:0}.cell{min-width:36px;height:40px;font-size:15px}}
+</style>
+</head>
+<body>
+<div class="anim" id="anim-09">
+  <div class="anim-head">
+    <span class="tag">09_heap</span>
+    <h1>二叉堆：大小为 k 的小根堆（数据流中的第 K 大元素）</h1>
+    <p class="sub">对应模式 P18 堆（同一模板也用于 P19 多路归并、P20 堆贪心重排、P21 反悔堆）· 演示题目 703. 数据流中的第 K 大元素 · 例子取自模板 main：k = 3，初始 nums = [4, 5, 8, 2]，然后依次 add(3)、add(5)、add(10)、add(9)。堆的内部结构按纯 C 模板 09_heap.c 的 1 起始下标数组展示（C++ 的 priority_queue 对外行为相同，但不暴露内部排列）。</p>
+  </div>
+  <div class="explain"><div class="no" id="explain-no"></div><div class="tx" id="explain-tx"></div></div>
+
+  <div class="panel">
+    <h2>操作序列 <small>构造函数依次 add 初始元素；橙色描边 = 当前操作</small></h2>
+    <div class="stream" id="ops"></div>
+    <div class="kv" id="info"></div>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <h2>小根堆：树形 <small>父节点 ≤ 子节点；节点旁 [ ] 是数组下标</small></h2>
+      <div id="tree"></div>
+    </div>
+    <div class="panel">
+      <h2>小根堆：数组形态 <small>a[1] 是堆顶（最小）；k = 2i、2i+1 是 i 的左右孩子</small></h2>
+      <div id="harr" style="padding-bottom:6px"></div>
+      <div class="legend">
+        <span><i style="background:#e3edf2;border-color:#1f5f7a"></i>堆顶</span>
+        <span><i style="background:#dff0e3;border-color:#5aa777"></i>新放入</span>
+        <span><i style="background:#fff1cf;border-color:#d9a53d"></i>正在比较</span>
+        <span><i style="background:#ffe1c2;border-color:#e08a3c"></i>刚交换</span>
+      </div>
+      <h2 style="margin-top:12px">add 的返回值 <small>每次 add 返回堆顶，即当前第 k 大</small></h2>
+      <div class="row" id="rets"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-play" class="primary" type="button">▶ 播放</button>
+    <button id="btn-pause" type="button">❚❚ 暂停</button>
+    <button id="btn-prev" type="button">◀ 上一步</button>
+    <button id="btn-next" type="button">下一步 ▶</button>
+    <button id="btn-reset" type="button">↺ 重置</button>
+    <div class="progress"><i id="bar"></i></div>
+    <span class="stepno" id="stepno"></span>
+  </div>
+  <div id="code"></div>
+</div>
+<script>
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function highlightCode(line){
+  document.querySelectorAll('details.code .ln').forEach(el => el.classList.toggle('on', !!line && line.indexOf(+el.dataset.l) >= 0));
+}
+function codeBlock(lines, lang){
+  return '<details class="code"><summary>查看模板代码（' + lang + '），当前步骤对应的行会高亮</summary><pre>' + lines.map((l, i) => '<span class="ln" data-l="' + (i + 1) + '">' + esc(l) + '</span>').join('\n') + '</pre></details>';
+}
+function mountPlayer(steps, render, opts){
+  opts = opts || {};
+  const delay = opts.delay || 1000;
+  const $ = (id) => document.getElementById(id);
+  let idx = 0, timer = null;
+  const btnPrev = $('btn-prev'), btnPlay = $('btn-play'), btnPause = $('btn-pause'), btnNext = $('btn-next'), btnReset = $('btn-reset');
+  function show(){
+    render(steps[idx], idx);
+    $('explain-no').textContent = '第 ' + (idx + 1) + ' / ' + steps.length + ' 步';
+    const s = steps[idx];
+    $('explain-tx').innerHTML = (s.tag ? '<span class="op ' + (s.kind || '') + '">' + esc(s.tag) + '</span>' : '') + esc(s.text);
+    $('stepno').textContent = (idx + 1) + ' / ' + steps.length;
+    $('bar').style.width = ((idx + 1) / steps.length * 100) + '%';
+    btnPrev.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+    btnPlay.disabled = idx === steps.length - 1;
+    highlightCode(s.line);
+    window.__animState = { index: idx, total: steps.length, playing: !!timer, text: s.text };
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } btnPlay.textContent = '▶ 播放'; }
+  function play(){
+    if (timer) return;
+    if (idx >= steps.length - 1) idx = 0;
+    timer = setInterval(() => { if (idx < steps.length - 1) { idx++; } if (idx >= steps.length - 1) { stop(); } show(); }, delay);
+    btnPlay.textContent = '▶ 播放中';
+    show();
+  }
+  btnPlay.addEventListener('click', play);
+  btnPause.addEventListener('click', () => { stop(); show(); });
+  btnPrev.addEventListener('click', () => { stop(); if (idx > 0) idx--; show(); });
+  btnNext.addEventListener('click', () => { stop(); if (idx < steps.length - 1) idx++; show(); });
+  btnReset.addEventListener('click', () => { stop(); idx = 0; show(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA|SUMMARY/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft') { btnPrev.click(); }
+    else if (e.key === 'ArrowRight') { btnNext.click(); }
+    else if (e.key === ' ') { e.preventDefault(); if (timer) { stop(); show(); } else play(); }
+  });
+  show();
+  window.__animSteps = steps;
+}
+/* 画二叉堆：heap 为层序数组，base 为起始下标（09_heap.c 为 1，其余 C 版为 0） */
+function treeSVG(heap, base, mark){
+  mark = mark || {};
+  const n = heap.length;
+  const W = 360, R = 17;
+  if (!n) return '<svg class="tree" viewBox="0 0 360 64" role="img" aria-label="空堆"><text x="180" y="38" text-anchor="middle" font-size="14" fill="#8a8170">（空堆）</text></svg>';
+  let maxDepth = 0;
+  const pos = [];
+  for (let k = 0; k < n; k++){
+    const t = k + 1; // 树中的 1 起编号
+    const d = Math.floor(Math.log2(t));
+    const p = t - Math.pow(2, d);
+    const cnt = Math.pow(2, d);
+    maxDepth = Math.max(maxDepth, d);
+    pos.push({ x: (p + 0.5) * W / cnt, y: 28 + d * 64 });
+  }
+  const H = 52 + maxDepth * 64 + (mark.badges ? 8 : 0);
+  let s = '<svg class="tree" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="堆的树形结构">';
+  for (let k = 1; k < n; k++){
+    const pk = Math.floor((k - 1) / 2);
+    const hot = mark.edges && mark.edges.some(e => (e[0] === k && e[1] === pk) || (e[1] === k && e[0] === pk));
+    s += '<line class="edge' + (hot ? ' hot' : '') + '" x1="' + pos[pk].x + '" y1="' + pos[pk].y + '" x2="' + pos[k].x + '" y2="' + pos[k].y + '"/>';
+  }
+  const colors = { top: ['#e3edf2', '#1f5f7a'], new: ['#dff0e3', '#5aa777'], cmp: ['#fff1cf', '#d9a53d'], swap: ['#ffe1c2', '#e08a3c'], del: ['#f8dfdc', '#c9564d'], pend: ['#fbeed0', '#c9a13b'], normal: ['#ffffff', '#cfc7b6'] };
+  for (let k = 0; k < n; k++){
+    const m = (mark.nodes && mark.nodes[k]) || (k === 0 ? 'top' : 'normal');
+    const c = colors[m] || colors.normal;
+    const dash = (m === 'del' || m === 'pend') ? ' stroke-dasharray="4 3"' : '';
+    s += '<circle cx="' + pos[k].x + '" cy="' + pos[k].y + '" r="' + R + '" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="2.5"' + dash + '/>';
+    s += '<text x="' + pos[k].x + '" y="' + (pos[k].y + 5) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + (m === 'del' ? '#b0342c' : '#1d2330') + '"' + (m === 'del' ? ' text-decoration="line-through"' : '') + '>' + esc(heap[k]) + '</text>';
+    s += '<text x="' + (pos[k].x + R + 1) + '" y="' + (pos[k].y - R + 5) + '" font-size="10" fill="#8a8170">[' + (k + base) + ']</text>';
+    if (mark.badges && mark.badges[k]) s += '<text x="' + pos[k].x + '" y="' + (pos[k].y + R + 13) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#8a6a12">' + esc(mark.badges[k]) + '</text>';
+  }
+  s += '</svg>';
+  return s;
+}
+function heapArray(heap, base, mark){
+  mark = mark || {};
+  if (!heap.length) return '<div class="qempty">（空）</div>';
+  return '<div class="row">' + heap.map((v, k) => {
+    const m = (mark.nodes && mark.nodes[k]) || (k === 0 ? 'top' : '');
+    const b = mark.badges && mark.badges[k] ? '<span class="bd">' + esc(mark.badges[k]) + '</span>' : '';
+    return '<div class="cellwrap"><div class="cell ' + m + '">' + esc(v) + b + '</div><div class="ix">[' + (k + base) + ']</div></div>';
+  }).join('') + '</div>';
+}
+
+const C_09 = [
+"void heap_push(Heap *h, long long x) {",
+"    int i = ++h->n; h->a[i] = x;",
+"    while (i > 1 && h->less(h->a[i], h->a[i / 2])) {",
+"        long long t = h->a[i]; h->a[i] = h->a[i/2]; h->a[i/2] = t; i /= 2; }",
+"}",
+"long long heap_pop(Heap *h) {",
+"    long long top = h->a[1];",
+"    h->a[1] = h->a[h->n--];",
+"    int i = 1;",
+"    for (;;) {",
+"        int best = i, l = 2 * i, r = 2 * i + 1;",
+"        if (l <= h->n && h->less(h->a[l], h->a[best])) best = l;",
+"        if (r <= h->n && h->less(h->a[r], h->a[best])) best = r;",
+"        if (best == i) break;",
+"        long long t = h->a[i]; h->a[i] = h->a[best]; h->a[best] = t; i = best;",
+"    }",
+"    return top;",
+"}",
+"// 703：int add(int val) {",
+"//     pq.push(val);",
+"//     if ((int)pq.size() > k) pq.pop();",
+"//     return pq.top();",
+"// }"];
+const L9 = { pushPlace: [2], upCmp: [3], upSwap: [4], popStart: [7], popMove: [8], downCmp: [11, 12, 13, 14], downSwap: [15], addPush: [20], addPop: [21], addRet: [22] };
+
+function buildKth(k, init, adds) {
+  const steps = [];
+  const a = [null]; let n = 0;          // 1 起始下标，小根堆：less = a < b
+  const ops = init.map(v => ({ v, init: true })).concat(adds.map(v => ({ v, init: false })));
+  const rets = [];
+  let curOp = -1;
+  const items = () => a.slice(1, n + 1);
+  const snap = (o) => steps.push(Object.assign({ heap: items(), k, curOp, rets: rets.slice(), mark: {} }, o));
+  const less = (x, y) => x < y;
+  snap({ tag: "初始化", kind: "call", text: "KthLargest(k = " + k + ", nums = [" + init.join(", ") + "])：建立一个空的小根堆。思路：堆里只保留当前最大的 k 个数，堆顶（最小的那个）就是第 k 大。", line: [], op: "init" });
+
+  function push(x) {
+    let i = ++n; a[i] = x;
+    snap({ tag: "push", kind: "in", text: "heap_push(" + x + ")：先把 " + x + " 放到数组末尾，下标 i = " + i + "。", line: L9.pushPlace, mark: { nodes: { [i - 1]: "new" } } });
+    while (i > 1) {
+      const p = Math.floor(i / 2);
+      const better = less(a[i], a[p]);
+      if (better) {
+        snap({ tag: "上浮比较", kind: "mark", text: "比较 a[" + i + "] = " + a[i] + " 与父节点 a[" + p + "] = " + a[p] + "：" + a[i] + " < " + a[p] + "，孩子更小，需要上浮。", line: L9.upCmp, mark: { nodes: { [i - 1]: "cmp", [p - 1]: "cmp" }, edges: [[i - 1, p - 1]] } });
+        const t = a[i]; a[i] = a[p]; a[p] = t; i = p;
+        snap({ tag: "上浮交换", kind: "out", text: "交换后 " + a[i] + " 来到下标 " + i + "，i 变为 " + i + "，继续向上比较。", line: L9.upSwap, mark: { nodes: { [i - 1]: "swap" }, edges: [] } });
+      } else {
+        snap({ tag: "上浮比较", kind: "", text: "比较 a[" + i + "] = " + a[i] + " 与父节点 a[" + p + "] = " + a[p] + "：" + a[i] + " < " + a[p] + " 不成立，停止上浮。", line: L9.upCmp, mark: { nodes: { [i - 1]: "cmp", [p - 1]: "cmp" }, edges: [[i - 1, p - 1]] } });
+        break;
+      }
+    }
+    if (i === 1 && n >= 1) {
+      snap({ tag: "push 完成", kind: "in", text: (n === 1 ? "堆里只有一个元素，不需要上浮。" : "已经到达堆顶 i = 1，上浮结束。") + "此时堆大小为 " + n + "。", line: [5], mark: {} });
+    } else {
+      snap({ tag: "push 完成", kind: "in", text: "上浮结束，此时堆大小为 " + n + "。", line: [5], mark: {} });
+    }
+  }
+  function pop() {
+    const top = a[1];
+    const last = a[n];
+    snap({ tag: "pop", kind: "out", text: "heap_pop()：要弹出的堆顶是 a[1] = " + top + "。" + (n > 1 ? "先把最后一个元素 a[" + n + "] = " + last + " 移到堆顶。" : "它也是最后一个元素，移过来的就是它自己。"), line: L9.popStart, mark: { nodes: { 0: "del", [n - 1]: "cmp" } } });
+    a[1] = a[n--];
+    snap({ tag: "pop", kind: "out", text: "a[1] = " + a[1] + "，堆大小减为 " + n + "。" + (n > 0 ? "接下来从堆顶向下调整。" : "堆已空。"), line: L9.popMove, mark: { nodes: n > 0 ? { 0: "new" } : {} } });
+    let i = 1;
+    for (;;) {
+      let best = i; const l = 2 * i, r = 2 * i + 1;
+      if (n === 0) break;
+      if (l <= n && less(a[l], a[best])) best = l;
+      if (r <= n && less(a[r], a[best])) best = r;
+      const parts = [];
+      parts.push("当前下标 i = " + i + "（值 " + a[i] + "）");
+      parts.push(l <= n ? "左孩子 a[" + l + "] = " + a[l] : "没有左孩子");
+      parts.push(r <= n ? "右孩子 a[" + r + "] = " + a[r] : "没有右孩子");
+      const nodes = { [i - 1]: "cmp" }; const edges = [];
+      if (l <= n) { nodes[l - 1] = "cmp"; edges.push([l - 1, i - 1]); }
+      if (r <= n) { nodes[r - 1] = "cmp"; edges.push([r - 1, i - 1]); }
+      if (best === i) {
+        snap({ tag: "下沉比较", kind: "", text: parts.join("，") + "。在三者中 a[" + i + "] 已经最小（或不大于孩子），best = i，停止下沉。", line: L9.downCmp, mark: { nodes, edges } });
+        break;
+      }
+      snap({ tag: "下沉比较", kind: "mark", text: parts.join("，") + "。三者中最小的是 a[" + best + "] = " + a[best] + "，best = " + best + "，与它交换。", line: L9.downCmp, mark: { nodes, edges } });
+      const t = a[i]; a[i] = a[best]; a[best] = t; i = best;
+      snap({ tag: "下沉交换", kind: "out", text: "交换后 i 变为 " + i + "，继续向下比较。", line: L9.downSwap, mark: { nodes: { [i - 1]: "swap" } } });
+    }
+    snap({ tag: "pop 完成", kind: "out", text: "pop 完成，返回原来的堆顶 " + top + "（703 中不需要这个返回值，只是把它丢掉）。", line: [17], mark: {}, popped: top });
+    return top;
+  }
+
+  ops.forEach((o, oi) => {
+    curOp = oi;
+    const v = o.v;
+    snap({ tag: "add(" + v + ")", kind: "call", text: (o.init ? "构造函数中执行 add(" + v + ")。" : "调用 add(" + v + ")。") + "第一步：pq.push(" + v + ")。", line: L9.addPush });
+    push(v);
+    if (n > k) {
+      snap({ tag: "检查大小", kind: "mark", text: "push 之后堆大小为 " + n + " > k = " + k + "，需要 pq.pop() 丢掉堆顶（当前最小的数）。丢掉最小的不会影响“最大的 k 个”。", line: L9.addPop, mark: { nodes: { 0: "del" } } });
+      pop();
+    } else {
+      snap({ tag: "检查大小", kind: "", text: "push 之后堆大小为 " + n + " ≤ k = " + k + "，不需要弹出。", line: L9.addPop });
+    }
+    const ret = a[1];
+    if (!o.init) rets.push({ v, ret });
+    snap({ tag: "返回", kind: "ans", text: "return pq.top()：堆顶 a[1] = " + ret + "。" + (o.init ? "构造函数不使用这个返回值。" : "add(" + v + ") 返回 " + ret + "，即当前第 " + k + " 大的元素。") + "此时堆中保留的是 " + items().slice().sort((x, y) => y - x).join("、") + "。", line: L9.addRet, mark: { nodes: { 0: "top" } }, retShown: !o.init });
+  });
+  curOp = ops.length;
+  snap({ tag: "结束", kind: "ans", text: "全部操作结束。add(3)、add(5)、add(10)、add(9) 的返回值依次为 " + rets.map(r => r.ret).join("、") + "，与模板 main 中的断言一致。", line: [], mark: {} });
+  return { steps, ops };
+}
+
+const K9 = 3, INIT9 = [4, 5, 8, 2], ADDS9 = [3, 5, 10, 9];
+const built9 = buildKth(K9, INIT9, ADDS9);
+
+function renderHeap9(s) {
+  document.getElementById('ops').innerHTML = built9.ops.map((o, j) => {
+    let cls = 'cell';
+    if (j === s.curOp) cls += ' cur';
+    if (j < s.curOp) cls += ' gone';
+    return '<div class="cellwrap"><div class="' + cls + '">' + o.v + '</div><div class="ix">' + (o.init ? '初始' : 'add') + '</div></div>';
+  }).join('');
+  const h = s.heap;
+  document.getElementById('info').innerHTML =
+    '<span>k = <b>' + s.k + '</b></span>' +
+    '<span>堆大小 = <b>' + h.length + '</b></span>' +
+    '<span>堆顶（第 k 大）= <b>' + (h.length ? h[0] : '—') + '</b></span>';
+  document.getElementById('tree').innerHTML = treeSVG(h, 1, s.mark);
+  document.getElementById('harr').innerHTML = heapArray(h, 1, s.mark);
+  const labels = ADDS9;
+  document.getElementById('rets').innerHTML = labels.map((v, j) => {
+    const r = s.rets[j];
+    const cls = 'cell ' + (r ? 'ansfill' : 'empty') + (r && s.retShown && j === s.rets.length - 1 ? ' cur' : '');
+    return '<div class="cellwrap"><div class="' + cls + '">' + (r ? r.ret : '?') + '</div><div class="ix">add(' + v + ')</div></div>';
+  }).join('');
+}
+document.getElementById('code').innerHTML = codeBlock(C_09, '纯 C，09_heap.c 的堆操作 + 703 的 add');
+mountPlayer(built9.steps, renderHeap9, { delay: 1000 });
+
+</script>
+</body>
+</html>
