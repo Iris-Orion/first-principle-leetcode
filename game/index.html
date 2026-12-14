@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>夜账 · 衡记</title>
+  <link rel="stylesheet" href="css/house.css">
+</head>
+<body>
+  <canvas id="house"></canvas>
+  <div id="hud">
+    <header id="top">
+      <div class="brand">夜账<span>衡记 · 未穿完的算盘</span></div>
+      <div id="count"></div>
+      <div id="belt"></div>
+      <div class="hud-actions">
+        <button type="button" id="mute">声开</button>
+        <button type="button" id="help">怎么走</button>
+      </div>
+    </header>
+    <p id="goal"></p>
+    <p id="clip"></p>
+    <p id="prompt"></p>
+    <div id="toasts"></div>
+    <div id="pad">
+      <span></span>
+      <button type="button" data-key="arrowup" aria-label="上">↑</button>
+      <span></span>
+      <button type="button" data-key="arrowleft" aria-label="左">←</button>
+      <button type="button" id="act">坐</button>
+      <button type="button" data-key="arrowright" aria-label="右">→</button>
+      <span></span>
+      <button type="button" data-key="arrowdown" aria-label="下">↓</button>
+      <span></span>
+    </div>
+  </div>
+  <div id="overlay"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
