@@ -1,0 +1,41 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #100c09;
+  overflow: hidden;
+  color: #f4e6d4;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.guide {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  color: #c9b39a;
+  font: 14px "WenQuanYi Micro Hei", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  opacity: 0.35;
+  text-decoration: none;
+}
+
+.guide:hover,
+.guide:focus {
+  opacity: 0.95;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
